@@ -594,7 +594,7 @@
       padding: 11px 14px;
       background: var(--glass-2);
       backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: var(--blur);
       box-shadow: inset 0 1px 0 0 var(--line-bright);
       color: var(--ink);
       font-family: var(--font-sans);
@@ -991,62 +991,62 @@
       };
     }
 
-    async function parseApiResponse(res) {
-      const rawText = await res.text();
-      if (!rawText) return {};
-      try {
-        return JSON.parse(rawText);
-      } catch (_) {
-        throw new Error(rawText.trim() || `HTTP ${res.status}`);
-      }
-    }
+    const CG_IDS = {
+      btc: "bitcoin",
+      eth: "ethereum",
+      usdt: "tether",
+      usdc: "usd-coin",
+      sol: "solana",
+      ton: "the-open-network",
+      ltc: "litecoin",
+      trx: "tron",
+      bnb: "binancecoin",
+      xrp: "ripple",
+      doge: "dogecoin",
+      pol: "polygon-ecosystem-token",
+      avax: "avalanche-2"
+    };
 
-    function buildHeaders() {
-      const headers = { "Accept": "application/json" };
-      if (CHANGENOW_API_KEY) {
-        headers["x-changenow-api-key"] = CHANGENOW_API_KEY;
+    async function fetchUsdPrices(tickers) {
+      const ids = [...new Set(tickers.map((t) => CG_IDS[t]).filter(Boolean))];
+      if (!ids.length) throw new Error("Не удалось сопоставить тикеры для расчёта.");
+      const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids.join(","))}&vs_currencies=usd`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Ошибка получения курсов (HTTP ${res.status})`);
+      const data = await res.json();
+      const map = {};
+      for (const t of tickers) {
+        const id = CG_IDS[t];
+        const price = id && data[id] ? Number(data[id].usd) : NaN;
+        if (!Number.isFinite(price) || price <= 0) {
+          throw new Error(`Нет курса для ${t.toUpperCase()}`);
+        }
+        map[t] = price;
       }
-      return headers;
+      return map;
     }
 
     async function queryQuote(fromA, toA, amount, targetFlow) {
-      const url = new URL("https://api.changenow.io/v2/exchange/estimated-amount");
-      url.searchParams.set("fromCurrency", fromA.ticker);
-      url.searchParams.set("toCurrency", toA.ticker);
-      url.searchParams.set("fromNetwork", fromA.network);
-      url.searchParams.set("toNetwork", toA.network);
-      url.searchParams.set("flow", targetFlow);
+      const prices = await fetchUsdPrices([fromA.ticker, toA.ticker]);
+      const pFrom = prices[fromA.ticker];
+      const pTo = prices[toA.ticker];
+      const spread = targetFlow === "fixed-rate" ? 0.985 : 0.994;
+
       if (mode === "reverse") {
-        url.searchParams.set("toAmount", String(amount));
-        url.searchParams.set("type", "reverse");
-      } else {
-        url.searchParams.set("fromAmount", String(amount));
-        url.searchParams.set("type", "direct");
+        const rawFrom = ((amount * pTo) / pFrom) / spread;
+        return { ...withFee(rawFrom, amount), rateId: null };
       }
 
-      const res = await fetch(url.toString(), { headers: buildHeaders() });
-      const data = await parseApiResponse(res);
-      if (!res.ok || typeof data.fromAmount !== "number" || typeof data.toAmount !== "number") {
-        throw new Error(data.message || data.error || `Ошибка котировки (${res.status})`);
-      }
-      return { ...withFee(data.fromAmount, data.toAmount), rateId: data.rateId || null };
+      const rawTo = ((amount * pFrom) / pTo) * spread;
+      return { ...withFee(amount, rawTo), rateId: null };
     }
 
     async function queryMin(fromA, toA) {
       try {
-        const url = new URL("https://api.changenow.io/v2/exchange/min-amount");
-        url.searchParams.set("fromCurrency", fromA.ticker);
-        url.searchParams.set("toCurrency", toA.ticker);
-        url.searchParams.set("fromNetwork", fromA.network);
-        url.searchParams.set("toNetwork", toA.network);
-        url.searchParams.set("flow", "standard");
-        const res = await fetch(url.toString(), { headers: buildHeaders() });
-        const data = await parseApiResponse(res);
-        if (res.ok && typeof data.minAmount === "number") {
-          document.getElementById("minLabel").textContent = `Мин.: ${fmt(data.minAmount)} ${fromA.label}`;
-        } else {
-          document.getElementById("minLabel").textContent = "Мин.: —";
-        }
+        const prices = await fetchUsdPrices([fromA.ticker, toA.ticker]);
+        const pFrom = prices[fromA.ticker];
+        const minCoin = 15 / pFrom;
+        document.getElementById("minLabel").textContent = `Мин.: ~${fmt(minCoin)} ${fromA.label}`;
       } catch (_) {
         document.getElementById("minLabel").textContent = "Мин.: —";
       }
@@ -1310,4 +1310,3 @@
   </script>
 </body>
 </html>
-```[cite: 3]
