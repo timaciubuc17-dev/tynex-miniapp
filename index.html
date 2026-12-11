@@ -376,6 +376,12 @@
       font-family: var(--font-mono);
     }
 
+    input[readonly] {
+      opacity: 0.72;
+      background: rgba(255, 255, 255, 0.04);
+      cursor: default;
+    }
+
     select:focus, input:focus {
       border-color: var(--accent);
       background: var(--glass-3);
@@ -672,7 +678,7 @@
         <div class="intro-mark">TYNEX // SWAP TERMINAL</div>
         <h1 class="intro-title">Обмен активов без кастодиального хранения</h1>
         <p class="intro-lead">
-          Сверяйте курсы ChangeNOW в режимах Standard и Fixed-rate, рассчитывайте сумму от отдачи или получения и передавайте параметры заявки в бота.
+          Сверяйте курсы обмена в режимах Standard и Fixed-rate, рассчитывайте сумму от отдачи или получения и передавайте параметры заявки в бота.
         </p>
 
         <div class="spec-list">
@@ -726,7 +732,7 @@
             </div>
             <div class="leg-main">
               <select id="fromAsset"></select>
-              <input id="fromAmt" class="num-field" type="number" step="any" min="0.000001" value="100" />
+              <input id="fromAmt" class="num-field" type="text" inputmode="decimal" autocomplete="off" value="100" />
             </div>
           </div>
 
@@ -742,7 +748,7 @@
             </div>
             <div class="leg-main">
               <select id="toAsset"></select>
-              <input id="toAmt" class="num-field" type="number" step="any" min="0.000001" placeholder="0.00" />
+              <input id="toAmt" class="num-field" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" />
             </div>
           </div>
 
@@ -823,8 +829,6 @@
   </section>
 
   <script>
-    const CHANGENOW_API_KEY = ""; // при необходимости укажите ключ ChangeNOW
-
     const ASSETS = [
       { label: "BTC", ticker: "btc", network: "btc", netName: "Bitcoin" },
       { label: "ETH", ticker: "eth", network: "eth", netName: "Ethereum (ERC20)" },
@@ -875,10 +879,19 @@
 
     const getAsset = (label) => ASSETS.find((a) => a.label === label) || ASSETS[0];
 
+    function parseAmtInput(raw) {
+      const cleaned = String(raw ?? "").replace(/\s+/g, "").replace(",", ".").trim();
+      if (!cleaned) return NaN;
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
     function fmt(num) {
       const n = Number(num);
       if (!Number.isFinite(n)) return "—";
-      return n >= 1 ? n.toLocaleString("ru-RU", { maximumFractionDigits: 4 }) : n.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
+      return n >= 1
+        ? n.toLocaleString("ru-RU", { maximumFractionDigits: 4, useGrouping: false })
+        : n.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
     }
 
     function loadStore(key, fallback) {
@@ -927,8 +940,15 @@
       box.querySelectorAll(".chip").forEach((b) => {
         b.addEventListener("click", () => {
           const val = b.getAttribute("data-v");
-          if (mode === "reverse") document.getElementById("toAmt").value = val;
-          else document.getElementById("fromAmt").value = val;
+          if (mode === "reverse") {
+            const toEl = document.getElementById("toAmt");
+            toEl.readOnly = false;
+            toEl.value = val;
+          } else {
+            const fromEl = document.getElementById("fromAmt");
+            fromEl.readOnly = false;
+            fromEl.value = val;
+          }
           calculateQuotes();
         });
       });
@@ -964,10 +984,28 @@
 
     function setMode(nextMode) {
       mode = nextMode;
+      const fromEl = document.getElementById("fromAmt");
+      const toEl = document.getElementById("toAmt");
+
       document.getElementById("directBtn").classList.toggle("active", mode === "direct");
       document.getElementById("reverseBtn").classList.toggle("active", mode === "reverse");
-      document.getElementById("fromAmt").readOnly = mode === "reverse";
-      document.getElementById("toAmt").readOnly = mode === "direct";
+
+      fromEl.readOnly = false;
+      toEl.readOnly = false;
+
+      if (mode === "reverse") {
+        const curTo = parseAmtInput(toEl.value);
+        if (!Number.isFinite(curTo) || curTo <= 0) {
+          toEl.value = "0.01";
+        }
+        toEl.focus();
+      } else {
+        const curFrom = parseAmtInput(fromEl.value);
+        if (!Number.isFinite(curFrom) || curFrom <= 0) {
+          fromEl.value = "100";
+        }
+        fromEl.focus();
+      }
       renderChips();
     }
 
@@ -1062,8 +1100,17 @@
       const fromA = getAsset(document.getElementById("fromAsset").value);
       const toA = getAsset(document.getElementById("toAsset").value);
 
-      document.getElementById("fromAmt").value = q.fromAmount;
-      document.getElementById("toAmt").value = q.toAmount;
+      const fromEl = document.getElementById("fromAmt");
+      const toEl = document.getElementById("toAmt");
+
+      if (mode === "reverse") {
+        fromEl.value = fmt(q.fromAmount);
+      } else {
+        toEl.value = fmt(q.toAmount);
+      }
+      fromEl.readOnly = false;
+      toEl.readOnly = false;
+
       document.getElementById("feeVal").textContent = `${fmt(q.feeAmount)} ${q.feeAsset}`;
 
       const unitRate = q.fromAmount > 0 ? q.toAmount / q.fromAmount : 0;
@@ -1076,9 +1123,10 @@
       const msg = document.getElementById("quoteMsg");
       const fromA = getAsset(document.getElementById("fromAsset").value);
       const toA = getAsset(document.getElementById("toAsset").value);
-      const amt = mode === "reverse"
-        ? parseFloat(document.getElementById("toAmt").value)
-        : parseFloat(document.getElementById("fromAmt").value);
+      const rawInput = mode === "reverse"
+        ? document.getElementById("toAmt").value
+        : document.getElementById("fromAmt").value;
+      const amt = parseAmtInput(rawInput);
 
       msg.className = "feedback";
       if (fromA.label === toA.label) {
@@ -1088,7 +1136,7 @@
       }
       if (!Number.isFinite(amt) || amt <= 0) {
         msg.className = "feedback err";
-        msg.textContent = "Введите сумму больше нуля.";
+        msg.textContent = "Введите корректную сумму больше нуля (можно через точку или запятую).";
         return;
       }
 
@@ -1192,6 +1240,14 @@
 
     document.getElementById("directBtn").addEventListener("click", () => setMode("direct"));
     document.getElementById("reverseBtn").addEventListener("click", () => setMode("reverse"));
+
+    document.getElementById("fromAmt").addEventListener("input", () => {
+      if (mode !== "direct") setMode("direct");
+    });
+
+    document.getElementById("toAmt").addEventListener("input", () => {
+      if (mode !== "reverse") setMode("reverse");
+    });
 
     document.getElementById("flipBtn").addEventListener("click", () => {
       const fromEl = document.getElementById("fromAsset");
