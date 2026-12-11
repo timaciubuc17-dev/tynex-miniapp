@@ -2,173 +2,1093 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tynex Mini App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tynex — Криптообмен</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #121417);
-      --card: var(--tg-theme-secondary-bg-color, #1c2026);
-      --text: var(--tg-theme-text-color, #f2f4f8);
-      --hint: var(--tg-theme-hint-color, #9aa3b2);
-      --btn: var(--tg-theme-button-color, #2b7fff);
-      --btn-text: var(--tg-theme-button-text-color, #ffffff);
-      --border: rgba(255, 255, 255, 0.08);
+      --bg: var(--tg-theme-bg-color, #0e1116);
+      --card: var(--tg-theme-secondary-bg-color, #161b22);
+      --card-elevated: #1e2530;
+      --text: var(--tg-theme-text-color, #f0f6fc);
+      --hint: var(--tg-theme-hint-color, #8b949e);
+      --accent: var(--tg-theme-button-color, #2f81f7);
+      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+      --accent-soft: rgba(47, 129, 247, 0.14);
+      --ok: #3fb950;
+      --warn: #d29922;
+      --err: #f85149;
+      --border: rgba(240, 246, 252, 0.09);
+      --radius: 16px;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
-    h1 { margin: 0 0 4px; font-size: 20px; }
-    .sub { color: var(--hint); font-size: 13px; margin-bottom: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-    label { display: block; font-size: 12px; color: var(--hint); margin-bottom: 6px; }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px 14px 32px;
+      background:
+        radial-gradient(circle at top right, rgba(47, 129, 247, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Входная страница */
+    .hero {
+      background: linear-gradient(160deg, rgba(47, 129, 247, 0.18), rgba(22, 27, 34, 0.92));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 18px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #79b8ff;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--hint);
+      font-size: 14px;
+    }
+
+    .features {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .feature-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .feature-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .feature-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .feature-desc {
+      font-size: 12.5px;
+      color: var(--hint);
+    }
+
+    /* Верхняя панель внутри приложения */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 17px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Карточки и вкладки */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--hint);
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--card-elevated);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .mode-chip {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--hint);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .mode-chip.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+
+    .swap-box {
+      position: relative;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .swap-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--hint);
+      margin-bottom: 8px;
+    }
+
+    .swap-row {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
     select, input {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--bg); color: var(--text);
-      font-size: 15px; margin-bottom: 12px;
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 10px 11px;
+      font-size: 14px;
+      outline: none;
     }
-    .row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; font-size: 14px; }
-    .muted { color: var(--hint); }
-    .strong { font-weight: 700; }
-    button {
-      width: 100%; padding: 12px 14px; border: 0; border-radius: 12px;
-      background: var(--btn); color: var(--btn-text); font-size: 15px; font-weight: 600;
-      cursor: pointer; margin-top: 4px;
+
+    select:focus, input:focus {
+      border-color: var(--accent);
     }
-    button.secondary { background: rgba(255, 255, 255, 0.08); color: var(--text); margin-top: 8px; }
-    .status { font-size: 13px; color: var(--hint); min-height: 18px; margin-top: 8px; }
+
+    .amount-input {
+      text-align: right;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .flip-wrap {
+      display: flex;
+      justify-content: center;
+      margin: -4px 0 6px;
+    }
+
+    .flip-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card-elevated);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--hint);
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preset-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .notice {
+      background: rgba(210, 153, 34, 0.12);
+      border: 1px solid rgba(210, 153, 34, 0.32);
+      color: #e3b341;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .notice.visible {
+      display: block;
+    }
+
+    .quote-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .quote-box {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .quote-box.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .quote-tag {
+      font-size: 11px;
+      color: var(--hint);
+      margin-bottom: 4px;
+    }
+
+    .quote-val {
+      font-size: 14px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .quote-sub {
+      font-size: 11px;
+      color: var(--hint);
+      margin-top: 3px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meta-row:last-of-type {
+      border-bottom: 0;
+    }
+
+    .meta-label {
+      color: var(--hint);
+    }
+
+    .wallet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .link-btn {
+      background: none;
+      border: 0;
+      color: #79b8ff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: 0;
+      border-radius: 13px;
+      padding: 13px 16px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px 14px;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 12.5px;
+      min-height: 18px;
+      color: var(--hint);
+    }
+
+    .status-msg.err { color: var(--err); }
+    .status-msg.ok { color: var(--ok); }
+
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .history-sub {
+      color: var(--hint);
+      font-size: 11.5px;
+      word-break: break-all;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--hint);
+      font-size: 13px;
+      padding: 18px 8px;
+    }
   </style>
 </head>
 <body>
-  <h1>Tynex Swap</h1>
-  <div class="sub">Расчёт обмена и отправка заявки в бот</div>
+  <!-- ВХОДНАЯ СТРАНИЦА -->
+  <section id="welcomeScreen" class="screen active">
+    <div class="hero">
+      <div class="badge">⚡ Tynex • ChangeNOW</div>
+      <h1>Быстрый обмен криптовалют без лишних шагов</h1>
+      <p>Рассчитывайте сумму в обе стороны, сравнивайте плавающий и фиксированный курс и отправляйте заявку прямо в бот.</p>
+    </div>
 
-  <div class="card">
-    <label for="giveAsset">Отдаёте</label>
-    <select id="giveAsset">
-      <option value="btc|btc|BTC">BTC (Bitcoin)</option>
-      <option value="eth|eth|ETH">ETH (Ethereum)</option>
-      <option value="usdt|trx|USDT (TRC20)" selected>USDT (TRC20)</option>
-      <option value="usdt|eth|USDT (ERC20)">USDT (ERC20)</option>
-      <option value="sol|sol|SOL">SOL (Solana)</option>
-      <option value="ton|ton|TON">TON (TON)</option>
-    </select>
+    <div class="features">
+      <div class="feature-item">
+        <div class="feature-icon">🔐</div>
+        <div>
+          <div class="feature-title">Некастодиальный формат</div>
+          <div class="feature-desc">Средства не хранятся на балансе сервиса — монеты зачисляются напрямую на ваш кошелёк.</div>
+        </div>
+      </div>
 
-    <label for="getAsset">Получаете</label>
-    <select id="getAsset">
-      <option value="btc|btc|BTC" selected>BTC (Bitcoin)</option>
-      <option value="eth|eth|ETH">ETH (Ethereum)</option>
-      <option value="usdt|trx|USDT (TRC20)">USDT (TRC20)</option>
-      <option value="sol|sol|SOL">SOL (Solana)</option>
-      <option value="ton|ton|TON">TON (TON)</option>
-    </select>
+      <div class="feature-item">
+        <div class="feature-icon">⚖️</div>
+        <div>
+          <div class="feature-title">Standard и Fixed-rate в одном окне</div>
+          <div class="feature-desc">Сравнивайте расчёт по текущему курсу и фиксированный курс с прозрачной комиссией 0.8%.</div>
+        </div>
+      </div>
 
-    <label for="amountInput">Сумма отправки</label>
-    <input id="amountInput" type="number" step="any" min="0.000001" value="100" />
+      <div class="feature-item">
+        <div class="feature-icon">📌</div>
+        <div>
+          <div class="feature-title">Адресная книга и история расчётов</div>
+          <div class="feature-desc">Сохраняйте частые адреса по сетям и повторяйте прошлые обмены в пару касаний.</div>
+        </div>
+      </div>
+    </div>
 
-    <label for="walletInput">Адрес кошелька получения</label>
-    <input id="walletInput" type="text" placeholder="Вставьте адрес кошелька..." />
+    <button id="enterAppBtn" class="btn-primary" type="button">Перейти к обмену</button>
+    <button id="skipWelcomeBtn" class="btn-secondary" type="button">Больше не показывать приветствие</button>
+  </section>
 
-    <button id="calcBtn" type="button">Рассчитать (ChangeNOW)</button>
-    <div id="statusText" class="status"></div>
-  </div>
+  <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
+  <section id="mainScreen" class="screen">
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Tynex</span>
+      </div>
+      <button id="openWelcomeBtn" class="pill-btn" type="button">О сервисе</button>
+    </div>
 
-  <div class="card">
-    <div class="row"><span class="muted">К получению (ориентир):</span><span id="outAmount" class="strong">—</span></div>
-    <div class="row"><span class="muted">Комиссия сервиса (0.8%):</span><span id="feeAmount">—</span></div>
-    <button id="sendToBotBtn" type="button">Передать заявку в бот</button>
-    <button id="closeBtn" class="secondary" type="button">Закрыть окно</button>
-  </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="swapTab" type="button">🔄 Обмен</button>
+      <button class="tab-btn" data-tab="walletsTab" type="button">👛 Адреса</button>
+      <button class="tab-btn" data-tab="historyTab" type="button">🕒 История</button>
+    </div>
+
+    <!-- ВКЛАДКА: ОБМЕН -->
+    <div id="swapTab" class="tab-panel">
+      <div class="card">
+        <div class="mode-switch">
+          <button id="modeDirectBtn" class="mode-chip active" type="button">📤 Отдам ровно X</button>
+          <button id="modeReverseBtn" class="mode-chip" type="button">🎯 Получу ровно X</button>
+        </div>
+
+        <div class="swap-box">
+          <div class="swap-head">
+            <span>Отдаёте</span>
+            <span id="minHint">Мин.: —</span>
+          </div>
+          <div class="swap-row">
+            <select id="giveSelect"></select>
+            <input id="giveAmount" class="amount-input" type="number" step="any" min="0.000001" value="100" />
+          </div>
+        </div>
+
+        <div class="flip-wrap">
+          <button id="flipPairBtn" class="flip-btn" type="button" title="Поменять валюты местами">⇅</button>
+        </div>
+
+        <div class="swap-box">
+          <div class="swap-head">
+            <span>Получаете (ориентир)</span>
+            <span id="rateHint">Курс: —</span>
+          </div>
+          <div class="swap-row">
+            <select id="getSelect"></select>
+            <input id="getAmount" class="amount-input" type="number" step="any" min="0.000001" placeholder="0.00" />
+          </div>
+        </div>
+
+        <div id="presetsRow" class="presets"></div>
+
+        <div id="networkNotice" class="notice"></div>
+
+        <button id="calcBtn" class="btn-primary" type="button">Рассчитать курс</button>
+        <div id="swapStatus" class="status-msg"></div>
+      </div>
+
+      <div id="quoteCard" class="card" style="display: none;">
+        <div class="quote-grid">
+          <div id="boxStandard" class="quote-box selected" data-flow="standard">
+            <div class="quote-tag">⚡ Standard (плавающий)</div>
+            <div id="stdVal" class="quote-val">—</div>
+            <div id="stdSub" class="quote-sub">—</div>
+          </div>
+          <div id="boxFixed" class="quote-box" data-flow="fixed-rate">
+            <div class="quote-tag">🔒 Fixed-rate (фикс.)</div>
+            <div id="fixVal" class="quote-val">—</div>
+            <div id="fixSub" class="quote-sub">—</div>
+          </div>
+        </div>
+
+        <div class="meta-row">
+          <span class="meta-label">Комиссия сервиса (0.8%)</span>
+          <span id="feeText">—</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Сеть зачисления</span>
+          <span id="dstNetText">—</span>
+        </div>
+
+        <div style="margin-top: 12px;">
+          <div class="wallet-head">
+            <label for="walletInput" style="font-size: 12px; color: var(--hint);">Адрес кошелька получения</label>
+            <button id="fillSavedWalletBtn" class="link-btn" type="button" style="display: none;">📌 Подставить сохранённый</button>
+          </div>
+          <input id="walletInput" type="text" placeholder="Вставьте адрес кошелька получателя..." />
+        </div>
+
+        <button id="submitOrderBtn" class="btn-primary" style="margin-top: 12px;" type="button">Отправить заявку в бот</button>
+        <div id="orderStatus" class="status-msg"></div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА: АДРЕСА -->
+    <div id="walletsTab" class="tab-panel" style="display: none;">
+      <div class="card">
+        <div style="font-weight: 700; margin-bottom: 10px;">Сохранить адрес для актива</div>
+        <select id="addrAssetSelect" style="margin-bottom: 8px;"></select>
+        <input id="addrValueInput" type="text" placeholder="Введите адрес кошелька..." style="margin-bottom: 10px;" />
+        <button id="saveAddrBtn" class="btn-primary" type="button">Сохранить адрес</button>
+      </div>
+
+      <div class="card">
+        <div style="font-weight: 700; margin-bottom: 10px;">Сохранённые кошельки</div>
+        <div id="savedWalletsList"></div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА: ИСТОРИЯ -->
+    <div id="historyTab" class="tab-panel" style="display: none;">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <span style="font-weight: 700;">Последние расчёты и заявки</span>
+          <button id="clearHistoryBtn" class="link-btn" type="button">Очистить</button>
+        </div>
+        <div id="historyList"></div>
+      </div>
+    </div>
+  </section>
 
   <script>
+    const ASSETS = [
+      { label: "BTC", ticker: "btc", network: "btc", netName: "Bitcoin" },
+      { label: "ETH", ticker: "eth", network: "eth", netName: "Ethereum (ERC20)" },
+      { label: "USDT (TRC20)", ticker: "usdt", network: "trx", netName: "TRON (TRC20)" },
+      { label: "USDT (ERC20)", ticker: "usdt", network: "eth", netName: "Ethereum (ERC20)" },
+      { label: "USDC (ERC20)", ticker: "usdc", network: "eth", netName: "Ethereum (ERC20)" },
+      { label: "USDC (TRC20)", ticker: "usdc", network: "trx", netName: "TRON (TRC20)" },
+      { label: "SOL", ticker: "sol", network: "sol", netName: "Solana" },
+      { label: "TON", ticker: "ton", network: "ton", netName: "TON" },
+      { label: "LTC", ticker: "ltc", network: "ltc", netName: "Litecoin" },
+      { label: "TRX", ticker: "trx", network: "trx", netName: "TRON" },
+      { label: "BNB", ticker: "bnb", network: "bsc", netName: "BNB Smart Chain (BEP20)" },
+      { label: "XRP", ticker: "xrp", network: "xrp", netName: "XRP Ledger" },
+      { label: "DOGE", ticker: "doge", network: "doge", netName: "Dogecoin" },
+      { label: "POL (Polygon)", ticker: "pol", network: "polygon", netName: "Polygon" },
+      { label: "AVAX", ticker: "avax", network: "cchain", netName: "Avalanche C-Chain" }
+    ];
+
+    const NETWORK_NOTES = {
+      "USDT (TRC20)": "Сеть TRON (TRC20) — адрес начинается с T. Для списания перевода нужен TRX на комиссию.",
+      "USDC (TRC20)": "Сеть TRON (TRC20) — адрес начинается с T. Убедитесь, что кошелёк поддерживает USDC TRC20.",
+      "USDT (ERC20)": "Сеть Ethereum (ERC20) — адрес формата 0x... Комиссия сети оплачивается в ETH.",
+      "USDC (ERC20)": "Сеть Ethereum (ERC20) — адрес формата 0x... Комиссия сети оплачивается в ETH.",
+      "POL (Polygon)": "Сеть Polygon — адрес формата 0x... Выберите сеть Polygon в кошельке получателя.",
+      "BNB": "Сеть BNB Smart Chain (BEP20) — адрес формата 0x... Комиссия сети оплачивается в BNB.",
+      "TON": "Сеть TON — проверьте, нужен ли Memo / Comment при переводе на биржу.",
+      "XRP": "Сеть XRP Ledger — адрес начинается с r. При отправке на биржу укажите Destination Tag при необходимости.",
+      "AVAX": "Сеть Avalanche C-Chain — адрес формата 0x..."
+    };
+
+    const STORAGE_KEYS = {
+      skipWelcome: "tynex_skip_welcome_v1",
+      wallets: "tynex_wallets_v1",
+      history: "tynex_history_v1"
+    };
+
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
       tg.expand();
     }
 
-    let lastQuote = null;
+    let calcMode = "direct"; // "direct" | "reverse"
+    let selectedFlow = "standard";
+    let quotesData = { standard: null, "fixed-rate": null };
 
-    function parseAsset(idVal) {
-      const [ticker, network, label] = idVal.split("|");
-      return { ticker, network, label };
+    const byLabel = (label) => ASSETS.find((a) => a.label === label) || ASSETS[0];
+
+    function fmtNum(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return "—";
+      return n >= 1 ? n.toLocaleString("ru-RU", { maximumFractionDigits: 4 }) : n.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
     }
 
-    async function calculate() {
-      const statusEl = document.getElementById("statusText");
-      const give = parseAsset(document.getElementById("giveAsset").value);
-      const get = parseAsset(document.getElementById("getAsset").value);
-      const amount = parseFloat(document.getElementById("amountInput").value);
-
-      if (!amount || amount <= 0) {
-        statusEl.textContent = "Введите сумму больше нуля.";
-        return;
-      }
-      if (give.label === get.label) {
-        statusEl.textContent = "Выберите разные валюты или сети.";
-        return;
-      }
-
-      statusEl.textContent = "Запрашиваю курс...";
+    function readJson(key, fallback) {
       try {
-        const url = new URL("https://api.changenow.io/v2/exchange/estimated-amount");
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function writeJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_) {}
+    }
+
+    function showScreen(screenId) {
+      document.querySelectorAll(".screen").forEach((el) => el.classList.remove("active"));
+      document.getElementById(screenId).classList.add("active");
+    }
+
+    function populateSelects() {
+      const giveSel = document.getElementById("giveSelect");
+      const getSel = document.getElementById("getSelect");
+      const addrSel = document.getElementById("addrAssetSelect");
+
+      const optionsHtml = ASSETS.map((a) => `<option value="${a.label}">${a.label}</option>`).join("");
+      giveSel.innerHTML = optionsHtml;
+      getSel.innerHTML = optionsHtml;
+      addrSel.innerHTML = optionsHtml;
+
+      giveSel.value = "USDT (TRC20)";
+      getSel.value = "BTC";
+      addrSel.value = "BTC";
+    }
+
+    function renderPresets() {
+      const give = byLabel(document.getElementById("giveSelect").value);
+      const get = byLabel(document.getElementById("getSelect").value);
+      const activeAsset = calcMode === "reverse" ? get : give;
+      const ticker = activeAsset.ticker;
+
+      let values = [1, 5, 25, 100, 500];
+      if (["usdt", "usdc"].includes(ticker)) values = [50, 100, 250, 500, 1000];
+      else if (["btc", "eth"].includes(ticker)) values = [0.01, 0.05, 0.1, 0.25, 0.5];
+
+      const row = document.getElementById("presetsRow");
+      row.innerHTML = values
+        .map((v) => `<button class="preset-btn" data-val="${v}" type="button">${v} ${activeAsset.label.split(" ")[0]}</button>`)
+        .join("");
+
+      row.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.getAttribute("data-val");
+          if (calcMode === "reverse") {
+            document.getElementById("getAmount").value = val;
+          } else {
+            document.getElementById("giveAmount").value = val;
+          }
+          runCalculation();
+        });
+      });
+    }
+
+    function updateNetworkNoticeAndSavedWallet() {
+      const giveLabel = document.getElementById("giveSelect").value;
+      const getLabel = document.getElementById("getSelect").value;
+      const note = NETWORK_NOTES[getLabel] || NETWORK_NOTES[giveLabel];
+      const noticeEl = document.getElementById("networkNotice");
+
+      if (note) {
+        noticeEl.textContent = "⚠️ " + note;
+        noticeEl.classList.add("visible");
+      } else {
+        noticeEl.textContent = "";
+        noticeEl.classList.remove("visible");
+      }
+
+      document.getElementById("dstNetText").textContent = byLabel(getLabel).netName;
+
+      const wallets = readJson(STORAGE_KEYS.wallets, {});
+      const fillBtn = document.getElementById("fillSavedWalletBtn");
+      if (wallets[getLabel]) {
+        fillBtn.style.display = "inline-block";
+        fillBtn.dataset.addr = wallets[getLabel];
+      } else {
+        fillBtn.style.display = "none";
+        fillBtn.dataset.addr = "";
+      }
+    }
+
+    function setCalcMode(mode) {
+      calcMode = mode;
+      document.getElementById("modeDirectBtn").classList.toggle("active", mode === "direct");
+      document.getElementById("modeReverseBtn").classList.toggle("active", mode === "reverse");
+      document.getElementById("giveAmount").readOnly = mode === "reverse";
+      document.getElementById("getAmount").readOnly = mode === "direct";
+      renderPresets();
+    }
+
+    function applyFee(rawFrom, rawTo) {
+      const feeRate = 0.008;
+      if (calcMode === "reverse") {
+        const fee = Number((rawFrom * feeRate).toFixed(8));
+        return { fromAmount: Number((rawFrom + fee).toFixed(8)), toAmount: Number(rawTo), feeAmount: fee, feeAsset: byLabel(document.getElementById("giveSelect").value).label };
+      }
+      const fee = Number((rawTo * feeRate).toFixed(8));
+      return { fromAmount: Number(rawFrom), toAmount: Number(Math.max(0, rawTo - fee).toFixed(8)), feeAmount: fee, feeAsset: byLabel(document.getElementById("getSelect").value).label };
+    }
+
+    async function fetchQuote(give, get, amount, flow) {
+      const url = new URL("https://api.changenow.io/v2/exchange/estimated-amount");
+      url.searchParams.set("fromCurrency", give.ticker);
+      url.searchParams.set("toCurrency", get.ticker);
+      url.searchParams.set("fromNetwork", give.network);
+      url.searchParams.set("toNetwork", get.network);
+      url.searchParams.set("flow", flow);
+      if (calcMode === "reverse") {
+        url.searchParams.set("toAmount", String(amount));
+        url.searchParams.set("type", "reverse");
+      } else {
+        url.searchParams.set("fromAmount", String(amount));
+        url.searchParams.set("type", "direct");
+      }
+      if (flow === "fixed-rate") {
+        url.searchParams.set("useRateId", "true");
+      }
+
+      const resp = await fetch(url.toString());
+      const data = await resp.json();
+      if (!resp.ok || typeof data.fromAmount !== "number" || typeof data.toAmount !== "number") {
+        throw new Error(data.message || data.error || "Ошибка расчёта");
+      }
+      const adj = applyFee(data.fromAmount, data.toAmount);
+      return { ...adj, rateId: data.rateId || null };
+    }
+
+    async function fetchMinAmount(give, get) {
+      try {
+        const url = new URL("https://api.changenow.io/v2/exchange/min-amount");
         url.searchParams.set("fromCurrency", give.ticker);
         url.searchParams.set("toCurrency", get.ticker);
         url.searchParams.set("fromNetwork", give.network);
         url.searchParams.set("toNetwork", get.network);
-        url.searchParams.set("fromAmount", String(amount));
         url.searchParams.set("flow", "standard");
-        url.searchParams.set("type", "direct");
-
         const resp = await fetch(url.toString());
         const data = await resp.json();
-        if (!resp.ok || typeof data.toAmount !== "number") {
-          throw new Error(data.message || "Не удалось получить котировку");
+        if (resp.ok && typeof data.minAmount === "number") {
+          document.getElementById("minHint").textContent = `Мин.: ${fmtNum(data.minAmount)} ${give.label}`;
+        } else {
+          document.getElementById("minHint").textContent = "Мин.: —";
+        }
+      } catch (_) {
+        document.getElementById("minHint").textContent = "Мин.: —";
+      }
+    }
+
+    function selectFlowCard(flow) {
+      if (!quotesData[flow]) return;
+      selectedFlow = flow;
+      document.getElementById("boxStandard").classList.toggle("selected", flow === "standard");
+      document.getElementById("boxFixed").classList.toggle("selected", flow === "fixed-rate");
+
+      const q = quotesData[flow];
+      const give = byLabel(document.getElementById("giveSelect").value);
+      const get = byLabel(document.getElementById("getSelect").value);
+
+      document.getElementById("giveAmount").value = q.fromAmount;
+      document.getElementById("getAmount").value = q.toAmount;
+      document.getElementById("feeText").textContent = `${fmtNum(q.feeAmount)} ${q.feeAsset}`;
+
+      const unitRate = q.fromAmount > 0 ? q.toAmount / q.fromAmount : 0;
+      document.getElementById("rateHint").textContent = unitRate > 0 ? `1 ${give.label.split(" ")[0]} ≈ ${fmtNum(unitRate)} ${get.label.split(" ")[0]}` : "Курс: —";
+    }
+
+    async function runCalculation() {
+      const statusEl = document.getElementById("swapStatus");
+      const give = byLabel(document.getElementById("giveSelect").value);
+      const get = byLabel(document.getElementById("getSelect").value);
+      const rawAmt = calcMode === "reverse"
+        ? parseFloat(document.getElementById("getAmount").value)
+        : parseFloat(document.getElementById("giveAmount").value);
+
+      statusEl.className = "status-msg";
+
+      if (give.label === get.label) {
+        statusEl.className = "status-msg err";
+        statusEl.textContent = "Выберите разные валюты или сети.";
+        return;
+      }
+      if (!Number.isFinite(rawAmt) || rawAmt <= 0) {
+        statusEl.className = "status-msg err";
+        statusEl.textContent = "Введите положительную сумму.";
+        return;
+      }
+
+      statusEl.textContent = "Получаю котировки ChangeNOW...";
+      quotesData = { standard: null, "fixed-rate": null };
+
+      try {
+        const std = await fetchQuote(give, get, rawAmt, "standard");
+        quotesData.standard = std;
+        document.getElementById("stdVal").textContent = `${fmtNum(std.toAmount)} ${get.label}`;
+        document.getElementById("stdSub").textContent = `Отдадите ~${fmtNum(std.fromAmount)} ${give.label}`;
+
+        try {
+          const fix = await fetchQuote(give, get, rawAmt, "fixed-rate");
+          quotesData["fixed-rate"] = fix;
+          document.getElementById("fixVal").textContent = `${fmtNum(fix.toAmount)} ${get.label}`;
+          document.getElementById("fixSub").textContent = `Отдадите ${fmtNum(fix.fromAmount)} ${give.label}`;
+        } catch (fixErr) {
+          document.getElementById("fixVal").textContent = "Недоступен";
+          document.getElementById("fixSub").textContent = fixErr.message;
         }
 
-        const fee = Number((data.toAmount * 0.008).toFixed(8));
-        const netOut = Number(Math.max(0, data.toAmount - fee).toFixed(8));
-
-        lastQuote = {
-          give: give.label,
-          get: get.label,
-          amount_give: Number(data.fromAmount),
-          amount_get: netOut,
-          service_fee: fee
-        };
-
-        document.getElementById("outAmount").textContent = `${netOut} ${get.label}`;
-        document.getElementById("feeAmount").textContent = `${fee} ${get.label}`;
-        statusEl.textContent = "Курс обновлён.";
+        document.getElementById("quoteCard").style.display = "block";
+        selectFlowCard("standard");
+        statusEl.className = "status-msg ok";
+        statusEl.textContent = "Расчёт готов. Выберите режим курса и укажите адрес.";
       } catch (err) {
-        lastQuote = null;
+        document.getElementById("quoteCard").style.display = "none";
+        statusEl.className = "status-msg err";
         statusEl.textContent = "Ошибка: " + err.message;
       }
     }
 
-    document.getElementById("calcBtn").addEventListener("click", calculate);
+    function renderWalletsTab() {
+      const wallets = readJson(STORAGE_KEYS.wallets, {});
+      const listEl = document.getElementById("savedWalletsList");
+      const entries = Object.entries(wallets);
+      if (!entries.length) {
+        listEl.innerHTML = `<div class="empty-state">Сохранённых адресов пока нет.</div>`;
+        return;
+      }
+      listEl.innerHTML = entries
+        .map(([asset, addr]) => `
+          <div class="history-item">
+            <div class="history-top">
+              <span>${asset}</span>
+              <button class="link-btn del-addr-btn" data-asset="${asset}" type="button">Удалить</button>
+            </div>
+            <div class="history-sub">${addr}</div>
+          </div>
+        `)
+        .join("");
 
-    document.getElementById("sendToBotBtn").addEventListener("click", () => {
-      const statusEl = document.getElementById("statusText");
+      listEl.querySelectorAll(".del-addr-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const asset = btn.getAttribute("data-asset");
+          const map = readJson(STORAGE_KEYS.wallets, {});
+          delete map[asset];
+          writeJson(STORAGE_KEYS.wallets, map);
+          renderWalletsTab();
+          updateNetworkNoticeAndSavedWallet();
+        });
+      });
+    }
+
+    function addHistoryEntry(entry) {
+      const hist = readJson(STORAGE_KEYS.history, []);
+      hist.unshift(entry);
+      writeJson(STORAGE_KEYS.history, hist.slice(0, 15));
+      renderHistoryTab();
+    }
+
+    function renderHistoryTab() {
+      const hist = readJson(STORAGE_KEYS.history, []);
+      const listEl = document.getElementById("historyList");
+      if (!hist.length) {
+        listEl.innerHTML = `<div class="empty-state">История пока пуста.</div>`;
+        return;
+      }
+      listEl.innerHTML = hist
+        .map((h) => `
+          <div class="history-item">
+            <div class="history-top">
+              <span>${h.give} → ${h.get}</span>
+              <span>${h.flow}</span>
+            </div>
+            <div class="history-sub">Отдаёте: ${fmtNum(h.amount_give)} ${h.give} • Получаете: ${fmtNum(h.amount_get)} ${h.get}</div>
+            <div class="history-sub">Кошелёк: ${h.wallet || "не указан"} • ${h.time}</div>
+          </div>
+        `)
+        .join("");
+    }
+
+    // События навигации и кнопок
+    document.getElementById("enterAppBtn").addEventListener("click", () => showScreen("mainScreen"));
+    document.getElementById("skipWelcomeBtn").addEventListener("click", () => {
+      writeJson(STORAGE_KEYS.skipWelcome, true);
+      showScreen("mainScreen");
+    });
+    document.getElementById("openWelcomeBtn").addEventListener("click", () => showScreen("welcomeScreen"));
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".tab-panel").forEach((p) => {
+          p.style.display = p.id === target ? "block" : "none";
+        });
+        if (target === "walletsTab") renderWalletsTab();
+        if (target === "historyTab") renderHistoryTab();
+      });
+    });
+
+    document.getElementById("modeDirectBtn").addEventListener("click", () => setCalcMode("direct"));
+    document.getElementById("modeReverseBtn").addEventListener("click", () => setCalcMode("reverse"));
+
+    document.getElementById("flipPairBtn").addEventListener("click", () => {
+      const giveSel = document.getElementById("giveSelect");
+      const getSel = document.getElementById("getSelect");
+      const tmp = giveSel.value;
+      giveSel.value = getSel.value;
+      getSel.value = tmp;
+      renderPresets();
+      updateNetworkNoticeAndSavedWallet();
+      fetchMinAmount(byLabel(giveSel.value), byLabel(getSel.value));
+    });
+
+    ["giveSelect", "getSelect"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", () => {
+        renderPresets();
+        updateNetworkNoticeAndSavedWallet();
+        fetchMinAmount(byLabel(document.getElementById("giveSelect").value), byLabel(document.getElementById("getSelect").value));
+      });
+    });
+
+    document.getElementById("calcBtn").addEventListener("click", runCalculation);
+    document.getElementById("boxStandard").addEventListener("click", () => selectFlowCard("standard"));
+    document.getElementById("boxFixed").addEventListener("click", () => selectFlowCard("fixed-rate"));
+
+    document.getElementById("fillSavedWalletBtn").addEventListener("click", (e) => {
+      const addr = e.currentTarget.dataset.addr;
+      if (addr) document.getElementById("walletInput").value = addr;
+    });
+
+    document.getElementById("saveAddrBtn").addEventListener("click", () => {
+      const asset = document.getElementById("addrAssetSelect").value;
+      const addr = document.getElementById("addrValueInput").value.trim();
+      if (addr.length < 10) return;
+      const map = readJson(STORAGE_KEYS.wallets, {});
+      map[asset] = addr;
+      writeJson(STORAGE_KEYS.wallets, map);
+      document.getElementById("addrValueInput").value = "";
+      renderWalletsTab();
+      updateNetworkNoticeAndSavedWallet();
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      writeJson(STORAGE_KEYS.history, []);
+      renderHistoryTab();
+    });
+
+    document.getElementById("submitOrderBtn").addEventListener("click", () => {
+      const statusEl = document.getElementById("orderStatus");
+      const q = quotesData[selectedFlow];
       const wallet = document.getElementById("walletInput").value.trim();
-      if (!lastQuote) {
-        statusEl.textContent = "Сначала нажмите «Рассчитать».";
+      statusEl.className = "status-msg";
+
+      if (!q) {
+        statusEl.className = "status-msg err";
+        statusEl.textContent = "Сначала выполните расчёт курса.";
         return;
       }
-      if (wallet.length < 10) {
-        statusEl.textContent = "Укажите корректный адрес кошелька получения.";
+      if (wallet.length < 10 || /\s/.test(wallet)) {
+        statusEl.className = "status-msg err";
+        statusEl.textContent = "Укажите корректный адрес кошелька без пробелов.";
         return;
       }
-      const payload = JSON.stringify({ ...lastQuote, wallet });
+
+      const giveLabel = document.getElementById("giveSelect").value;
+      const getLabel = document.getElementById("getSelect").value;
+      const wallets = readJson(STORAGE_KEYS.wallets, {});
+      wallets[getLabel] = wallet;
+      writeJson(STORAGE_KEYS.wallets, wallets);
+
+      const payload = {
+        give: giveLabel,
+        get: getLabel,
+        flow: selectedFlow,
+        calc_mode: calcMode,
+        amount_give: q.fromAmount,
+        amount_get: q.toAmount,
+        service_fee: q.feeAmount,
+        rate_id: q.rateId,
+        wallet
+      };
+
+      addHistoryEntry({
+        ...payload,
+        time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
+      });
+
       if (tg && typeof tg.sendData === "function") {
-        tg.sendData(payload);
+        tg.sendData(JSON.stringify(payload));
       } else {
-        statusEl.textContent = "Откройте страницу внутри Telegram Mini App для передачи данных боту.";
+        statusEl.className = "status-msg ok";
+        statusEl.textContent = "Данные подготовлены (откройте Mini App внутри Telegram для отправки в бот).";
       }
     });
 
-    document.getElementById("closeBtn").addEventListener("click", () => {
-      if (tg) tg.close();
-    });
+    // Инициализация
+    populateSelects();
+    setCalcMode("direct");
+    updateNetworkNoticeAndSavedWallet();
+    fetchMinAmount(byLabel(document.getElementById("giveSelect").value), byLabel(document.getElementById("getSelect").value));
+    renderWalletsTab();
+    renderHistoryTab();
+
+    if (readJson(STORAGE_KEYS.skipWelcome, false) === true) {
+      showScreen("mainScreen");
+    }
   </script>
 </body>
 </html>
