@@ -823,6 +823,8 @@
   </section>
 
   <script>
+    const CHANGENOW_API_KEY = ""; // при необходимости укажите ключ ChangeNOW
+
     const ASSETS = [
       { label: "BTC", ticker: "btc", network: "btc", netName: "Bitcoin" },
       { label: "ETH", ticker: "eth", network: "eth", netName: "Ethereum (ERC20)" },
@@ -989,6 +991,24 @@
       };
     }
 
+    async function parseApiResponse(res) {
+      const rawText = await res.text();
+      if (!rawText) return {};
+      try {
+        return JSON.parse(rawText);
+      } catch (_) {
+        throw new Error(rawText.trim() || `HTTP ${res.status}`);
+      }
+    }
+
+    function buildHeaders() {
+      const headers = { "Accept": "application/json" };
+      if (CHANGENOW_API_KEY) {
+        headers["x-changenow-api-key"] = CHANGENOW_API_KEY;
+      }
+      return headers;
+    }
+
     async function queryQuote(fromA, toA, amount, targetFlow) {
       const url = new URL("https://api.changenow.io/v2/exchange/estimated-amount");
       url.searchParams.set("fromCurrency", fromA.ticker);
@@ -1003,14 +1023,11 @@
         url.searchParams.set("fromAmount", String(amount));
         url.searchParams.set("type", "direct");
       }
-      if (targetFlow === "fixed-rate") {
-        url.searchParams.set("useRateId", "true");
-      }
 
-      const res = await fetch(url.toString());
-      const data = await res.json();
+      const res = await fetch(url.toString(), { headers: buildHeaders() });
+      const data = await parseApiResponse(res);
       if (!res.ok || typeof data.fromAmount !== "number" || typeof data.toAmount !== "number") {
-        throw new Error(data.message || data.error || "Ошибка котировки");
+        throw new Error(data.message || data.error || `Ошибка котировки (${res.status})`);
       }
       return { ...withFee(data.fromAmount, data.toAmount), rateId: data.rateId || null };
     }
@@ -1023,8 +1040,8 @@
         url.searchParams.set("fromNetwork", fromA.network);
         url.searchParams.set("toNetwork", toA.network);
         url.searchParams.set("flow", "standard");
-        const res = await fetch(url.toString());
-        const data = await res.json();
+        const res = await fetch(url.toString(), { headers: buildHeaders() });
+        const data = await parseApiResponse(res);
         if (res.ok && typeof data.minAmount === "number") {
           document.getElementById("minLabel").textContent = `Мин.: ${fmt(data.minAmount)} ${fromA.label}`;
         } else {
@@ -1293,3 +1310,4 @@
   </script>
 </body>
 </html>
+```[cite: 3]
