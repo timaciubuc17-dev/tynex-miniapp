@@ -18,12 +18,12 @@
       --line-bright: rgba(255, 255, 255, 0.28);
       --ink: #f3f6fa;
       --muted: rgba(214, 223, 235, 0.66);
-      --accent: #a3e635;
-      --accent-glow: rgba(163, 230, 53, 0.28);
-      --accent-dim: rgba(163, 230, 53, 0.16);
-      --accent-ink: #080c03;
+      --accent: #ff6a00;
+      --accent-glow: rgba(255, 106, 0, 0.34);
+      --accent-dim: rgba(255, 106, 0, 0.18);
+      --accent-ink: #120600;
       --danger: #ff7b89;
-      --ok: #a3e635;
+      --ok: #ff7b1c;
       --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
       --radius-xl: 24px;
@@ -50,7 +50,6 @@
       overflow-x: hidden;
     }
 
-    /* Живой световой фон для глубины жидкого стекла */
     .liquid-bg {
       position: fixed;
       inset: 0;
@@ -58,7 +57,7 @@
       z-index: 0;
       overflow: hidden;
       background:
-        radial-gradient(circle at 12% 10%, rgba(163, 230, 53, 0.16), transparent 42%),
+        radial-gradient(circle at 12% 10%, rgba(255, 106, 0, 0.17), transparent 42%),
         radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.15), transparent 45%),
         radial-gradient(circle at 52% 95%, rgba(139, 92, 246, 0.14), transparent 50%),
         linear-gradient(180deg, #090c12 0%, #06080c 100%);
@@ -77,7 +76,7 @@
       height: 240px;
       top: -40px;
       left: -30px;
-      background: rgba(163, 230, 53, 0.24);
+      background: rgba(255, 106, 0, 0.25);
     }
 
     .orb-cyan {
@@ -119,7 +118,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Стартовый экран */
     .intro-wrap,
     .app-wrap {
       max-width: 460px;
@@ -155,7 +153,7 @@
       padding: 5px 10px;
       border-radius: 999px;
       background: var(--accent-dim);
-      border: 1px solid rgba(163, 230, 53, 0.32);
+      border: 1px solid rgba(255, 106, 0, 0.36);
       margin-bottom: 14px;
     }
 
@@ -211,7 +209,6 @@
       color: var(--ink);
     }
 
-    /* Шапка терминала */
     .top-bar {
       display: flex;
       align-items: center;
@@ -271,7 +268,6 @@
       box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.35);
     }
 
-    /* Стеклянные карточки и поля */
     .panel {
       background: var(--glass-1);
       backdrop-filter: var(--blur);
@@ -317,10 +313,10 @@
     }
 
     .mode-pill.active {
-      border-color: rgba(163, 230, 53, 0.65);
+      border-color: rgba(255, 106, 0, 0.72);
       color: var(--ink);
       background: var(--accent-dim);
-      box-shadow: 0 0 18px rgba(163, 230, 53, 0.16);
+      box-shadow: 0 0 18px rgba(255, 106, 0, 0.17);
     }
 
     .leg {
@@ -413,7 +409,7 @@
       border: 1px solid var(--line);
       background: var(--glass-2);
       backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: var(--blur);
       box-shadow: inset 0 1px 0 0 var(--line-bright);
       color: var(--ink);
       font-family: var(--font-mono);
@@ -464,8 +460,8 @@
     .net-note {
       font-size: 12px;
       color: var(--muted);
-      background: rgba(163, 230, 53, 0.08);
-      border: 1px solid rgba(163, 230, 53, 0.22);
+      background: rgba(255, 106, 0, 0.10);
+      border: 1px solid rgba(255, 106, 0, 0.28);
       border-left: 3px solid var(--accent);
       padding: 9px 11px;
       border-radius: 11px;
@@ -497,11 +493,11 @@
     }
 
     .flow-card.active {
-      border-color: rgba(163, 230, 53, 0.7);
+      border-color: rgba(255, 106, 0, 0.78);
       background: var(--accent-dim);
       box-shadow:
         inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
-        0 0 22px rgba(163, 230, 53, 0.16);
+        0 0 22px rgba(255, 106, 0, 0.17);
     }
 
     .flow-name {
@@ -572,7 +568,7 @@
       border: 1px solid rgba(255, 255, 255, 0.35);
       border-radius: 13px;
       padding: 13px 16px;
-      background: linear-gradient(180deg, #b5f24b 0%, var(--accent) 100%);
+      background: linear-gradient(180deg, #ff851b 0%, var(--accent) 100%);
       color: var(--accent-ink);
       box-shadow:
         inset 0 1px 0 0 rgba(255, 255, 255, 0.55),
@@ -659,6 +655,226 @@
       padding: 14px 4px;
     }
 
+    .top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-pill {
+      border: 1px solid var(--line);
+      background: var(--glass-1);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      box-shadow: inset 0 1px 0 0 var(--line-bright);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .icon-pill:hover,
+    .icon-pill.active {
+      border-color: rgba(255, 106, 0, 0.78);
+      background: var(--accent-dim);
+      color: var(--ink);
+    }
+
+    .learn-section-title {
+      margin: 0 0 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .learn-step {
+      display: flex;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .learn-step:last-child {
+      border-bottom: 0;
+      padding-bottom: 2px;
+    }
+
+    .learn-badge {
+      flex: 0 0 auto;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(255, 106, 0, 0.5);
+    }
+
+    .tour-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(3, 5, 9, 0.56);
+      display: none;
+    }
+
+    .tour-backdrop.active {
+      display: block;
+    }
+
+    .tour-spotlight {
+      position: relative;
+      z-index: 915 !important;
+      background: rgba(12, 17, 24, 0.96) !important;
+      box-shadow:
+        0 0 0 3px var(--accent),
+        0 0 28px rgba(163, 230, 53, 0.48),
+        0 16px 36px rgba(0, 0, 0, 0.75) !important;
+      border-color: var(--accent) !important;
+      opacity: 1 !important;
+    }
+
+    .tour-spotlight input[readonly],
+    .tour-spotlight * {
+      opacity: 1;
+    }
+
+    .tour-popover {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 436px;
+      z-index: 930;
+      background: #0d1310;
+      border: 1.5px solid var(--accent);
+      box-shadow:
+        0 0 26px rgba(255, 106, 0, 0.22),
+        0 18px 40px rgba(0, 0, 0, 0.78);
+      border-radius: 18px;
+      padding: 13px 14px;
+      display: none;
+    }
+
+    .tour-actions-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tour-btn-prev {
+      border: 1px solid var(--line-bright);
+      background: var(--glass-2);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .tour-popover.active {
+      display: block;
+    }
+
+    .tour-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .tour-step-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+    }
+
+    .tour-close {
+      background: none;
+      border: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .tour-progress {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .tour-seg {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .tour-seg.done {
+      background: var(--accent);
+    }
+
+    .tour-title {
+      margin: 0 0 5px;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .tour-desc {
+      margin: 0 0 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .tour-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tour-btn-skip {
+      border: 1px solid var(--line);
+      background: var(--glass-2);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .tour-btn-next {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(180deg, #ff851b 0%, var(--accent) 100%);
+      color: var(--accent-ink);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; animation: none !important; }
     }
@@ -671,7 +887,6 @@
     <div class="orb orb-violet"></div>
   </div>
 
-  <!-- ВХОДНАЯ СТРАНИЦА -->
   <section id="introView" class="view active">
     <div class="intro-wrap">
       <div class="intro-card">
@@ -688,7 +903,7 @@
           </div>
           <div class="spec-row">
             <div class="spec-key">КОМИССИЯ</div>
-            <div class="spec-val mono">0.8% от суммы расчёта; сетевая комиссия учитывается провайдером.</div>
+            <div class="spec-val mono">Сетевая комиссия учитывается провайдером.</div>
           </div>
           <div class="spec-row">
             <div class="spec-key">РЕЖИМЫ</div>
@@ -702,7 +917,6 @@
     </div>
   </section>
 
-  <!-- ОСНОВНОЙ ЭКРАН -->
   <section id="appView" class="view">
     <div class="app-wrap">
       <div class="top-bar">
@@ -712,11 +926,14 @@
           <button class="seg-btn" data-tab="addrPane" type="button">Адреса</button>
           <button class="seg-btn" data-tab="histPane" type="button">История</button>
         </div>
+        <div class="top-actions">
+          <button id="supportTopBtn" class="icon-pill" type="button">Support</button>
+          <button id="learnTopBtn" class="icon-pill" type="button">Learn</button>
+        </div>
       </div>
 
-      <!-- ОБМЕН -->
       <div id="swapPane" class="pane">
-        <div class="panel">
+        <div id="calcPanel" class="panel">
           <div class="dir-bar">
             <span class="dir-label">Направление расчёта</span>
             <div class="mode-toggle">
@@ -775,10 +992,6 @@
 
           <div class="kv-list">
             <div class="kv">
-              <span>Комиссия сервиса (0.8%)</span>
-              <span id="feeVal" class="mono">—</span>
-            </div>
-            <div class="kv">
               <span>Сеть зачисления</span>
               <span id="payoutNetVal" class="mono">—</span>
             </div>
@@ -795,7 +1008,6 @@
         </div>
       </div>
 
-      <!-- АДРЕСА -->
       <div id="addrPane" class="pane" style="display: none;">
         <div class="panel">
           <div class="field-head">
@@ -815,7 +1027,6 @@
         </div>
       </div>
 
-      <!-- ИСТОРИЯ -->
       <div id="histPane" class="pane" style="display: none;">
         <div class="panel">
           <div class="field-head">
@@ -825,8 +1036,121 @@
           <div id="histList"></div>
         </div>
       </div>
+
+      <div id="learnPane" class="pane" style="display: none;">
+        <div class="panel">
+          <div class="intro-mark">TEXT INSTRUCTIONS</div>
+          <h2 class="learn-section-title">Как пользоваться терминалом Tynex</h2>
+          <p class="intro-lead" style="margin-bottom: 12px; font-size: 13px;">
+            Текстовая инструкция по расчёту курса, сохранению адресов и отправке заявки в бот.
+          </p>
+          <button id="startTourBtn" class="btn-main" type="button">Start Interactive Tour</button>
+          <div class="feedback" style="min-height: 14px; margin-bottom: 6px;">Step-by-Step guide through the app (5 шагов)</div>
+        </div>
+
+        <div class="panel">
+          <h3 class="learn-section-title">Текстовая инструкция</h3>
+          <div class="learn-step">
+            <div class="learn-badge">1</div>
+            <div>
+              <strong>Направление и пары:</strong> выберите режим «Отдам ровно» или «Получу ровно», затем укажите монеты и сеть (например, USDT TRC20 → BTC).
+            </div>
+          </div>
+          <div class="learn-step">
+            <div class="learn-badge">2</div>
+            <div>
+              <strong>Ввод суммы:</strong> впишите сумму вручную с клавиатуры (через точку или запятую) либо выберите готовый пресет.
+            </div>
+          </div>
+          <div class="learn-step">
+            <div class="learn-badge">3</div>
+            <div>
+              <strong>Сравнение режимов:</strong> нажмите «Рассчитать курс» и сравните варианты STANDARD и FIXED-RATE с комиссией 0.8%.
+            </div>
+          </div>
+          <div class="learn-step">
+            <div class="learn-badge">4</div>
+            <div>
+              <strong>Адрес получения:</strong> укажите кошелёк в выбранной сети или подставьте сохранённый адрес из вкладки «Адреса».
+            </div>
+          </div>
+          <div class="learn-step">
+            <div class="learn-badge">5</div>
+            <div>
+              <strong>Передача в бот:</strong> нажмите «Передать заявку в бот», чтобы отправить параметры в Telegram или сохранить их в «Истории».
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="supportBox" class="panel" style="display: none;">
+        <div class="field-head">
+          <span class="mono" style="color: var(--accent);">SUPPORT // ТЕСТОВАЯ ИНФОРМАЦИЯ</span>
+          <button id="closeSupportBtn" class="action-link" type="button">Закрыть</button>
+        </div>
+        <p style="margin: 0 0 10px; font-size: 13px; color: var(--muted);">
+          Тестовый раздел поддержки терминала Tynex. Функционал расчёта и обмена доступен только во вкладке «Обмен».
+        </p>
+        <div class="kv-list" style="margin-bottom: 12px;">
+          <div class="kv">
+            <span>Контакт поддержки</span>
+            <span class="mono" style="color: var(--ink);">@Karin177</span>
+          </div>
+          <div class="kv">
+            <span>Примерное время ответа</span>
+            <span class="mono" style="color: var(--ok);">~10–25 мин (тест)</span>
+          </div>
+          <div class="kv">
+            <span>Режим работы</span>
+            <span class="mono">09:00–22:00 CET</span>
+          </div>
+        </div>
+        <h3 class="learn-section-title">Частые вопросы (FAQ)</h3>
+        <div class="learn-step">
+          <div class="learn-badge">Q1</div>
+          <div>
+            <strong>Где рассчитывается обмен?</strong> Только во вкладке «Обмен» — там выбираются активы, режим и сумма.
+          </div>
+        </div>
+        <div class="learn-step">
+          <div class="learn-badge">Q2</div>
+          <div>
+            <strong>Как написать в поддержку?</strong> В тестовом режиме можно обратиться к контакту <span class="mono">@Karin177</span>.
+          </div>
+        </div>
+        <div class="learn-step">
+          <div class="learn-badge">Q3</div>
+          <div>
+            <strong>Сколько ждать ответ?</strong> Ориентировочно 10–25 минут в указанные тестовые часы.
+          </div>
+        </div>
+      </div>
     </div>
   </section>
+
+  <div id="tourBackdrop" class="tour-backdrop" aria-hidden="true"></div>
+  <div id="tourPopover" class="tour-popover" role="dialog" aria-live="polite">
+    <div class="tour-top">
+      <span id="tourStepLabel" class="tour-step-tag">STEP 1 OF 5</span>
+      <button id="tourCloseBtn" class="tour-close" type="button" aria-label="Закрыть тур">✕</button>
+    </div>
+    <div id="tourProgress" class="tour-progress">
+      <div class="tour-seg"></div>
+      <div class="tour-seg"></div>
+      <div class="tour-seg"></div>
+      <div class="tour-seg"></div>
+      <div class="tour-seg"></div>
+    </div>
+    <h3 id="tourTitle" class="tour-title"></h3>
+    <p id="tourDesc" class="tour-desc"></p>
+    <div class="tour-actions">
+      <button id="tourSkipBtn" class="tour-btn-skip" type="button">Выйти</button>
+      <div class="tour-actions-right">
+        <button id="tourPrevBtn" class="tour-btn-prev" type="button">&lt; Назад</button>
+        <button id="tourNextBtn" class="tour-btn-next" type="button">Далее &gt;</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const ASSETS = [
@@ -853,7 +1177,7 @@
       "USDT (ERC20)": "Сеть Ethereum (ERC20): адрес формата 0x..., комиссия сети оплачивается в ETH.",
       "USDC (ERC20)": "Сеть Ethereum (ERC20): адрес формата 0x..., комиссия сети оплачивается в ETH.",
       "POL (Polygon)": "Сеть Polygon: адрес формата 0x..., выберите сеть Polygon в кошельке получателя.",
-      "BNB": "Сеть BNB Smart Chain (BEP20): адрес формата 0x..., комиссия оплачивается в BNB.",
+      "BNB": "Сеть BNB Smart Chain (BEP20): адрес формата 0x..., комиссия сети оплачивается в BNB.",
       "TON": "Сеть TON: проверьте, нужен ли Memo / Comment при переводе на биржу.",
       "XRP": "Сеть XRP Ledger: адрес начинается с r, при переводе на биржу укажите Destination Tag при необходимости.",
       "AVAX": "Сеть Avalanche C-Chain: адрес формата 0x..."
@@ -1111,7 +1435,7 @@
       fromEl.readOnly = false;
       toEl.readOnly = false;
 
-      document.getElementById("feeVal").textContent = `${fmt(q.feeAmount)} ${q.feeAsset}`;
+      const feeEl = document.getElementById("feeVal"); if (feeEl) feeEl.textContent = `${fmt(q.feeAmount)} ${q.feeAsset}`;
 
       const unitRate = q.fromAmount > 0 ? q.toAmount / q.fromAmount : 0;
       document.getElementById("rateLabel").textContent = unitRate > 0
@@ -1228,7 +1552,9 @@
     document.querySelectorAll(".seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const paneId = btn.getAttribute("data-tab");
+        setSupportOpen(false);
         document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+        document.getElementById("learnTopBtn")?.classList.remove("active");
         btn.classList.add("active");
         document.querySelectorAll(".pane").forEach((p) => {
           p.style.display = p.id === paneId ? "block" : "none";
@@ -1241,12 +1567,30 @@
     document.getElementById("directBtn").addEventListener("click", () => setMode("direct"));
     document.getElementById("reverseBtn").addEventListener("click", () => setMode("reverse"));
 
+    let quoteDebounceTimer = null;
+    function scheduleQuoteCalculation(delayMs = 450) {
+      if (quoteDebounceTimer) clearTimeout(quoteDebounceTimer);
+      quoteDebounceTimer = setTimeout(() => {
+        const raw = mode === "reverse"
+          ? document.getElementById("toAmt").value
+          : document.getElementById("fromAmt").value;
+        const amt = parseAmtInput(raw);
+        const fromVal = document.getElementById("fromAsset").value;
+        const toVal = document.getElementById("toAsset").value;
+        if (fromVal !== toVal && Number.isFinite(amt) && amt > 0) {
+          calculateQuotes();
+        }
+      }, delayMs);
+    }
+
     document.getElementById("fromAmt").addEventListener("input", () => {
       if (mode !== "direct") setMode("direct");
+      scheduleQuoteCalculation();
     });
 
     document.getElementById("toAmt").addEventListener("input", () => {
       if (mode !== "reverse") setMode("reverse");
+      scheduleQuoteCalculation();
     });
 
     document.getElementById("flipBtn").addEventListener("click", () => {
@@ -1258,6 +1602,7 @@
       renderChips();
       syncMeta();
       queryMin(getAsset(fromEl.value), getAsset(toEl.value));
+      scheduleQuoteCalculation(150);
     });
 
     ["fromAsset", "toAsset"].forEach((id) => {
@@ -1265,6 +1610,7 @@
         renderChips();
         syncMeta();
         queryMin(getAsset(document.getElementById("fromAsset").value), getAsset(document.getElementById("toAsset").value));
+        scheduleQuoteCalculation(150);
       });
     });
 
@@ -1351,6 +1697,166 @@
         msg.className = "feedback ok";
         msg.textContent = "Параметры сохранены в историю. Откройте Mini App из бота для передачи заявки.";
       }
+    });
+
+    const TOUR_STEPS = [
+      {
+        tab: "swapPane",
+        targetId: "directBtn",
+        title: "1. Выберите логику расчёта",
+        desc: "Переключайте «Отдам ровно» или «Получу ровно», чтобы задать точную сумму на входе или на выходе."
+      },
+      {
+        tab: "swapPane",
+        targetId: "calcPanel",
+        title: "2. Укажите активы и свою сумму",
+        desc: "Выберите монеты и сети в списках, впишите сумму вручную или нажмите на быстрый пресет."
+      },
+      {
+        tab: "swapPane",
+        targetId: "quoteBtn",
+        title: "3. Рассчитайте курс и режим",
+        desc: "Нажмите «Рассчитать курс», чтобы получить котировки и сравнить режимы STANDARD и FIXED-RATE."
+      },
+      {
+        tab: "addrPane",
+        targetId: "addrAsset",
+        title: "4. Сохраните адрес кошелька",
+        desc: "В разделе «Адреса» можно сохранить кошелёк по сети и быстро подставить его при обмене."
+      },
+      {
+        tab: "histPane",
+        targetId: "histList",
+        title: "5. Отслеживайте историю расчётов",
+        desc: "Здесь хранятся недавние расчёты и заявки, переданные в бота."
+      }
+    ];
+
+    let tourIndex = -1;
+    let highlightedEl = null;
+
+    function clearTourHighlight() {
+      if (highlightedEl) {
+        highlightedEl.classList.remove("tour-spotlight");
+        highlightedEl = null;
+      }
+    }
+
+    function setSupportOpen(open) {
+      const box = document.getElementById("supportBox");
+      const btn = document.getElementById("supportTopBtn");
+      if (box) box.style.display = open ? "block" : "none";
+      if (btn) btn.classList.toggle("active", open);
+    }
+
+    function openAppTab(tabId) {
+      switchView("appView");
+      if (tabId !== "learnPane") {
+        setSupportOpen(false);
+      }
+      document.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
+      });
+      document.getElementById("learnTopBtn")?.classList.toggle("active", tabId === "learnPane");
+      document.querySelectorAll(".pane").forEach((p) => {
+        p.style.display = p.id === tabId ? "block" : "none";
+      });
+      if (tabId === "addrPane") renderAddresses();
+      if (tabId === "histPane") renderHistory();
+    }
+
+    function renderTourStep() {
+      clearTourHighlight();
+      if (tourIndex < 0) {
+        tourIndex = 0;
+      }
+      if (tourIndex >= TOUR_STEPS.length) {
+        stopTour();
+        return;
+      }
+      const step = TOUR_STEPS[tourIndex];
+      openAppTab(step.tab);
+
+      document.getElementById("tourBackdrop").classList.add("active");
+      const popover = document.getElementById("tourPopover");
+      popover.classList.add("active");
+
+      document.getElementById("tourStepLabel").textContent = `STEP ${tourIndex + 1} OF ${TOUR_STEPS.length}`;
+      document.getElementById("tourTitle").textContent = step.title;
+      document.getElementById("tourDesc").textContent = step.desc;
+
+      const prevBtn = document.getElementById("tourPrevBtn");
+      prevBtn.style.visibility = tourIndex === 0 ? "hidden" : "visible";
+      document.getElementById("tourNextBtn").textContent =
+        tourIndex === TOUR_STEPS.length - 1 ? "Готово ✓" : "Далее >";
+
+      document.querySelectorAll("#tourProgress .tour-seg").forEach((seg, idx) => {
+        seg.classList.toggle("done", idx <= tourIndex);
+      });
+
+      const el = document.getElementById(step.targetId);
+      if (el) {
+        highlightedEl = el;
+        el.classList.add("tour-spotlight");
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function startTour() {
+      tourIndex = 0;
+      renderTourStep();
+    }
+
+    function stopTour() {
+      tourIndex = -1;
+      clearTourHighlight();
+      document.getElementById("tourBackdrop").classList.remove("active");
+      document.getElementById("tourPopover").classList.remove("active");
+    }
+
+    document.getElementById("learnTopBtn").addEventListener("click", () => {
+      setSupportOpen(false);
+      openAppTab("learnPane");
+    });
+
+    document.getElementById("startTourBtn").addEventListener("click", startTour);
+    document.getElementById("tourPrevBtn").addEventListener("click", () => {
+      tourIndex = Math.max(0, tourIndex - 1);
+      renderTourStep();
+    });
+    document.getElementById("tourNextBtn").addEventListener("click", () => {
+      tourIndex += 1;
+      renderTourStep();
+    });
+    document.getElementById("tourSkipBtn").addEventListener("click", stopTour);
+    document.getElementById("tourCloseBtn").addEventListener("click", stopTour);
+    document.getElementById("tourBackdrop").addEventListener("click", stopTour);
+
+    document.getElementById("supportTopBtn").addEventListener("click", () => {
+      switchView("appView");
+      const box = document.getElementById("supportBox");
+      const willShow = box.style.display === "none";
+      if (willShow) {
+        document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+        document.getElementById("learnTopBtn")?.classList.remove("active");
+        document.querySelectorAll(".pane").forEach((p) => {
+          p.style.display = "none";
+        });
+      } else {
+        const swapPane = document.getElementById("swapPane");
+        const swapSeg = document.querySelector('.seg-btn[data-tab="swapPane"]');
+        if (swapSeg) swapSeg.classList.add("active");
+        if (swapPane) swapPane.style.display = "block";
+      }
+      setSupportOpen(willShow);
+      if (willShow && box) {
+        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
+
+    document.getElementById("closeSupportBtn").addEventListener("click", () => {
+      document.getElementById("supportBox").style.display = "none";
+      document.getElementById("supportTopBtn").classList.remove("active");
     });
 
     initSelects();
