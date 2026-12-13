@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Tynex — Терминал обмена</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,6 +23,7 @@
       --accent-dim: rgba(255, 106, 0, 0.18);
       --accent-ink: #120600;
       --danger: #ff7b89;
+      --warn: #ffbe55;
       --ok: #ff7b1c;
       --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -106,7 +107,30 @@
       display: none;
       position: relative;
       z-index: 1;
-      padding: 16px 14px 40px;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 12px calc(36px + env(safe-area-inset-bottom, 0px));
+    }
+
+    select, input, button, .seg-btn, .mode-pill, .chip, .icon-pill, .flow-card {
+      touch-action: manipulation;
+    }
+
+    select, input {
+      font-size: 16px;
+      min-height: 44px;
+    }
+
+    .btn-main, .btn-ghost {
+      min-height: 46px;
+    }
+
+    .swap-btn {
+      min-width: 42px;
+      min-height: 42px;
+    }
+
+    .num-field {
+      font-size: 16px;
+      min-width: 0;
     }
 
     .view.active {
@@ -211,11 +235,66 @@
 
     .top-bar {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
       gap: 8px;
       margin-bottom: 14px;
       max-width: 100%;
+    }
+
+    .top-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .fresh-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--glass-1);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 5px 9px;
+      min-width: 0;
+    }
+
+    .fresh-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .refresh-btn {
+      border: 1px solid var(--line);
+      background: var(--glass-2);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .refresh-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .nav-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
     }
 
     .logo {
@@ -234,10 +313,6 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-    }
-
-    .logo span {
-      color: var(--accent);
     }
 
     .seg {
@@ -350,6 +425,19 @@
       font-size: 11.5px;
       color: var(--muted);
       margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .min-warning {
+      color: var(--danger);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      margin-top: 7px;
+      display: none;
+    }
+
+    .min-warning.show {
+      display: block;
     }
 
     .leg-main {
@@ -423,7 +511,7 @@
       border: 1px solid var(--line);
       background: var(--glass-2);
       backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: blur(14px);
       box-shadow: inset 0 1px 0 0 var(--line-bright);
       color: var(--ink);
       font-family: var(--font-mono);
@@ -519,6 +607,10 @@
       font-size: 11px;
       color: var(--muted);
       margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
     }
 
     .flow-amt {
@@ -535,6 +627,13 @@
       margin-top: 3px;
     }
 
+    .flow-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--accent);
+      margin-top: 5px;
+    }
+
     .kv-list {
       border-top: 1px solid var(--line);
       border-bottom: 1px solid var(--line);
@@ -547,6 +646,7 @@
       align-items: center;
       padding: 8px 0;
       font-size: 12.5px;
+      gap: 8px;
     }
 
     .kv + .kv {
@@ -564,6 +664,18 @@
       margin-bottom: 6px;
       font-size: 12px;
       color: var(--muted);
+    }
+
+    .addr-hint {
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      color: var(--warn);
+      display: none;
+    }
+
+    .addr-hint.show {
+      display: block;
     }
 
     .action-link {
@@ -634,6 +746,7 @@
     }
 
     .feedback.err { color: var(--danger); }
+    .feedback.warn { color: var(--warn); }
     .feedback.ok { color: var(--ok); }
 
     .entry {
@@ -891,7 +1004,6 @@
       cursor: pointer;
     }
 
-
     .hist-header-actions {
       display: inline-flex;
       align-items: center;
@@ -1128,17 +1240,156 @@
     }
 
     @media (max-width: 520px) {
-      .top-bar {
+      .intro-card {
+        padding: 16px 14px;
+        border-radius: 20px;
+      }
+
+      .intro-title {
+        font-size: 24px;
+      }
+
+      .intro-lead {
+        font-size: 13.5px;
+      }
+
+      .spec-row {
+        grid-template-columns: 92px 1fr;
+        gap: 8px;
+        padding: 10px 0;
+      }
+
+      .panel {
+        padding: 13px 12px;
+        border-radius: 20px;
+      }
+
+      .top-bar-row {
+        gap: 6px;
         flex-wrap: wrap;
+      }
+
+      .logo {
+        padding: 8px 10px;
+        font-size: 14px;
+      }
+
+      .icon-pill {
+        padding: 8px 10px;
+        font-size: 12px;
+        min-height: 36px;
+      }
+
+      .nav-strip {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .nav-strip > .seg {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        flex: 1 1 auto;
+        min-width: 196px;
+        padding: 3px;
+      }
+
+      .nav-strip > .seg .seg-btn {
+        padding: 8px 6px;
+        font-size: 12px;
+        min-height: 36px;
+        text-align: center;
+      }
+
+      .nav-strip > .top-actions {
+        gap: 5px;
+      }
+
+      .nav-strip > .top-actions .icon-pill {
+        padding: 8px 8px;
+        font-size: 11.5px;
+        min-height: 36px;
+      }
+
+      .dir-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .mode-toggle {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      .mode-pill {
+        text-align: center;
+        padding: 8px 8px;
+        min-height: 38px;
+        font-size: 12px;
+      }
+
+      .leg-main {
+        grid-template-columns: 1fr;
         gap: 8px;
       }
-      .top-bar > .seg {
-        flex: 1 1 100%;
-        order: 3;
-        display: flex;
+
+      .num-field {
+        text-align: left;
       }
-      .top-bar > .seg .seg-btn {
-        flex: 1 0 auto;
+
+      .swap-divider {
+        gap: 8px;
+      }
+
+      .rate-caption {
+        font-size: 11px;
+        text-align: right;
+        word-break: break-word;
+      }
+
+      .chip {
+        padding: 7px 10px;
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .flow-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .hist-header-actions {
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .export-dropdown {
+        min-width: 196px;
+      }
+
+      .export-modal {
+        max-height: 90vh;
+        padding: 14px;
+        border-radius: 20px;
+      }
+
+      .export-modal-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .tour-popover {
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        width: calc(100% - 16px);
+        padding: 12px;
+        border-radius: 16px;
+      }
+
+      .tour-actions {
+        flex-wrap: wrap;
       }
     }
 
@@ -1157,10 +1408,10 @@
   <section id="introView" class="view active">
     <div class="intro-wrap">
       <div class="intro-card">
-        <div class="intro-mark">TYNEX // SWAP TERMINAL</div>
+        <div class="intro-mark">TYNEX TERMINAL</div>
         <h1 class="intro-title">Обмен активов без кастодиального хранения</h1>
         <p class="intro-lead">
-          Сверяйте курсы обмена в режимах Standard и Fixed-rate, рассчитывайте сумму от отдачи или получения и передавайте параметры заявки в бота.
+          Сверяйте курсы обмена ChangeNOW в режимах Standard и Fixed-rate, рассчитывайте сумму от отдачи или получения и передавайте параметры заявки в бота.
         </p>
 
         <div class="spec-list">
@@ -1170,7 +1421,7 @@
           </div>
           <div class="spec-row">
             <div class="spec-key">КОМИССИЯ</div>
-            <div class="spec-val mono">Сетевая комиссия учитывается провайдером.</div>
+            <div class="spec-val mono">Сетевая комиссия и котировки провайдера ChangeNOW.</div>
           </div>
           <div class="spec-row">
             <div class="spec-key">РЕЖИМЫ</div>
@@ -1180,29 +1431,51 @@
       </div>
 
       <button id="startBtn" class="btn-main" type="button">Перейти к обмену</button>
-      <button id="skipIntroBtn" class="btn-ghost" type="button">Открывать обмен сразу при входе</button>
     </div>
   </section>
 
   <section id="appView" class="view">
     <div class="app-wrap">
-      <div class="top-bar">
-        <button id="brandBtn" class="logo" type="button">TYNEX<span>.</span></button>
-        <div class="seg" role="tablist">
-          <button class="seg-btn active" data-tab="swapPane" type="button">Обмен</button>
-          <button class="seg-btn" data-tab="addrPane" type="button">Адреса</button>
-          <button class="seg-btn" data-tab="histPane" type="button">История</button>
+      <header class="top-bar">
+        <div class="top-bar-row">
+          <button id="brandBtn" class="logo" type="button">TYNEX</button>
+          <div class="fresh-bar">
+            <span id="freshText" class="fresh-text">ChangeNOW: ожидание</span>
+            <button id="refreshRateBtn" class="refresh-btn" type="button" title="Обновить курс принудительно">↻</button>
+          </div>
         </div>
-        <div class="top-actions">
-          <button id="supportTopBtn" class="icon-pill" type="button">Support</button>
-          <button id="learnTopBtn" class="icon-pill" type="button">Learn</button>
+        <div class="nav-strip">
+          <nav class="seg" aria-label="Разделы терминала">
+            <button class="seg-btn active" data-tab="swapPane" type="button">Обмен</button>
+            <button class="seg-btn" data-tab="addrPane" type="button">Адреса</button>
+            <button class="seg-btn" data-tab="histPane" type="button">История</button>
+          </nav>
+          <div class="top-actions">
+            <button id="learnTopBtn" class="icon-pill" type="button">Гид</button>
+            <button id="supportTopBtn" class="icon-pill" type="button">Поддержка</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="supportBox" class="panel" style="display: none;">
+        <div class="field-head">
+          <span class="mono" style="color: var(--accent); font-weight: 700;">TYNEX SUPPORT</span>
+          <button id="closeSupportBtn" class="action-link" type="button">Закрыть</button>
+        </div>
+        <p style="margin: 0 0 8px; color: var(--muted); font-size: 13px;">
+          Помогаем разобраться с расчётом курса ChangeNOW, выбором сети и передачей заявки в бота. Средства не хранятся на стороне терминала — выплата идёт напрямую на ваш кошелёк.
+        </p>
+        <div class="kv-list" style="margin-bottom: 0;">
+          <div class="kv"><span>Контакт поддержки</span><a href="https://t.me/Karin177" target="_blank" rel="noopener noreferrer" class="mono" style="color: var(--accent); text-decoration: none; font-weight: 700;">@Karin177</a></div>
+          <div class="kv"><span>Провайдер</span><span class="mono">ChangeNOW API v2</span></div>
+          <div class="kv"><span>Режимы курса</span><span class="mono">Standard / Fixed-rate</span></div>
         </div>
       </div>
 
-      <div id="swapPane" class="pane">
+      <div id="swapPane" class="pane" style="display: block;">
         <div id="calcPanel" class="panel">
           <div class="dir-bar">
-            <span class="dir-label">Направление расчёта</span>
+            <span class="dir-label">Логика расчёта:</span>
             <div class="mode-toggle">
               <button id="directBtn" class="mode-pill active" type="button">Отдам ровно</button>
               <button id="reverseBtn" class="mode-pill" type="button">Получу ровно</button>
@@ -1211,28 +1484,29 @@
 
           <div class="leg">
             <div class="leg-top">
-              <span>Отдаёте</span>
+              <span>ОТДАЁТЕ</span>
               <span id="minLabel" class="mono">Мин.: —</span>
             </div>
             <div class="leg-main">
-              <select id="fromAsset"></select>
-              <input id="fromAmt" class="num-field" type="text" inputmode="decimal" autocomplete="off" value="100" />
+              <select id="fromAsset" aria-label="Актив отдачи"></select>
+              <input id="fromAmt" class="num-field" type="text" inputmode="decimal" value="100" aria-label="Сумма отдачи" />
             </div>
+            <div id="minWarning" class="min-warning"></div>
           </div>
 
           <div class="swap-divider">
-            <button id="flipBtn" class="swap-btn" type="button" aria-label="Поменять пары местами">⇅</button>
+            <button id="flipBtn" class="swap-btn" type="button" aria-label="Поменять активы местами">⇅</button>
             <span id="rateLabel" class="rate-caption">Курс: —</span>
           </div>
 
           <div class="leg">
             <div class="leg-top">
-              <span>Получаете</span>
+              <span>ПОЛУЧАЕТЕ</span>
               <span id="netLabel" class="mono">Сеть: —</span>
             </div>
             <div class="leg-main">
-              <select id="toAsset"></select>
-              <input id="toAmt" class="num-field" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" />
+              <select id="toAsset" aria-label="Актив получения"></select>
+              <input id="toAmt" class="num-field" type="text" inputmode="decimal" placeholder="0.00" aria-label="Сумма получения" />
             </div>
           </div>
 
@@ -1240,50 +1514,67 @@
           <div id="netNote" class="net-note"></div>
 
           <button id="quoteBtn" class="btn-main" type="button">Рассчитать курс</button>
-          <div id="quoteMsg" class="feedback"></div>
+          <div id="quoteMsg" class="feedback" role="status" aria-live="polite"></div>
         </div>
 
         <div id="resultPanel" class="panel" style="display: none;">
           <div class="flow-row">
-            <button id="stdCard" class="flow-card active" data-flow="standard" type="button">
-              <div class="flow-name">STANDARD</div>
+            <button id="stdCard" class="flow-card active" type="button">
+              <div class="flow-name">
+                <span>STANDARD</span>
+                <span class="mono">плавающий</span>
+              </div>
               <div id="stdOut" class="flow-amt">—</div>
               <div id="stdIn" class="flow-sub">—</div>
+              <div class="flow-tag">Возможен сдвиг курса при волатильности</div>
             </button>
-            <button id="fixCard" class="flow-card" data-flow="fixed-rate" type="button">
-              <div class="flow-name">FIXED-RATE</div>
+            <button id="fixCard" class="flow-card" type="button">
+              <div class="flow-name">
+                <span>FIXED-RATE</span>
+                <span id="fixTimerBadge" class="mono" style="color: var(--accent);">60s</span>
+              </div>
               <div id="fixOut" class="flow-amt">—</div>
               <div id="fixIn" class="flow-sub">—</div>
+              <div id="fixLockNote" class="flow-tag">Фиксация котировки на 60 сек</div>
             </button>
           </div>
 
           <div class="kv-list">
-            <div class="kv">
-              <span>Сеть зачисления</span>
-              <span id="payoutNetVal" class="mono">—</span>
-            </div>
+            <div class="kv"><span>Сеть выплаты</span><span id="payoutNetVal" class="mono">—</span></div>
+            <div class="kv"><span>Комиссия сети (est.)</span><span id="feeVal" class="mono">—</span></div>
+            <div class="kv"><span>ID котировки (rateId)</span><span id="rateIdVal" class="mono">—</span></div>
           </div>
 
           <div class="field-head">
             <label for="payoutAddr">Адрес кошелька получения</label>
             <button id="useSavedBtn" class="action-link" type="button" style="display: none;">Подставить сохранённый</button>
           </div>
-          <input id="payoutAddr" type="text" placeholder="Введите адрес кошелька..." />
+          <input id="payoutAddr" type="text" placeholder="Введите адрес кошелька получателя" autocomplete="off" spellcheck="false" />
+          <div id="payoutAddrHint" class="addr-hint"></div>
 
-          <button id="sendOrderBtn" class="btn-main" style="margin-top: 12px;" type="button">Передать заявку в бот</button>
-          <div id="orderMsg" class="feedback"></div>
+          <div id="memoWrap" style="display: none; margin-top: 10px;">
+            <div class="field-head">
+              <label id="memoLabel" for="payoutMemo">Memo / Tag / Comment</label>
+              <span class="mono" style="font-size: 11px;">опционально</span>
+            </div>
+            <input id="payoutMemo" type="text" placeholder="Destination Tag / Memo / Comment" autocomplete="off" spellcheck="false" />
+          </div>
+
+          <button id="sendOrderBtn" class="btn-main" type="button" style="margin-top: 10px;">Передать заявку в бота</button>
+          <div id="orderMsg" class="feedback" role="status" aria-live="polite"></div>
         </div>
       </div>
 
       <div id="addrPane" class="pane" style="display: none;">
         <div class="panel">
           <div class="field-head">
-            <label for="addrAsset">Добавить или обновить адрес</label>
+            <label for="addrAsset">Сохранить адрес для актива</label>
           </div>
           <select id="addrAsset" style="margin-bottom: 8px;"></select>
-          <input id="addrInput" type="text" placeholder="Адрес кошелька..." style="margin-bottom: 10px;" />
-          <button id="saveAddrBtn" class="btn-main" type="button">Сохранить адрес</button>
-          <div id="addrMsg" class="feedback"></div>
+          <input id="addrInput" type="text" placeholder="Адрес кошелька без пробелов" autocomplete="off" spellcheck="false" />
+          <div id="savedAddrHint" class="addr-hint"></div>
+          <button id="saveAddrBtn" class="btn-main" type="button" style="margin-top: 10px;">Сохранить адрес</button>
+          <div id="addrMsg" class="feedback" role="status" aria-live="polite"></div>
         </div>
 
         <div class="panel">
@@ -1297,24 +1588,22 @@
       <div id="histPane" class="pane" style="display: none;">
         <div class="panel">
           <div class="field-head">
-            <span>Последние расчёты и передачи в бот</span>
+            <span>История расчётов</span>
             <div class="hist-header-actions">
               <div id="exportMenuWrap" class="export-menu-wrap">
-                <button id="exportMenuBtn" class="export-trigger-btn" type="button" aria-haspopup="menu" aria-expanded="false">
-                  📄 Экспорт ▾
-                </button>
+                <button id="exportMenuBtn" class="export-trigger-btn" type="button" aria-expanded="false">Экспорт</button>
                 <div id="exportDropdown" class="export-dropdown" role="menu">
-                  <button class="export-menu-item" data-export-fmt="json" type="button" role="menuitem">
-                    <span>Экспортировать историю</span>
-                    <span class="export-menu-badge">JSON</span>
+                  <button class="export-menu-item" data-export-fmt="json" type="button">
+                    <span>Формат JSON</span>
+                    <span class="export-menu-badge">.JSON</span>
                   </button>
-                  <button class="export-menu-item" data-export-fmt="csv" type="button" role="menuitem">
-                    <span>Выгрузка для таблиц</span>
-                    <span class="export-menu-badge">CSV</span>
+                  <button class="export-menu-item" data-export-fmt="csv" type="button">
+                    <span>Таблица CSV</span>
+                    <span class="export-menu-badge">.CSV</span>
                   </button>
-                  <button class="export-menu-item" data-export-fmt="txt" type="button" role="menuitem">
-                    <span>Текстовый отчёт по заявкам</span>
-                    <span class="export-menu-badge">TXT</span>
+                  <button class="export-menu-item" data-export-fmt="txt" type="button">
+                    <span>Отчёт TXT</span>
+                    <span class="export-menu-badge">.TXT</span>
                   </button>
                 </div>
               </div>
@@ -1327,90 +1616,19 @@
 
       <div id="learnPane" class="pane" style="display: none;">
         <div class="panel">
-          <div class="intro-mark">TEXT INSTRUCTIONS</div>
-          <h2 class="learn-section-title">Как пользоваться терминалом Tynex</h2>
-          <p class="intro-lead" style="margin-bottom: 12px; font-size: 13px;">
-            Текстовая инструкция по расчёту курса, сохранению адресов и отправке заявки в бот.
+          <h2 class="learn-section-title">Быстрый гид по терминалу</h2>
+          <p style="margin: 0 0 12px; color: var(--muted); font-size: 13px;">
+            Пройдите интерактивный тур по ключевым элементам или следуйте шагам ниже.
           </p>
-          <button id="startTourBtn" class="btn-main" type="button">Start Interactive Tour</button>
-          <div class="feedback" style="min-height: 14px; margin-bottom: 6px;">Step-by-Step guide through the app (5 шагов)</div>
-        </div>
-
-        <div class="panel">
-          <h3 class="learn-section-title">Текстовая инструкция</h3>
           <div class="learn-step">
-            <div class="learn-badge">1</div>
-            <div>
-              <strong>Направление и пары:</strong> выберите режим «Отдам ровно» или «Получу ровно», затем укажите монеты и сеть (например, USDT TRC20 → BTC).
-            </div>
+            <span class="learn-badge">1</span>
+            <div>Выберите режим расчёта («Отдам ровно» или «Получу ровно»), пару активов и сумму.</div>
           </div>
           <div class="learn-step">
-            <div class="learn-badge">2</div>
-            <div>
-              <strong>Ввод суммы:</strong> впишите сумму вручную с клавиатуры (через точку или запятую) либо выберите готовый пресет.
-            </div>
+            <span class="learn-badge">2</span>
+            <div>Сравните котировки STANDARD и FIXED-RATE, укажите адрес кошелька и передайте заявку в бота.</div>
           </div>
-          <div class="learn-step">
-            <div class="learn-badge">3</div>
-            <div>
-              <strong>Сравнение режимов:</strong> нажмите «Рассчитать курс» и сравните варианты STANDARD и FIXED-RATE с комиссией 0.8%.
-            </div>
-          </div>
-          <div class="learn-step">
-            <div class="learn-badge">4</div>
-            <div>
-              <strong>Адрес получения:</strong> укажите кошелёк в выбранной сети или подставьте сохранённый адрес из вкладки «Адреса».
-            </div>
-          </div>
-          <div class="learn-step">
-            <div class="learn-badge">5</div>
-            <div>
-              <strong>Передача в бот:</strong> нажмите «Передать заявку в бот», чтобы отправить параметры в Telegram или сохранить их в «Истории».
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="supportBox" class="panel" style="display: none;">
-        <div class="field-head">
-          <span class="mono" style="color: var(--accent);">SUPPORT // ТЕСТОВАЯ ИНФОРМАЦИЯ</span>
-          <button id="closeSupportBtn" class="action-link" type="button">Закрыть</button>
-        </div>
-        <p style="margin: 0 0 10px; font-size: 13px; color: var(--muted);">
-          Тестовый раздел поддержки терминала Tynex. Весь расчёт и обмен выполняются только в пункте «Обмен».
-        </p>
-        <div class="kv-list" style="margin-bottom: 12px;">
-          <div class="kv">
-            <span>Контакт поддержки</span>
-            <span class="mono" style="color: var(--ink);">@Karin177</span>
-          </div>
-          <div class="kv">
-            <span>Примерное время ответа</span>
-            <span class="mono" style="color: var(--ok);">~10–20 мин (тест)</span>
-          </div>
-          <div class="kv">
-            <span>Часы проверки</span>
-            <span class="mono">10:00–22:00 CET</span>
-          </div>
-        </div>
-        <h3 class="learn-section-title">Частые вопросы</h3>
-        <div class="learn-step">
-          <div class="learn-badge">1</div>
-          <div>
-            <strong>Где проходит расчёт обмена?</strong> Только во вкладке «Обмен» — в Support размещена тестовая информация.
-          </div>
-        </div>
-        <div class="learn-step">
-          <div class="learn-badge">2</div>
-          <div>
-            <strong>Куда писать в тестах?</strong> Тестовый контакт поддержки — <span class="mono">@Karin177</span>.
-          </div>
-        </div>
-        <div class="learn-step">
-          <div class="learn-badge">3</div>
-          <div>
-            <strong>Как быстро отвечают?</strong> Ориентировочно за 10–20 минут в тестовые часы.
-          </div>
+          <button id="startTourBtn" class="btn-main" type="button" style="margin-top: 12px;">Запустить интерактивный тур</button>
         </div>
       </div>
     </div>
@@ -1420,7 +1638,7 @@
     <div class="export-modal">
       <div class="export-modal-head">
         <div>
-          <div class="mono" style="font-size: 11px; color: var(--accent);">TYNEX // EXPORT HISTORY</div>
+          <div class="mono" style="font-size: 11px; color: var(--accent);">TYNEX EXPORT</div>
           <h3 id="exportModalTitle" class="export-modal-title">Экспорт истории заявок</h3>
         </div>
         <button id="exportModalClose" class="export-modal-close" type="button" aria-label="Закрыть окно экспорта">✕</button>
@@ -1472,6 +1690,12 @@
   </div>
 
   <script>
+    const CHANGENOW_CONFIG = {
+      baseUrl: "https://api.changenow.io/v2",
+      apiKey: "41413b85cdeb33cd8fdfa177cfb9ae12dc4fef48ac20a04caa57996c992512d3",
+      proxyUrl: ""
+    };
+
     const ASSETS = [
       { label: "BTC", ticker: "btc", network: "btc", netName: "Bitcoin" },
       { label: "ETH", ticker: "eth", network: "eth", netName: "Ethereum (ERC20)" },
@@ -1502,13 +1726,22 @@
       "AVAX": "Сеть Avalanche C-Chain: адрес формата 0x..."
     };
 
+    const MEMO_CONFIG = {
+      xrp: { label: "Destination Tag (XRP)", placeholder: "Например: 123456789" },
+      ton: { label: "Memo / Comment (TON)", placeholder: "Комментарий или тег для биржи" }
+    };
+
     const KEYS = {
       skipIntro: "tynex_skip_intro",
       wallets: "tynex_wallets",
       history: "tynex_history"
     };
 
+    const QUOTE_CACHE_TTL_MS = 12000;
+    const FIXED_RATE_TTL_SEC = 60;
+
     const tg = window.Telegram?.WebApp;
+    const launchParams = new URLSearchParams(window.location.search);
     if (tg) {
       tg.ready();
       tg.expand();
@@ -1519,8 +1752,54 @@
     let mode = "direct";
     let flow = "standard";
     let quotes = { standard: null, "fixed-rate": null };
+    let minFromAmount = null;
+
+    let lastUpdatedAt = 0;
+    let quoteCache = new Map();
+    let minCache = new Map();
+    let activeQuoteController = null;
+    let activeMinController = null;
+
+    let fixedRemainingSec = FIXED_RATE_TTL_SEC;
+    let fixedTimerInterval = null;
+    let freshTickerInterval = null;
 
     const getAsset = (label) => ASSETS.find((a) => a.label === label) || ASSETS[0];
+
+    function findAssetByCode(rawCode) {
+      if (!rawCode) return null;
+      const clean = String(rawCode).trim().toLowerCase();
+      return (
+        ASSETS.find((a) => a.label.toLowerCase() === clean) ||
+        ASSETS.find((a) => `${a.ticker}_${a.network}`.toLowerCase() === clean) ||
+        ASSETS.find((a) => a.ticker.toLowerCase() === clean) ||
+        null
+      );
+    }
+
+    function applyLaunchContext() {
+      const startParam = tg?.initDataUnsafe?.start_param || launchParams.get("startapp") || launchParams.get("pair") || "";
+      const fromParam = launchParams.get("from");
+      const toParam = launchParams.get("to");
+
+      let resolvedFrom = findAssetByCode(fromParam);
+      let resolvedTo = findAssetByCode(toParam);
+
+      if ((!resolvedFrom || !resolvedTo) && startParam) {
+        const parts = String(startParam).split(/[-_~]/).filter(Boolean);
+        if (parts.length >= 2) {
+          if (!resolvedFrom) resolvedFrom = findAssetByCode(parts[0]);
+          if (!resolvedTo) resolvedTo = findAssetByCode(parts[1]);
+        }
+      }
+
+      if (resolvedFrom) {
+        document.getElementById("fromAsset").value = resolvedFrom.label;
+      }
+      if (resolvedTo && (!resolvedFrom || resolvedTo.label !== resolvedFrom.label)) {
+        document.getElementById("toAsset").value = resolvedTo.label;
+      }
+    }
 
     function parseAmtInput(raw) {
       const cleaned = String(raw ?? "").replace(/\s+/g, "").replace(",", ".").trim();
@@ -1554,7 +1833,60 @@
 
     function switchView(id) {
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-      document.getElementById(id).classList.add("active");
+      const el = document.getElementById(id);
+      if (el) el.classList.add("active");
+    }
+
+    function markUpdatedNow() {
+      lastUpdatedAt = Date.now();
+      updateFreshnessLabel();
+    }
+
+    function updateFreshnessLabel() {
+      const el = document.getElementById("freshText");
+      if (!el) return;
+      if (!lastUpdatedAt) {
+        el.textContent = "ChangeNOW: ожидание";
+        return;
+      }
+      const secAgo = Math.max(0, Math.floor((Date.now() - lastUpdatedAt) / 1000));
+      el.textContent = secAgo <= 3 ? "ChangeNOW: только что" : `ChangeNOW: ${secAgo} сек назад`;
+    }
+
+    function startFreshnessTicker() {
+      if (freshTickerInterval) clearInterval(freshTickerInterval);
+      freshTickerInterval = setInterval(updateFreshnessLabel, 1000);
+    }
+
+    function startFixedRateTimer(ttlSeconds = FIXED_RATE_TTL_SEC) {
+      if (fixedTimerInterval) clearInterval(fixedTimerInterval);
+      fixedRemainingSec = Math.max(10, Number(ttlSeconds) || FIXED_RATE_TTL_SEC);
+      updateFixedTimerUI();
+
+      fixedTimerInterval = setInterval(() => {
+        fixedRemainingSec -= 1;
+        if (fixedRemainingSec <= 0) {
+          fixedRemainingSec = 0;
+          updateFixedTimerUI();
+          clearInterval(fixedTimerInterval);
+          fixedTimerInterval = null;
+          if (document.getElementById("resultPanel").style.display !== "none") {
+            const msg = document.getElementById("quoteMsg");
+            msg.className = "feedback warn";
+            msg.textContent = "Срок фиксации Fixed-rate истёк — обновляю котировки через ChangeNOW...";
+            calculateQuotes({ forceRefresh: true });
+          }
+          return;
+        }
+        updateFixedTimerUI();
+      }, 1000);
+    }
+
+    function updateFixedTimerUI() {
+      const badge = document.getElementById("fixTimerBadge");
+      const note = document.getElementById("fixLockNote");
+      if (badge) badge.textContent = `${fixedRemainingSec}s`;
+      if (note) note.textContent = `Фиксация котировки: осталось ${fixedRemainingSec} сек`;
     }
 
     function initSelects() {
@@ -1566,6 +1898,7 @@
       document.getElementById("fromAsset").value = "USDT (TRC20)";
       document.getElementById("toAsset").value = "BTC";
       document.getElementById("addrAsset").value = "BTC";
+      applyLaunchContext();
     }
 
     function renderChips() {
@@ -1597,6 +1930,84 @@
       });
     }
 
+    function checkAddressFormat(addr, asset) {
+      const trimmed = String(addr || "").trim();
+      if (!trimmed) return { ok: true, message: "" };
+      if (/\s/.test(trimmed)) return { ok: false, message: "Адрес не должен содержать пробелов." };
+      if (trimmed.length < 10) return { ok: false, message: "Адрес выглядит слишком коротким." };
+
+      const net = asset.network;
+      if (net === "trx") {
+        if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(trimmed) && !trimmed.startsWith("T")) {
+          return { ok: false, message: `Для сети ${asset.netName} адрес обычно начинается с «T».` };
+        }
+      } else if (["eth", "bsc", "polygon", "cchain"].includes(net)) {
+        if (!/^0x[a-fA-F0-9]{40}$/.test(trimmed) && !trimmed.toLowerCase().startsWith("0x")) {
+          return { ok: false, message: `Для сети ${asset.netName} ожидается EVM-адрес формата 0x...` };
+        }
+      } else if (net === "xrp") {
+        if (!/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(trimmed) && !trimmed.startsWith("r")) {
+          return { ok: false, message: `Для ${asset.netName} классический адрес обычно начинается с «r».` };
+        }
+      } else if (net === "btc") {
+        if (!/^(1|3|bc1)[a-zA-HJ-NP-Z0-9]{20,85}$/.test(trimmed)) {
+          return { ok: false, message: "Проверьте формат Bitcoin-адреса (1..., 3... или bc1...)." };
+        }
+      }
+      return { ok: true, message: "" };
+    }
+
+    function refreshAddressHints() {
+      const toA = getAsset(document.getElementById("toAsset").value);
+      const payoutAddr = document.getElementById("payoutAddr").value.trim();
+      const payoutHint = document.getElementById("payoutAddrHint");
+      if (payoutHint) {
+        const res = checkAddressFormat(payoutAddr, toA);
+        if (payoutAddr && !res.ok) {
+          payoutHint.textContent = `⚠ ${res.message}`;
+          payoutHint.classList.add("show");
+        } else {
+          payoutHint.textContent = "";
+          payoutHint.classList.remove("show");
+        }
+      }
+
+      const savedA = getAsset(document.getElementById("addrAsset").value);
+      const savedInputAddr = document.getElementById("addrInput").value.trim();
+      const savedHint = document.getElementById("savedAddrHint");
+      if (savedHint) {
+        const resSaved = checkAddressFormat(savedInputAddr, savedA);
+        if (savedInputAddr && !resSaved.ok) {
+          savedHint.textContent = `⚠ ${resSaved.message}`;
+          savedHint.classList.add("show");
+        } else {
+          savedHint.textContent = "";
+          savedHint.classList.remove("show");
+        }
+      }
+    }
+
+    function refreshMinWarning() {
+      const warnEl = document.getElementById("minWarning");
+      if (!warnEl) return;
+      const fromA = getAsset(document.getElementById("fromAsset").value);
+      const rawFrom = parseAmtInput(document.getElementById("fromAmt").value);
+      if (
+        mode === "direct" &&
+        Number.isFinite(minFromAmount) &&
+        minFromAmount > 0 &&
+        Number.isFinite(rawFrom) &&
+        rawFrom > 0 &&
+        rawFrom < minFromAmount
+      ) {
+        warnEl.textContent = `Сумма ниже минимума ChangeNOW (${fmt(minFromAmount)} ${fromA.label}).`;
+        warnEl.classList.add("show");
+      } else {
+        warnEl.textContent = "";
+        warnEl.classList.remove("show");
+      }
+    }
+
     function syncMeta() {
       const fromA = getAsset(document.getElementById("fromAsset").value);
       const toA = getAsset(document.getElementById("toAsset").value);
@@ -1614,6 +2025,19 @@
         noteEl.classList.remove("show");
       }
 
+      const memoWrap = document.getElementById("memoWrap");
+      const memoCfg = MEMO_CONFIG[toA.network];
+      if (memoWrap) {
+        if (memoCfg) {
+          memoWrap.style.display = "block";
+          document.getElementById("memoLabel").textContent = memoCfg.label;
+          document.getElementById("payoutMemo").placeholder = memoCfg.placeholder;
+        } else {
+          memoWrap.style.display = "none";
+          document.getElementById("payoutMemo").value = "";
+        }
+      }
+
       const wallets = loadStore(KEYS.wallets, {});
       const btn = document.getElementById("useSavedBtn");
       if (wallets[toA.label]) {
@@ -1623,6 +2047,9 @@
         btn.style.display = "none";
         btn.dataset.addr = "";
       }
+
+      refreshAddressHints();
+      refreshMinWarning();
     }
 
     function setMode(nextMode) {
@@ -1638,98 +2065,161 @@
 
       if (mode === "reverse") {
         const curTo = parseAmtInput(toEl.value);
-        if (!Number.isFinite(curTo) || curTo <= 0) {
-          toEl.value = "0.01";
-        }
+        if (!Number.isFinite(curTo) || curTo <= 0) toEl.value = "0.01";
         toEl.focus();
       } else {
         const curFrom = parseAmtInput(fromEl.value);
-        if (!Number.isFinite(curFrom) || curFrom <= 0) {
-          fromEl.value = "100";
-        }
+        if (!Number.isFinite(curFrom) || curFrom <= 0) fromEl.value = "100";
         fromEl.focus();
       }
       renderChips();
+      refreshMinWarning();
     }
 
-    function withFee(rawFrom, rawTo) {
-      const feeRate = 0.008;
-      if (mode === "reverse") {
-        const fee = Number((rawFrom * feeRate).toFixed(8));
-        return {
-          fromAmount: Number((rawFrom + fee).toFixed(8)),
-          toAmount: Number(rawTo),
-          feeAmount: fee,
-          feeAsset: getAsset(document.getElementById("fromAsset").value).label
-        };
+    function buildChangeNowUrl(endpointPath, paramsObj = {}) {
+      const cleanPath = endpointPath.replace(/^\/+/, "");
+      const qs = new URLSearchParams();
+      Object.entries(paramsObj).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+      });
+      const queryStr = qs.toString();
+
+      if (CHANGENOW_CONFIG.proxyUrl) {
+        const proxyBase = CHANGENOW_CONFIG.proxyUrl.replace(/\/+$/, "");
+        return `${proxyBase}/${cleanPath}${queryStr ? `?${queryStr}` : ""}`;
       }
-      const fee = Number((rawTo * feeRate).toFixed(8));
-      return {
-        fromAmount: Number(rawFrom),
-        toAmount: Number(Math.max(0, rawTo - fee).toFixed(8)),
-        feeAmount: fee,
-        feeAsset: getAsset(document.getElementById("toAsset").value).label
-      };
+      const apiBase = CHANGENOW_CONFIG.baseUrl.replace(/\/+$/, "");
+      return `${apiBase}/${cleanPath}${queryStr ? `?${queryStr}` : ""}`;
     }
 
-    const CG_IDS = {
-      btc: "bitcoin",
-      eth: "ethereum",
-      usdt: "tether",
-      usdc: "usd-coin",
-      sol: "solana",
-      ton: "the-open-network",
-      ltc: "litecoin",
-      trx: "tron",
-      bnb: "binancecoin",
-      xrp: "ripple",
-      doge: "dogecoin",
-      pol: "polygon-ecosystem-token",
-      avax: "avalanche-2"
-    };
-
-    async function fetchUsdPrices(tickers) {
-      const ids = [...new Set(tickers.map((t) => CG_IDS[t]).filter(Boolean))];
-      if (!ids.length) throw new Error("Не удалось сопоставить тикеры для расчёта.");
-      const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids.join(","))}&vs_currencies=usd`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`Ошибка получения курсов (HTTP ${res.status})`);
-      const data = await res.json();
-      const map = {};
-      for (const t of tickers) {
-        const id = CG_IDS[t];
-        const price = id && data[id] ? Number(data[id].usd) : NaN;
-        if (!Number.isFinite(price) || price <= 0) {
-          throw new Error(`Нет курса для ${t.toUpperCase()}`);
-        }
-        map[t] = price;
-      }
-      return map;
-    }
-
-    async function queryQuote(fromA, toA, amount, targetFlow) {
-      const prices = await fetchUsdPrices([fromA.ticker, toA.ticker]);
-      const pFrom = prices[fromA.ticker];
-      const pTo = prices[toA.ticker];
-      const spread = targetFlow === "fixed-rate" ? 0.985 : 0.994;
-
-      if (mode === "reverse") {
-        const rawFrom = ((amount * pTo) / pFrom) / spread;
-        return { ...withFee(rawFrom, amount), rateId: null };
+    async function fetchChangeNow(endpointPath, paramsObj = {}, { signal = null } = {}) {
+      const url = buildChangeNowUrl(endpointPath, paramsObj);
+      const headers = { Accept: "application/json" };
+      if (!CHANGENOW_CONFIG.proxyUrl && CHANGENOW_CONFIG.apiKey) {
+        headers["x-changenow-api-key"] = CHANGENOW_CONFIG.apiKey;
       }
 
-      const rawTo = ((amount * pFrom) / pTo) * spread;
-      return { ...withFee(amount, rawTo), rateId: null };
-    }
-
-    async function queryMin(fromA, toA) {
+      const res = await fetch(url, { method: "GET", headers, signal });
+      let data = null;
       try {
-        const prices = await fetchUsdPrices([fromA.ticker, toA.ticker]);
-        const pFrom = prices[fromA.ticker];
-        const minCoin = 15 / pFrom;
-        document.getElementById("minLabel").textContent = `Мин.: ~${fmt(minCoin)} ${fromA.label}`;
+        data = await res.json();
       } catch (_) {
+        data = null;
+      }
+
+      if (res.status === 429) {
+        throw new Error("Превышен лимит запросов к ChangeNOW API (HTTP 429). Подождите несколько секунд.");
+      }
+      if (!res.ok) {
+        const apiMsg = data?.message || data?.error || `Ошибка ChangeNOW API (HTTP ${res.status})`;
+        throw new Error(apiMsg);
+      }
+      return data;
+    }
+
+    async function fetchMinAmountFromChangeNow(fromA, toA, targetFlow = "standard", { signal = null, forceRefresh = false } = {}) {
+      const cacheKey = `${fromA.ticker}_${fromA.network}->${toA.ticker}_${toA.network}:${targetFlow}`;
+      const cached = minCache.get(cacheKey);
+      if (!forceRefresh && cached && Date.now() - cached.fetchedAt <= QUOTE_CACHE_TTL_MS) {
+        return cached.minAmount;
+      }
+
+      const data = await fetchChangeNow(
+        "exchange/min-amount",
+        {
+          fromCurrency: fromA.ticker,
+          toCurrency: toA.ticker,
+          fromNetwork: fromA.network,
+          toNetwork: toA.network,
+          flow: targetFlow
+        },
+        { signal }
+      );
+
+      const minVal = Number(data?.minAmount);
+      if (!Number.isFinite(minVal) || minVal <= 0) {
+        throw new Error("ChangeNOW не вернул минимальную сумму для выбранной пары.");
+      }
+
+      minCache.set(cacheKey, { minAmount: minVal, fetchedAt: Date.now() });
+      markUpdatedNow();
+      return minVal;
+    }
+
+    async function fetchEstimatedQuoteFromChangeNow(fromA, toA, amount, targetFlow, calcMode, { signal = null, forceRefresh = false } = {}) {
+      const cacheKey = `${fromA.ticker}_${fromA.network}->${toA.ticker}_${toA.network}:${targetFlow}:${calcMode}:${amount}`;
+      const cached = quoteCache.get(cacheKey);
+      if (!forceRefresh && cached && Date.now() - cached.fetchedAt <= QUOTE_CACHE_TTL_MS) {
+        return cached.quote;
+      }
+
+      const params = {
+        fromCurrency: fromA.ticker,
+        toCurrency: toA.ticker,
+        fromNetwork: fromA.network,
+        toNetwork: toA.network,
+        flow: targetFlow,
+        type: calcMode === "reverse" ? "reverse" : "direct"
+      };
+
+      if (calcMode === "reverse") params.toAmount = String(amount);
+      else params.fromAmount = String(amount);
+
+      if (targetFlow === "fixed-rate") params.useRateId = "true";
+
+      const data = await fetchChangeNow("exchange/estimated-amount", params, { signal });
+
+      const fromAmount = Number(data?.fromAmount ?? (calcMode === "direct" ? amount : 0));
+      const toAmount = Number(data?.toAmount ?? (calcMode === "reverse" ? amount : 0));
+      const networkFee = Number(data?.networkFee ?? data?.estimatedDepositFee ?? 0);
+      const rateId = data?.rateId || null;
+
+      if (!Number.isFinite(fromAmount) || fromAmount <= 0 || !Number.isFinite(toAmount) || toAmount <= 0) {
+        throw new Error("ChangeNOW вернул некорректную котировку для указанной суммы.");
+      }
+
+      const quote = {
+        fromAmount,
+        toAmount,
+        feeAmount: Number.isFinite(networkFee) && networkFee > 0 ? networkFee : 0,
+        feeAsset: toA.label,
+        rateId,
+        raw: data
+      };
+
+      quoteCache.set(cacheKey, { quote, fetchedAt: Date.now() });
+      markUpdatedNow();
+      return quote;
+    }
+
+    async function queryMin(fromA, toA, { forceRefresh = false } = {}) {
+      if (fromA.label === toA.label) {
+        minFromAmount = null;
         document.getElementById("minLabel").textContent = "Мин.: —";
+        refreshMinWarning();
+        return;
+      }
+
+      if (activeMinController) activeMinController.abort();
+      const controller = new AbortController();
+      activeMinController = controller;
+
+      try {
+        const minVal = await fetchMinAmountFromChangeNow(fromA, toA, flow, {
+          signal: controller.signal,
+          forceRefresh
+        });
+        if (controller.signal.aborted) return;
+        minFromAmount = minVal;
+        document.getElementById("minLabel").textContent = `Мин.: ${fmt(minVal)} ${fromA.label}`;
+        refreshMinWarning();
+      } catch (err) {
+        if (err?.name === "AbortError") return;
+        minFromAmount = null;
+        document.getElementById("minLabel").textContent = "Мин.: —";
+        refreshMinWarning();
+      } finally {
+        if (activeMinController === controller) activeMinController = null;
       }
     }
 
@@ -1746,23 +2236,29 @@
       const fromEl = document.getElementById("fromAmt");
       const toEl = document.getElementById("toAmt");
 
-      if (mode === "reverse") {
-        fromEl.value = fmt(q.fromAmount);
-      } else {
-        toEl.value = fmt(q.toAmount);
-      }
+      if (mode === "reverse") fromEl.value = fmt(q.fromAmount);
+      else toEl.value = fmt(q.toAmount);
+
       fromEl.readOnly = false;
       toEl.readOnly = false;
 
-      const feeEl = document.getElementById("feeVal"); if (feeEl) feeEl.textContent = `${fmt(q.feeAmount)} ${q.feeAsset}`;
+      const feeEl = document.getElementById("feeVal");
+      if (feeEl) {
+        feeEl.textContent = q.feeAmount > 0 ? `${fmt(q.feeAmount)} ${q.feeAsset}` : "включена в расчёт";
+      }
+
+      const rateIdEl = document.getElementById("rateIdVal");
+      if (rateIdEl) rateIdEl.textContent = q.rateId || "плавающий (нет rateId)";
 
       const unitRate = q.fromAmount > 0 ? q.toAmount / q.fromAmount : 0;
       document.getElementById("rateLabel").textContent = unitRate > 0
         ? `1 ${fromA.label.split(" ")[0]} ≈ ${fmt(unitRate)} ${toA.label.split(" ")[0]}`
         : "Курс: —";
+
+      refreshMinWarning();
     }
 
-    async function calculateQuotes() {
+    async function calculateQuotes({ forceRefresh = false } = {}) {
       const msg = document.getElementById("quoteMsg");
       const fromA = getAsset(document.getElementById("fromAsset").value);
       const toA = getAsset(document.getElementById("toAsset").value);
@@ -1783,33 +2279,86 @@
         return;
       }
 
-      msg.textContent = "Запрашиваю котировки...";
+      if (activeQuoteController) activeQuoteController.abort();
+      const controller = new AbortController();
+      activeQuoteController = controller;
+
+      msg.textContent = forceRefresh ? "Обновляю котировки ChangeNOW..." : "Запрашиваю котировки ChangeNOW...";
       quotes = { standard: null, "fixed-rate": null };
 
       try {
-        const std = await queryQuote(fromA, toA, amt, "standard");
-        quotes.standard = std;
-        document.getElementById("stdOut").textContent = `${fmt(std.toAmount)} ${toA.label}`;
-        document.getElementById("stdIn").textContent = `Отдадите ~${fmt(std.fromAmount)} ${fromA.label}`;
+        if (mode === "direct") {
+          try {
+            const minVal = await fetchMinAmountFromChangeNow(fromA, toA, "standard", {
+              signal: controller.signal,
+              forceRefresh
+            });
+            if (!controller.signal.aborted && Number.isFinite(minVal) && minVal > 0) {
+              minFromAmount = minVal;
+              document.getElementById("minLabel").textContent = `Мин.: ${fmt(minVal)} ${fromA.label}`;
+              refreshMinWarning();
+            }
+          } catch (_) {}
+        }
 
-        try {
-          const fix = await queryQuote(fromA, toA, amt, "fixed-rate");
-          quotes["fixed-rate"] = fix;
-          document.getElementById("fixOut").textContent = `${fmt(fix.toAmount)} ${toA.label}`;
-          document.getElementById("fixIn").textContent = `Отдадите ${fmt(fix.fromAmount)} ${fromA.label}`;
-        } catch (err) {
-          document.getElementById("fixOut").textContent = "Недоступен";
-          document.getElementById("fixIn").textContent = err.message;
+        const [stdRes, fixRes] = await Promise.allSettled([
+          fetchEstimatedQuoteFromChangeNow(fromA, toA, amt, "standard", mode, {
+            signal: controller.signal,
+            forceRefresh
+          }),
+          fetchEstimatedQuoteFromChangeNow(fromA, toA, amt, "fixed-rate", mode, {
+            signal: controller.signal,
+            forceRefresh
+          })
+        ]);
+
+        if (controller.signal.aborted) return;
+
+        const stdQuote = stdRes.status === "fulfilled" ? stdRes.value : null;
+        const fixQuote = fixRes.status === "fulfilled" ? fixRes.value : null;
+
+        if (!stdQuote && !fixQuote) {
+          const errReason = stdRes.status === "rejected" ? stdRes.reason : fixRes.reason;
+          throw new Error(errReason?.message || "Не удалось получить котировки от ChangeNOW.");
+        }
+
+        if (stdQuote) {
+          quotes.standard = stdQuote;
+          document.getElementById("stdOut").textContent = `${fmt(stdQuote.toAmount)} ${toA.label}`;
+          document.getElementById("stdIn").textContent = `Отдадите ~${fmt(stdQuote.fromAmount)} ${fromA.label}`;
+        } else {
+          document.getElementById("stdOut").textContent = "Недоступно";
+          document.getElementById("stdIn").textContent = stdRes.reason?.message || "Пара в standard не доступна";
+        }
+
+        if (fixQuote) {
+          quotes["fixed-rate"] = fixQuote;
+          document.getElementById("fixOut").textContent = `${fmt(fixQuote.toAmount)} ${toA.label}`;
+          document.getElementById("fixIn").textContent = `Отдадите ${fmt(fixQuote.fromAmount)} ${fromA.label}`;
+          startFixedRateTimer(FIXED_RATE_TTL_SEC);
+        } else {
+          document.getElementById("fixOut").textContent = "Недоступно";
+          document.getElementById("fixIn").textContent = fixRes.reason?.message || "Пара в fixed-rate не доступна";
         }
 
         document.getElementById("resultPanel").style.display = "block";
-        applyFlow("standard");
-        msg.className = "feedback ok";
-        msg.textContent = "Котировки получены.";
+        const preferredFlow = quotes[flow] ? flow : (quotes.standard ? "standard" : "fixed-rate");
+        applyFlow(preferredFlow);
+
+        if (stdQuote && fixQuote) {
+          msg.className = "feedback ok";
+          msg.textContent = "Котировки ChangeNOW актуальны.";
+        } else {
+          msg.className = "feedback warn";
+          msg.textContent = "Получен один из режимов котировок — проверьте доступность пары.";
+        }
       } catch (err) {
+        if (err?.name === "AbortError") return;
         document.getElementById("resultPanel").style.display = "none";
         msg.className = "feedback err";
         msg.textContent = err.message;
+      } finally {
+        if (activeQuoteController === controller) activeQuoteController = null;
       }
     }
 
@@ -1856,30 +2405,34 @@
             <span class="mono" style="font-size:11.5px;color:var(--muted)">${h.flow}</span>
           </div>
           <div class="entry-meta">${fmt(h.amount_give)} ${h.give} -> ${fmt(h.amount_get)} ${h.get} (${h.time})</div>
-          <div class="entry-meta">${h.wallet}</div>
+          <div class="entry-meta">${h.wallet}${h.memo ? ` | memo: ${h.memo}` : ""}</div>
         </div>
       `).join("");
     }
 
-    document.getElementById("startBtn").addEventListener("click", () => switchView("appView"));
-    document.getElementById("skipIntroBtn").addEventListener("click", () => {
-      saveStore(KEYS.skipIntro, true);
-      switchView("appView");
-    });
+    function openSwapTab() {
+      openAppTab("swapPane");
+      queryMin(
+        getAsset(document.getElementById("fromAsset").value),
+        getAsset(document.getElementById("toAsset").value)
+      );
+    }
+
+    document.getElementById("startBtn").addEventListener("click", openSwapTab);
     document.getElementById("brandBtn").addEventListener("click", () => switchView("introView"));
+    document.getElementById("refreshRateBtn").addEventListener("click", () => {
+      queryMin(
+        getAsset(document.getElementById("fromAsset").value),
+        getAsset(document.getElementById("toAsset").value),
+        { forceRefresh: true }
+      );
+      calculateQuotes({ forceRefresh: true });
+    });
 
     document.querySelectorAll(".seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const paneId = btn.getAttribute("data-tab");
-        setSupportOpen(false);
-        document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
-        document.getElementById("learnTopBtn")?.classList.remove("active");
-        btn.classList.add("active");
-        document.querySelectorAll(".pane").forEach((p) => {
-          p.style.display = p.id === paneId ? "block" : "none";
-        });
-        if (paneId === "addrPane") renderAddresses();
-        if (paneId === "histPane") renderHistory();
+        openAppTab(paneId);
       });
     });
 
@@ -1887,7 +2440,7 @@
     document.getElementById("reverseBtn").addEventListener("click", () => setMode("reverse"));
 
     let quoteDebounceTimer = null;
-    function scheduleQuoteCalculation(delayMs = 450) {
+    function scheduleQuoteCalculation(delayMs = 550) {
       if (quoteDebounceTimer) clearTimeout(quoteDebounceTimer);
       quoteDebounceTimer = setTimeout(() => {
         const raw = mode === "reverse"
@@ -1904,6 +2457,7 @@
 
     document.getElementById("fromAmt").addEventListener("input", () => {
       if (mode !== "direct") setMode("direct");
+      refreshMinWarning();
       scheduleQuoteCalculation();
     });
 
@@ -1911,6 +2465,18 @@
       if (mode !== "reverse") setMode("reverse");
       scheduleQuoteCalculation();
     });
+
+    document.getElementById("payoutAddr").addEventListener("input", () => {
+      refreshAddressHints();
+      const orderMsg = document.getElementById("orderMsg");
+      if (orderMsg && orderMsg.classList.contains("warn")) {
+        orderMsg.textContent = "";
+        orderMsg.className = "feedback";
+      }
+    });
+
+    document.getElementById("addrInput").addEventListener("input", refreshAddressHints);
+    document.getElementById("addrAsset").addEventListener("change", refreshAddressHints);
 
     document.getElementById("flipBtn").addEventListener("click", () => {
       const fromEl = document.getElementById("fromAsset");
@@ -1921,7 +2487,7 @@
       renderChips();
       syncMeta();
       queryMin(getAsset(fromEl.value), getAsset(toEl.value));
-      scheduleQuoteCalculation(150);
+      scheduleQuoteCalculation(200);
     });
 
     ["fromAsset", "toAsset"].forEach((id) => {
@@ -1929,21 +2495,25 @@
         renderChips();
         syncMeta();
         queryMin(getAsset(document.getElementById("fromAsset").value), getAsset(document.getElementById("toAsset").value));
-        scheduleQuoteCalculation(150);
+        scheduleQuoteCalculation(200);
       });
     });
 
-    document.getElementById("quoteBtn").addEventListener("click", calculateQuotes);
+    document.getElementById("quoteBtn").addEventListener("click", () => calculateQuotes({ forceRefresh: false }));
     document.getElementById("stdCard").addEventListener("click", () => applyFlow("standard"));
     document.getElementById("fixCard").addEventListener("click", () => applyFlow("fixed-rate"));
 
     document.getElementById("useSavedBtn").addEventListener("click", (e) => {
       const addr = e.currentTarget.dataset.addr;
-      if (addr) document.getElementById("payoutAddr").value = addr;
+      if (addr) {
+        document.getElementById("payoutAddr").value = addr;
+        refreshAddressHints();
+      }
     });
 
     document.getElementById("saveAddrBtn").addEventListener("click", () => {
-      const asset = document.getElementById("addrAsset").value;
+      const assetLabel = document.getElementById("addrAsset").value;
+      const assetObj = getAsset(assetLabel);
       const addr = document.getElementById("addrInput").value.trim();
       const msg = document.getElementById("addrMsg");
       msg.className = "feedback";
@@ -1952,12 +2522,14 @@
         msg.textContent = "Укажите адрес длиннее 10 символов без пробелов.";
         return;
       }
+      const check = checkAddressFormat(addr, assetObj);
       const map = loadStore(KEYS.wallets, {});
-      map[asset] = addr;
+      map[assetLabel] = addr;
       saveStore(KEYS.wallets, map);
       document.getElementById("addrInput").value = "";
-      msg.className = "feedback ok";
-      msg.textContent = "Адрес сохранён.";
+      refreshAddressHints();
+      msg.className = check.ok ? "feedback ok" : "feedback warn";
+      msg.textContent = check.ok ? "Адрес сохранён." : `Адрес сохранён, но обратите внимание: ${check.message}`;
       renderAddresses();
       syncMeta();
     });
@@ -1967,10 +2539,13 @@
       renderHistory();
     });
 
+    let pendingOrderConfirmation = null;
+
     document.getElementById("sendOrderBtn").addEventListener("click", () => {
       const msg = document.getElementById("orderMsg");
       const q = quotes[flow];
       const wallet = document.getElementById("payoutAddr").value.trim();
+      const memo = document.getElementById("payoutMemo").value.trim();
       msg.className = "feedback";
 
       if (!q) {
@@ -1986,21 +2561,51 @@
 
       const give = document.getElementById("fromAsset").value;
       const get = document.getElementById("toAsset").value;
+      const fromA = getAsset(give);
+      const toA = getAsset(get);
+
+      const warnings = [];
+      if (Number.isFinite(minFromAmount) && minFromAmount > 0 && Number(q.fromAmount) < minFromAmount) {
+        warnings.push(`сумма отдачи (${fmt(q.fromAmount)} ${give}) ниже минимума ChangeNOW (${fmt(minFromAmount)} ${give})`);
+      }
+      const addrCheck = checkAddressFormat(wallet, toA);
+      if (!addrCheck.ok) warnings.push(addrCheck.message);
+      if (flow === "fixed-rate" && fixedRemainingSec <= 0) {
+        warnings.push("время фиксации Fixed-rate истекло — рекомендуется обновить котировку");
+      }
+
+      const orderSignature = `${give}|${get}|${flow}|${q.fromAmount}|${q.toAmount}|${wallet}|${memo}`;
+      if (warnings.length > 0 && pendingOrderConfirmation !== orderSignature) {
+        pendingOrderConfirmation = orderSignature;
+        msg.className = "feedback warn";
+        msg.textContent = `Предупреждение: ${warnings.join("; ")}. Нажмите «Передать заявку в бота» ещё раз для отправки.`;
+        return;
+      }
+
+      pendingOrderConfirmation = null;
 
       const wallets = loadStore(KEYS.wallets, {});
       wallets[get] = wallet;
       saveStore(KEYS.wallets, wallets);
 
+      const tgUser = tg?.initDataUnsafe?.user || null;
       const payload = {
+        provider: "changenow_v2",
         give,
         get,
+        from_ticker: fromA.ticker,
+        from_network: fromA.network,
+        to_ticker: toA.ticker,
+        to_network: toA.network,
         flow,
         calc_mode: mode,
         amount_give: q.fromAmount,
         amount_get: q.toAmount,
-        service_fee: q.feeAmount,
+        network_fee: q.feeAmount,
         rate_id: q.rateId,
-        wallet
+        wallet,
+        memo: memo || null,
+        tg_user_id: tgUser?.id ?? null
       };
 
       const hist = loadStore(KEYS.history, []);
@@ -2035,7 +2640,7 @@
         tab: "swapPane",
         targetId: "quoteBtn",
         title: "3. Рассчитайте курс и режим",
-        desc: "Нажмите «Рассчитать курс», чтобы получить котировки и сравнить режимы STANDARD и FIXED-RATE."
+        desc: "Нажмите «Рассчитать курс», чтобы получить котировки ChangeNOW и сравнить режимы STANDARD и FIXED-RATE."
       },
       {
         tab: "addrPane",
@@ -2070,9 +2675,7 @@
 
     function openAppTab(tabId) {
       switchView("appView");
-      if (tabId !== "learnPane") {
-        setSupportOpen(false);
-      }
+      if (tabId !== "learnPane") setSupportOpen(false);
       document.querySelectorAll(".seg-btn").forEach((b) => {
         b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
       });
@@ -2086,9 +2689,7 @@
 
     function renderTourStep() {
       clearTourHighlight();
-      if (tourIndex < 0) {
-        tourIndex = 0;
-      }
+      if (tourIndex < 0) tourIndex = 0;
       if (tourIndex >= TOUR_STEPS.length) {
         stopTour();
         return;
@@ -2097,8 +2698,7 @@
       openAppTab(step.tab);
 
       document.getElementById("tourBackdrop").classList.add("active");
-      const popover = document.getElementById("tourPopover");
-      popover.classList.add("active");
+      document.getElementById("tourPopover").classList.add("active");
 
       document.getElementById("tourStepLabel").textContent = `STEP ${tourIndex + 1} OF ${TOUR_STEPS.length}`;
       document.getElementById("tourTitle").textContent = step.title;
@@ -2168,9 +2768,7 @@
         if (swapPane) swapPane.style.display = "block";
       }
       setSupportOpen(willShow);
-      if (willShow && box) {
-        box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
+      if (willShow && box) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
 
     document.getElementById("closeSupportBtn").addEventListener("click", () => {
@@ -2182,12 +2780,11 @@
       if (swapPane) swapPane.style.display = "block";
     });
 
-
     let activeExportFmt = "json";
 
     function escapeCsvCell(val) {
       const str = String(val ?? "");
-      const safe = /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+      const safe = /^[=+\-@\t\r\n]/.test(str) ? "'" + str : str;
       return `"${safe.replace(/"/g, '""')}"`;
     }
 
@@ -2195,6 +2792,7 @@
       return JSON.stringify(
         {
           terminal: "Tynex Swap Terminal",
+          provider: "changenow_v2",
           exported_at: new Date().toISOString(),
           total_records: hist.length,
           items: hist
@@ -2212,11 +2810,12 @@
         "get_asset",
         "amount_give",
         "amount_get",
-        "service_fee",
+        "network_fee",
         "flow",
         "calc_mode",
         "rate_id",
-        "wallet"
+        "wallet",
+        "memo"
       ];
       const rows = hist.map((h, i) => [
         i + 1,
@@ -2225,20 +2824,21 @@
         h.get ?? "",
         h.amount_give ?? "",
         h.amount_get ?? "",
-        h.service_fee ?? "",
+        h.network_fee ?? "",
         h.flow ?? "",
         h.calc_mode ?? "",
         h.rate_id ?? "",
-        h.wallet ?? ""
+        h.wallet ?? "",
+        h.memo ?? ""
       ].map(escapeCsvCell).join(";"));
-      return ["sep=;", headers.map(escapeCsvCell).join(";"), ...rows].join("\r\n");
+      return ["sep=;", headers.map(escapeCsvCell).join(";"), ...rows].join("\n");
     }
 
     function formatHistoryAsTxt(hist) {
       const generatedAt = new Date().toLocaleString("ru-RU");
       const lines = [
         "========================================",
-        "TYNEX — ОТЧЁТ ПО ЗАЯВКАМ И РАСЧЁТАМ",
+        "TYNEX — ОТЧЁТ ПО ЗАЯВКАМ И РАСЧЁТАМ (CHANGENOW)",
         `Сформирован: ${generatedAt}`,
         `Всего записей: ${hist.length}`,
         "========================================",
@@ -2257,11 +2857,12 @@
         lines.push(`  Пара:      ${h.give || "—"} -> ${h.get || "—"}`);
         lines.push(`  Отдаёте:   ${fmt(h.amount_give)} ${h.give || ""}`.trim());
         lines.push(`  Получаете: ${fmt(h.amount_get)} ${h.get || ""}`.trim());
-        if (h.service_fee !== undefined && h.service_fee !== null && h.service_fee !== "") {
-          lines.push(`  Комиссия:  ${fmt(h.service_fee)}`);
+        if (h.network_fee !== undefined && h.network_fee !== null && h.network_fee !== "") {
+          lines.push(`  Комиссия:  ${fmt(h.network_fee)}`);
         }
         lines.push(`  Режим:     ${flowLabel} (${modeLabel})`);
         lines.push(`  Кошелёк:  ${h.wallet || "—"}`);
+        if (h.memo) lines.push(`  Memo/Tag:  ${h.memo}`);
         lines.push("----------------------------------------");
       });
 
@@ -2416,13 +3017,12 @@
     initSelects();
     setMode("direct");
     syncMeta();
+    startFreshnessTicker();
+    updateFreshnessLabel();
     queryMin(getAsset(document.getElementById("fromAsset").value), getAsset(document.getElementById("toAsset").value));
     renderAddresses();
     renderHistory();
-
-    if (loadStore(KEYS.skipIntro, false) === true) {
-      switchView("appView");
-    }
+    switchView("introView");
   </script>
 </body>
 </html>
