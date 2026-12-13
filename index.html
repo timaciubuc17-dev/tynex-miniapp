@@ -368,6 +368,7 @@
       border-radius: var(--radius-xl);
       padding: 15px;
       margin-bottom: 12px;
+      min-width: 0;
     }
 
     .dir-bar {
@@ -638,23 +639,34 @@
       border-top: 1px solid var(--line);
       border-bottom: 1px solid var(--line);
       margin-bottom: 12px;
+      min-width: 0;
     }
 
     .kv {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       padding: 8px 0;
       font-size: 12.5px;
-      gap: 8px;
+      gap: 10px;
+      min-width: 0;
     }
 
     .kv + .kv {
       border-top: 1px solid var(--line);
     }
 
-    .kv span:first-child {
+    .kv > span:first-child {
       color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .kv > span:last-child {
+      min-width: 0;
+      max-width: 100%;
+      text-align: right;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     .field-head {
