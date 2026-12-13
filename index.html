@@ -512,7 +512,7 @@
       border: 1px solid var(--line);
       background: var(--glass-2);
       backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: var(--blur);
       box-shadow: inset 0 1px 0 0 var(--line-bright);
       color: var(--ink);
       font-family: var(--font-mono);
@@ -760,6 +760,68 @@
     .feedback.err { color: var(--danger); }
     .feedback.warn { color: var(--warn); }
     .feedback.ok { color: var(--ok); }
+
+    .pre-send-box {
+      margin-top: 10px;
+      background: rgba(8, 11, 16, 0.52);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .pre-send-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: 0.03em;
+    }
+
+    .pre-send-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      min-width: 0;
+    }
+
+    .pre-send-row span:first-child {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .pre-send-row span:last-child {
+      font-family: var(--font-mono);
+      text-align: right;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .pre-send-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .pre-send-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      min-height: 18px;
+      margin: 1px 0 0;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
 
     .entry {
       background: rgba(8, 11, 16, 0.42);
@@ -1567,9 +1629,19 @@
           <div id="memoWrap" style="display: none; margin-top: 10px;">
             <div class="field-head">
               <label id="memoLabel" for="payoutMemo">Memo / Tag / Comment</label>
-              <span class="mono" style="font-size: 11px;">опционально</span>
+              <span id="memoReqBadge" class="mono" style="font-size: 11px; color: var(--warn);">важно для бирж</span>
             </div>
             <input id="payoutMemo" type="text" placeholder="Destination Tag / Memo / Comment" autocomplete="off" spellcheck="false" />
+          </div>
+
+          <div id="preSendCheckBox" class="pre-send-box">
+            <div class="pre-send-title">ПРОВЕРКА ПЕРЕД ОТПРАВКОЙ В БОТА</div>
+            <div class="pre-send-row"><span>Сеть выплаты</span><span id="checkNetText">—</span></div>
+            <div class="pre-send-row"><span>Тег / Memo</span><span id="checkMemoText">не требуется</span></div>
+            <label class="pre-send-check">
+              <input id="confirmNetworkCheck" type="checkbox" />
+              <span>Подтверждаю, что сеть кошелька совпадает с сетью получения, а Memo/Tag указан (если требуется получателем).</span>
+            </label>
           </div>
 
           <button id="sendOrderBtn" class="btn-main" type="button" style="margin-top: 10px;">Передать заявку в бота</button>
@@ -1638,7 +1710,7 @@
           </div>
           <div class="learn-step">
             <span class="learn-badge">2</span>
-            <div>Сравните котировки STANDARD и FIXED-RATE, укажите адрес кошелька и передайте заявку в бота.</div>
+            <div>Сравните котировки STANDARD и FIXED-RATE, проверьте сеть и Memo/Tag, укажите адрес и передайте заявку в бота.</div>
           </div>
           <button id="startTourBtn" class="btn-main" type="button" style="margin-top: 12px;">Запустить интерактивный тур</button>
         </div>
@@ -1733,14 +1805,24 @@
       "USDC (ERC20)": "Сеть Ethereum (ERC20): адрес формата 0x..., комиссия сети оплачивается в ETH.",
       "POL (Polygon)": "Сеть Polygon: адрес формата 0x..., выберите сеть Polygon в кошельке получателя.",
       "BNB": "Сеть BNB Smart Chain (BEP20): адрес формата 0x..., комиссия сети оплачивается в BNB.",
-      "TON": "Сеть TON: проверьте, нужен ли Memo / Comment при переводе на биржу.",
-      "XRP": "Сеть XRP Ledger: адрес начинается с r, при переводе на биржу укажите Destination Tag при необходимости.",
+      "TON": "Сеть TON: при отправке на биржу или аккаунт с Memo/Comment обязательно укажите комментарий/тег.",
+      "XRP": "Сеть XRP Ledger: адрес начинается с r, при переводе на биржу почти всегда обязателен Destination Tag.",
       "AVAX": "Сеть Avalanche C-Chain: адрес формата 0x..."
     };
 
     const MEMO_CONFIG = {
-      xrp: { label: "Destination Tag (XRP)", placeholder: "Например: 123456789" },
-      ton: { label: "Memo / Comment (TON)", placeholder: "Комментарий или тег для биржи" }
+      xrp: {
+        label: "Destination Tag (XRP)",
+        placeholder: "Например: 123456789 (числовой тег биржи)",
+        strictDigits: true,
+        exchangeHint: "На биржах без Destination Tag перевод в XRP может затеряться."
+      },
+      ton: {
+        label: "Memo / Comment (TON)",
+        placeholder: "Комментарий или тег для биржи / сервиса",
+        strictDigits: false,
+        exchangeHint: "При пополнении биржевого TON-кошелька обычно требуется Memo / Comment."
+      }
     };
 
     const KEYS = {
@@ -1944,29 +2026,88 @@
 
     function checkAddressFormat(addr, asset) {
       const trimmed = String(addr || "").trim();
-      if (!trimmed) return { ok: true, message: "" };
-      if (/\s/.test(trimmed)) return { ok: false, message: "Адрес не должен содержать пробелов." };
-      if (trimmed.length < 10) return { ok: false, message: "Адрес выглядит слишком коротким." };
+      if (!trimmed) return { ok: true, severity: "none", message: "" };
+      if (/\s/.test(trimmed)) return { ok: false, severity: "err", message: "Адрес не должен содержать пробелов." };
+      if (trimmed.length < 10) return { ok: false, severity: "err", message: "Адрес слишком короткий." };
 
       const net = asset.network;
       if (net === "trx") {
-        if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(trimmed) && !trimmed.startsWith("T")) {
-          return { ok: false, message: `Для сети ${asset.netName} адрес обычно начинается с «T».` };
+        if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(trimmed)) {
+          return { ok: false, severity: "warn", message: `Для ${asset.netName} адрес должен начинаться с «T» и иметь длину 34 символа.` };
         }
       } else if (["eth", "bsc", "polygon", "cchain"].includes(net)) {
-        if (!/^0x[a-fA-F0-9]{40}$/.test(trimmed) && !trimmed.toLowerCase().startsWith("0x")) {
-          return { ok: false, message: `Для сети ${asset.netName} ожидается EVM-адрес формата 0x...` };
+        if (!/^0x[a-fA-F0-9]{40}$/.test(trimmed)) {
+          return { ok: false, severity: "warn", message: `Для ${asset.netName} ожидается EVM-адрес формата 0x + 40 hex-символов.` };
         }
       } else if (net === "xrp") {
-        if (!/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(trimmed) && !trimmed.startsWith("r")) {
-          return { ok: false, message: `Для ${asset.netName} классический адрес обычно начинается с «r».` };
+        if (!/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(trimmed)) {
+          return { ok: false, severity: "warn", message: `Для ${asset.netName} классический адрес начинается с «r» (25–35 символов).` };
         }
       } else if (net === "btc") {
         if (!/^(1|3|bc1)[a-zA-HJ-NP-Z0-9]{20,85}$/.test(trimmed)) {
-          return { ok: false, message: "Проверьте формат Bitcoin-адреса (1..., 3... или bc1...)." };
+          return { ok: false, severity: "warn", message: "Проверьте формат Bitcoin-адреса (1..., 3... или bc1...)." };
+        }
+      } else if (net === "ltc") {
+        if (!/^(L|M|ltc1)[a-zA-HJ-NP-Z0-9]{20,85}$/.test(trimmed)) {
+          return { ok: false, severity: "warn", message: "Проверьте формат Litecoin-адреса (L..., M... или ltc1...)." };
+        }
+      } else if (net === "doge") {
+        if (!/^(D|A|9)[1-9A-HJ-NP-Za-km-z]{25,34}$/.test(trimmed)) {
+          return { ok: false, severity: "warn", message: "Проверьте формат Dogecoin-адреса (обычно начинается с «D»)." };
+        }
+      } else if (net === "sol") {
+        if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed) || /^0x/i.test(trimmed)) {
+          return { ok: false, severity: "warn", message: "Для Solana ожидается base58-адрес (32–44 символа, не 0x...)." };
+        }
+      } else if (net === "ton") {
+        if (!/^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(trimmed) && !/^-?\d+:[0-9a-fA-F]{64}$/.test(trimmed)) {
+          return { ok: false, severity: "warn", message: "Для TON ожидается дружественный адрес (EQ.../UQ...) или raw-адрес (0:hex)." };
         }
       }
-      return { ok: true, message: "" };
+      return { ok: true, severity: "none", message: "" };
+    }
+
+    function validateMemoForAsset(memo, asset) {
+      const trimmed = String(memo || "").trim();
+      const cfg = MEMO_CONFIG[asset.network];
+      if (!cfg) return { ok: true, warnings: [], errors: [] };
+
+      const errors = [];
+      const warnings = [];
+
+      if (/\s/.test(trimmed)) {
+        errors.push("Memo / Tag не должен содержать пробелов.");
+      }
+      if (cfg.strictDigits && trimmed && !/^\d+$/.test(trimmed)) {
+        warnings.push("Destination Tag для XRP обычно состоит только из цифр — проверьте значение");
+      }
+      if (!trimmed) {
+        warnings.push(`${cfg.label} не указан — ${cfg.exchangeHint}`);
+      }
+
+      return { ok: errors.length === 0, warnings, errors };
+    }
+
+    function syncPreSendChecklist() {
+      const toA = getAsset(document.getElementById("toAsset").value);
+      const memo = document.getElementById("payoutMemo")?.value.trim() || "";
+      const checkNetEl = document.getElementById("checkNetText");
+      const checkMemoEl = document.getElementById("checkMemoText");
+      const memoCfg = MEMO_CONFIG[toA.network];
+
+      if (checkNetEl) checkNetEl.textContent = `${toA.label} (${toA.netName})`;
+      if (checkMemoEl) {
+        if (memo) {
+          checkMemoEl.textContent = memo;
+          checkMemoEl.style.color = "var(--ok)";
+        } else if (memoCfg) {
+          checkMemoEl.textContent = "не заполнен (проверьте биржу)";
+          checkMemoEl.style.color = "var(--warn)";
+        } else {
+          checkMemoEl.textContent = "не требуется для сети";
+          checkMemoEl.style.color = "var(--muted)";
+        }
+      }
     }
 
     function refreshAddressHints() {
@@ -1997,6 +2138,8 @@
           savedHint.classList.remove("show");
         }
       }
+
+      syncPreSendChecklist();
     }
 
     function refreshMinWarning() {
@@ -2104,14 +2247,65 @@
       return `${apiBase}/${cleanPath}${queryStr ? `?${queryStr}` : ""}`;
     }
 
-    async function fetchChangeNow(endpointPath, paramsObj = {}, { signal = null } = {}) {
+    function humanizeChangeNowError(rawMessage, statusCode = 0, { fromA = null, toA = null, targetFlow = "standard", calcMode = "direct" } = {}) {
+      const msg = String(rawMessage || "").trim();
+      const lower = msg.toLowerCase();
+      const pairText = fromA && toA ? `${fromA.label} → ${toA.label}` : "выбранной пары";
+
+      if (statusCode === 429 || lower.includes("rate limit") || lower.includes("too many requests")) {
+        return "ChangeNOW временно ограничил частоту запросов (лимит API). Подождите 3–5 секунд и нажмите «Рассчитать курс».";
+      }
+
+      if (
+        lower.includes("pair is unavailable") ||
+        lower.includes("unsupported pair") ||
+        lower.includes("currency_not_found") ||
+        lower.includes("invalid pair") ||
+        (lower.includes("not available") && !lower.includes("fixed"))
+      ) {
+        return `Обмен по паре ${pairText} сейчас недоступен у ChangeNOW. Попробуйте другую сеть (например, TRC20 вместо ERC20) или другой актив.`;
+      }
+
+      if (lower.includes("amount is less than min") || lower.includes("less_than_min") || lower.includes("below minimum")) {
+        return `Указанная сумма меньше минимального лимита ChangeNOW для ${pairText}. Увеличьте сумму или нажмите «Рассчитать курс» после корректировки минимума.`;
+      }
+
+      if (lower.includes("amount is greater than max") || lower.includes("exceeds max") || lower.includes("max_amount") || lower.includes("too high")) {
+        return `Указанная сумма превышает текущий максимальный лимит ChangeNOW для ${pairText}. Уменьшите сумму или разбейте обмен на несколько заявок.`;
+      }
+
+      if (targetFlow === "fixed-rate" && (lower.includes("fixed") || lower.includes("rate_id") || lower.includes("not supported") || lower.includes("unavailable"))) {
+        return `Режим FIXED-RATE для ${pairText} сейчас временно недоступен — используйте режим STANDARD (плавающий курс) или измените сумму.`;
+      }
+
+      if (calcMode === "reverse" && (lower.includes("reverse") || lower.includes("toamount") || lower.includes("cannot estimate"))) {
+        return `Расчёт «Получу ровно» для ${pairText} сейчас недоступен — переключитесь на «Отдам ровно» и задайте сумму отдачи.`;
+      }
+
+      if (lower.includes("failed to fetch") || lower.includes("networkerror") || lower.includes("load failed")) {
+        return "Нет связи с ChangeNOW API. Проверьте интернет-соединение или попробуйте обновить курс через несколько секунд.";
+      }
+
+      return msg
+        ? `ChangeNOW: ${msg}. Проверьте сумму, сеть и доступность режима STANDARD / FIXED-RATE.`
+        : `Не удалось получить котировку для ${pairText}. Попробуйте изменить сумму или переключиться на STANDARD.`;
+    }
+
+    async function fetchChangeNow(endpointPath, paramsObj = {}, { signal = null, ctx = {} } = {}) {
       const url = buildChangeNowUrl(endpointPath, paramsObj);
       const headers = { Accept: "application/json" };
       if (!CHANGENOW_CONFIG.proxyUrl && CHANGENOW_CONFIG.apiKey) {
         headers["x-changenow-api-key"] = CHANGENOW_CONFIG.apiKey;
       }
 
-      const res = await fetch(url, { method: "GET", headers, signal });
+      let res;
+      try {
+        res = await fetch(url, { method: "GET", headers, signal });
+      } catch (netErr) {
+        if (netErr?.name === "AbortError") throw netErr;
+        throw new Error(humanizeChangeNowError(netErr?.message, 0, ctx));
+      }
+
       let data = null;
       try {
         data = await res.json();
@@ -2119,12 +2313,9 @@
         data = null;
       }
 
-      if (res.status === 429) {
-        throw new Error("Превышен лимит запросов к ChangeNOW API (HTTP 429). Подождите несколько секунд.");
-      }
       if (!res.ok) {
-        const apiMsg = data?.message || data?.error || `Ошибка ChangeNOW API (HTTP ${res.status})`;
-        throw new Error(apiMsg);
+        const apiMsg = data?.message || data?.error || data?.code || `HTTP ${res.status}`;
+        throw new Error(humanizeChangeNowError(apiMsg, res.status, ctx));
       }
       return data;
     }
@@ -2145,12 +2336,12 @@
           toNetwork: toA.network,
           flow: targetFlow
         },
-        { signal }
+        { signal, ctx: { fromA, toA, targetFlow } }
       );
 
       const minVal = Number(data?.minAmount);
       if (!Number.isFinite(minVal) || minVal <= 0) {
-        throw new Error("ChangeNOW не вернул минимальную сумму для выбранной пары.");
+        throw new Error(`ChangeNOW не вернул минимальную сумму для пары ${fromA.label} → ${toA.label}. Попробуйте выбрать другую сеть.`);
       }
 
       minCache.set(cacheKey, { minAmount: minVal, fetchedAt: Date.now() });
@@ -2179,7 +2370,10 @@
 
       if (targetFlow === "fixed-rate") params.useRateId = "true";
 
-      const data = await fetchChangeNow("exchange/estimated-amount", params, { signal });
+      const data = await fetchChangeNow("exchange/estimated-amount", params, {
+        signal,
+        ctx: { fromA, toA, targetFlow, calcMode }
+      });
 
       const fromAmount = Number(data?.fromAmount ?? (calcMode === "direct" ? amount : 0));
       const toAmount = Number(data?.toAmount ?? (calcMode === "reverse" ? amount : 0));
@@ -2187,7 +2381,11 @@
       const rateId = data?.rateId || null;
 
       if (!Number.isFinite(fromAmount) || fromAmount <= 0 || !Number.isFinite(toAmount) || toAmount <= 0) {
-        throw new Error("ChangeNOW вернул некорректную котировку для указанной суммы.");
+        throw new Error(
+          targetFlow === "fixed-rate"
+            ? `Котировка FIXED-RATE для ${fromA.label} → ${toA.label} на эту сумму недоступна — попробуйте режим STANDARD или другую сумму.`
+            : `ChangeNOW не вернул расчёт для ${fromA.label} → ${toA.label} — проверьте сумму или выберите другую сеть.`
+        );
       }
 
       const quote = {
@@ -2282,12 +2480,12 @@
       msg.className = "feedback";
       if (fromA.label === toA.label) {
         msg.className = "feedback err";
-        msg.textContent = "Выберите разные активы или сети.";
+        msg.textContent = "Выберите разные активы или сети для обмена.";
         return;
       }
       if (!Number.isFinite(amt) || amt <= 0) {
         msg.className = "feedback err";
-        msg.textContent = "Введите корректную сумму больше нуля (можно через точку или запятую).";
+        msg.textContent = "Введите сумму больше нуля (можно через точку или запятую).";
         return;
       }
 
@@ -2331,7 +2529,10 @@
 
         if (!stdQuote && !fixQuote) {
           const errReason = stdRes.status === "rejected" ? stdRes.reason : fixRes.reason;
-          throw new Error(errReason?.message || "Не удалось получить котировки от ChangeNOW.");
+          throw new Error(
+            errReason?.message ||
+            humanizeChangeNowError("", 0, { fromA, toA, targetFlow: flow, calcMode: mode })
+          );
         }
 
         if (stdQuote) {
@@ -2340,7 +2541,7 @@
           document.getElementById("stdIn").textContent = `Отдадите ~${fmt(stdQuote.fromAmount)} ${fromA.label}`;
         } else {
           document.getElementById("stdOut").textContent = "Недоступно";
-          document.getElementById("stdIn").textContent = stdRes.reason?.message || "Пара в standard не доступна";
+          document.getElementById("stdIn").textContent = "Попробуйте изменить сумму или сеть";
         }
 
         if (fixQuote) {
@@ -2350,19 +2551,23 @@
           startFixedRateTimer(FIXED_RATE_TTL_SEC);
         } else {
           document.getElementById("fixOut").textContent = "Недоступно";
-          document.getElementById("fixIn").textContent = fixRes.reason?.message || "Пара в fixed-rate не доступна";
+          document.getElementById("fixIn").textContent = "Доступен режим STANDARD";
         }
 
         document.getElementById("resultPanel").style.display = "block";
+        syncPreSendChecklist();
         const preferredFlow = quotes[flow] ? flow : (quotes.standard ? "standard" : "fixed-rate");
         applyFlow(preferredFlow);
 
         if (stdQuote && fixQuote) {
           msg.className = "feedback ok";
           msg.textContent = "Котировки ChangeNOW актуальны.";
+        } else if (stdQuote && !fixQuote) {
+          msg.className = "feedback warn";
+          msg.textContent = "FIXED-RATE для этой пары/суммы сейчас недоступен — выбран режим STANDARD (плавающий курс).";
         } else {
           msg.className = "feedback warn";
-          msg.textContent = "Получен один из режимов котировок — проверьте доступность пары.";
+          msg.textContent = "STANDARD сейчас недоступен — выбран режим FIXED-RATE.";
         }
       } catch (err) {
         if (err?.name === "AbortError") return;
@@ -2487,6 +2692,23 @@
       }
     });
 
+    document.getElementById("payoutMemo").addEventListener("input", () => {
+      syncPreSendChecklist();
+      const orderMsg = document.getElementById("orderMsg");
+      if (orderMsg && orderMsg.classList.contains("warn")) {
+        orderMsg.textContent = "";
+        orderMsg.className = "feedback";
+      }
+    });
+
+    document.getElementById("confirmNetworkCheck").addEventListener("change", () => {
+      const orderMsg = document.getElementById("orderMsg");
+      if (orderMsg && orderMsg.classList.contains("err")) {
+        orderMsg.textContent = "";
+        orderMsg.className = "feedback";
+      }
+    });
+
     document.getElementById("addrInput").addEventListener("input", refreshAddressHints);
     document.getElementById("addrAsset").addEventListener("change", refreshAddressHints);
 
@@ -2558,6 +2780,7 @@
       const q = quotes[flow];
       const wallet = document.getElementById("payoutAddr").value.trim();
       const memo = document.getElementById("payoutMemo").value.trim();
+      const checkedNet = document.getElementById("confirmNetworkCheck")?.checked;
       msg.className = "feedback";
 
       if (!q) {
@@ -2565,9 +2788,9 @@
         msg.textContent = "Сначала рассчитайте курс.";
         return;
       }
-      if (wallet.length < 10 || /\s/.test(wallet)) {
+      if (!wallet || /\s/.test(wallet) || wallet.length < 10) {
         msg.className = "feedback err";
-        msg.textContent = "Введите корректный адрес кошелька без пробелов.";
+        msg.textContent = "Введите корректный адрес кошелька получения без пробелов.";
         return;
       }
 
@@ -2576,12 +2799,26 @@
       const fromA = getAsset(give);
       const toA = getAsset(get);
 
+      const memoCheck = validateMemoForAsset(memo, toA);
+      if (!memoCheck.ok) {
+        msg.className = "feedback err";
+        msg.textContent = memoCheck.errors.join(" ");
+        return;
+      }
+
+      if (!checkedNet) {
+        msg.className = "feedback err";
+        msg.textContent = `Подтвердите проверку сети (${toA.netName}) и Memo/Tag перед передачей заявки в бота.`;
+        return;
+      }
+
       const warnings = [];
       if (Number.isFinite(minFromAmount) && minFromAmount > 0 && Number(q.fromAmount) < minFromAmount) {
         warnings.push(`сумма отдачи (${fmt(q.fromAmount)} ${give}) ниже минимума ChangeNOW (${fmt(minFromAmount)} ${give})`);
       }
       const addrCheck = checkAddressFormat(wallet, toA);
       if (!addrCheck.ok) warnings.push(addrCheck.message);
+      warnings.push(...memoCheck.warnings);
       if (flow === "fixed-rate" && fixedRemainingSec <= 0) {
         warnings.push("время фиксации Fixed-rate истекло — рекомендуется обновить котировку");
       }
@@ -2590,7 +2827,7 @@
       if (warnings.length > 0 && pendingOrderConfirmation !== orderSignature) {
         pendingOrderConfirmation = orderSignature;
         msg.className = "feedback warn";
-        msg.textContent = `Предупреждение: ${warnings.join("; ")}. Нажмите «Передать заявку в бота» ещё раз для отправки.`;
+        msg.textContent = `Внимание (${toA.netName}): ${warnings.join("; ")}. Нажмите «Передать заявку в бота» повторно, если всё проверено.`;
         return;
       }
 
