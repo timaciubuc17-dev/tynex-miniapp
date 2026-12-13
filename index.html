@@ -262,6 +262,12 @@
       border-radius: 10px;
       padding: 5px 9px;
       min-width: 0;
+      transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+    }
+
+    .fresh-bar.stale {
+      border-color: rgba(255, 190, 85, 0.52);
+      color: var(--warn);
     }
 
     .fresh-text {
@@ -281,12 +287,15 @@
       border-radius: 7px;
       cursor: pointer;
       flex-shrink: 0;
-      transition: border-color 0.16s ease, background 0.16s ease;
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
     }
 
-    .refresh-btn:hover {
+    .refresh-btn:hover,
+    .refresh-btn.urgent {
       border-color: var(--accent);
       background: var(--accent-dim);
+      color: var(--ink);
+      box-shadow: 0 0 14px rgba(255, 106, 0, 0.22);
     }
 
     .nav-strip {
@@ -1513,7 +1522,7 @@
       <header class="top-bar">
         <div class="top-bar-row">
           <button id="brandBtn" class="logo" type="button">TYNEX</button>
-          <div class="fresh-bar">
+          <div id="freshBar" class="fresh-bar">
             <span id="freshText" class="fresh-text">ChangeNOW: ожидание</span>
             <button id="refreshRateBtn" class="refresh-btn" type="button" title="Обновить курс принудительно">↻</button>
           </div>
@@ -1833,6 +1842,8 @@
 
     const QUOTE_CACHE_TTL_MS = 12000;
     const FIXED_RATE_TTL_SEC = 60;
+    const STALE_AUTO_REFRESH_SEC = 18;
+    const STALE_BADGE_SEC = 45;
 
     const tg = window.Telegram?.WebApp;
     const launchParams = new URLSearchParams(window.location.search);
@@ -1847,6 +1858,7 @@
     let flow = "standard";
     let quotes = { standard: null, "fixed-rate": null };
     let minFromAmount = null;
+    let pendingOrderConfirmation = null;
 
     let lastUpdatedAt = 0;
     let quoteCache = new Map();
@@ -1859,6 +1871,15 @@
     let freshTickerInterval = null;
 
     const getAsset = (label) => ASSETS.find((a) => a.label === label) || ASSETS[0];
+
+    function resetOrderConfirmation() {
+      pendingOrderConfirmation = null;
+      const orderMsg = document.getElementById("orderMsg");
+      if (orderMsg && orderMsg.classList.contains("warn")) {
+        orderMsg.textContent = "";
+        orderMsg.className = "feedback";
+      }
+    }
 
     function findAssetByCode(rawCode) {
       if (!rawCode) return null;
@@ -1902,12 +1923,21 @@
       return Number.isFinite(n) ? n : NaN;
     }
 
+    // Единый формат для отображения в карточках и отчётах
     function fmt(num) {
       const n = Number(num);
       if (!Number.isFinite(n)) return "—";
       return n >= 1
         ? n.toLocaleString("ru-RU", { maximumFractionDigits: 4, useGrouping: false })
         : n.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
+    }
+
+    // Нормализованный ввод для <input>: всегда точка и без пробелов, чтобы повторный ввод и parseAmtInput не ломались
+    function fmtInput(num) {
+      const n = Number(num);
+      if (!Number.isFinite(n) || n <= 0) return "";
+      const raw = n >= 1 ? n.toFixed(6) : n.toFixed(8);
+      return raw.replace(/0+$/, "").replace(/\.$/, "");
     }
 
     function loadStore(key, fallback) {
@@ -1938,13 +1968,43 @@
 
     function updateFreshnessLabel() {
       const el = document.getElementById("freshText");
+      const bar = document.getElementById("freshBar");
+      const btn = document.getElementById("refreshRateBtn");
       if (!el) return;
       if (!lastUpdatedAt) {
         el.textContent = "ChangeNOW: ожидание";
+        bar?.classList.remove("stale");
+        btn?.classList.remove("urgent");
         return;
       }
       const secAgo = Math.max(0, Math.floor((Date.now() - lastUpdatedAt) / 1000));
+      const isStale = secAgo >= STALE_BADGE_SEC;
       el.textContent = secAgo <= 3 ? "ChangeNOW: только что" : `ChangeNOW: ${secAgo} сек назад`;
+      bar?.classList.toggle("stale", isStale);
+      btn?.classList.toggle("urgent", isStale);
+    }
+
+    function checkFreshnessOnSwapReturn() {
+      updateFreshnessLabel();
+      if (!lastUpdatedAt) return;
+      const secAgo = Math.floor((Date.now() - lastUpdatedAt) / 1000);
+      if (secAgo < STALE_AUTO_REFRESH_SEC) return;
+
+      const fromVal = document.getElementById("fromAsset").value;
+      const toVal = document.getElementById("toAsset").value;
+      const rawAmt = mode === "reverse"
+        ? document.getElementById("toAmt").value
+        : document.getElementById("fromAmt").value;
+      const amt = parseAmtInput(rawAmt);
+
+      if (fromVal !== toVal && Number.isFinite(amt) && amt > 0 && !activeQuoteController) {
+        const msg = document.getElementById("quoteMsg");
+        if (msg && !msg.textContent) {
+          msg.className = "feedback";
+          msg.textContent = `Курс обновлялся ${secAgo} сек назад — освежаю котировку...`;
+        }
+        calculateQuotes({ forceRefresh: false });
+      }
     }
 
     function startFreshnessTicker() {
@@ -2009,6 +2069,7 @@
       box.innerHTML = presets.map((v) => `<button class="chip" data-v="${v}" type="button">${v} ${unit}</button>`).join("");
       box.querySelectorAll(".chip").forEach((b) => {
         b.addEventListener("click", () => {
+          resetOrderConfirmation();
           const val = b.getAttribute("data-v");
           if (mode === "reverse") {
             const toEl = document.getElementById("toAmt");
@@ -2208,6 +2269,7 @@
     }
 
     function setMode(nextMode) {
+      resetOrderConfirmation();
       mode = nextMode;
       const fromEl = document.getElementById("fromAmt");
       const toEl = document.getElementById("toAmt");
@@ -2350,7 +2412,9 @@
     }
 
     async function fetchEstimatedQuoteFromChangeNow(fromA, toA, amount, targetFlow, calcMode, { signal = null, forceRefresh = false } = {}) {
-      const cacheKey = `${fromA.ticker}_${fromA.network}->${toA.ticker}_${toA.network}:${targetFlow}:${calcMode}:${amount}`;
+      const normalizedAmt = parseAmtInput(amount);
+      const cacheAmount = Number.isFinite(normalizedAmt) ? normalizedAmt : amount;
+      const cacheKey = `${fromA.ticker}_${fromA.network}->${toA.ticker}_${toA.network}:${targetFlow}:${calcMode}:${cacheAmount}`;
       const cached = quoteCache.get(cacheKey);
       if (!forceRefresh && cached && Date.now() - cached.fetchedAt <= QUOTE_CACHE_TTL_MS) {
         return cached.quote;
@@ -2365,8 +2429,8 @@
         type: calcMode === "reverse" ? "reverse" : "direct"
       };
 
-      if (calcMode === "reverse") params.toAmount = String(amount);
-      else params.fromAmount = String(amount);
+      if (calcMode === "reverse") params.toAmount = String(cacheAmount);
+      else params.fromAmount = String(cacheAmount);
 
       if (targetFlow === "fixed-rate") params.useRateId = "true";
 
@@ -2375,8 +2439,8 @@
         ctx: { fromA, toA, targetFlow, calcMode }
       });
 
-      const fromAmount = Number(data?.fromAmount ?? (calcMode === "direct" ? amount : 0));
-      const toAmount = Number(data?.toAmount ?? (calcMode === "reverse" ? amount : 0));
+      const fromAmount = Number(data?.fromAmount ?? (calcMode === "direct" ? cacheAmount : 0));
+      const toAmount = Number(data?.toAmount ?? (calcMode === "reverse" ? cacheAmount : 0));
       const networkFee = Number(data?.networkFee ?? data?.estimatedDepositFee ?? 0);
       const rateId = data?.rateId || null;
 
@@ -2435,6 +2499,7 @@
 
     function applyFlow(nextFlow) {
       if (!quotes[nextFlow]) return;
+      if (flow !== nextFlow) resetOrderConfirmation();
       flow = nextFlow;
       document.getElementById("stdCard").classList.toggle("active", flow === "standard");
       document.getElementById("fixCard").classList.toggle("active", flow === "fixed-rate");
@@ -2446,8 +2511,8 @@
       const fromEl = document.getElementById("fromAmt");
       const toEl = document.getElementById("toAmt");
 
-      if (mode === "reverse") fromEl.value = fmt(q.fromAmount);
-      else toEl.value = fmt(q.toAmount);
+      if (mode === "reverse") fromEl.value = fmtInput(q.fromAmount);
+      else toEl.value = fmtInput(q.toAmount);
 
       fromEl.readOnly = false;
       toEl.readOnly = false;
@@ -2469,6 +2534,7 @@
     }
 
     async function calculateQuotes({ forceRefresh = false } = {}) {
+      resetOrderConfirmation();
       const msg = document.getElementById("quoteMsg");
       const fromA = getAsset(document.getElementById("fromAsset").value);
       const toA = getAsset(document.getElementById("toAsset").value);
@@ -2633,6 +2699,7 @@
         getAsset(document.getElementById("fromAsset").value),
         getAsset(document.getElementById("toAsset").value)
       );
+      checkFreshnessOnSwapReturn();
     }
 
     document.getElementById("startBtn").addEventListener("click", openSwapTab);
@@ -2650,6 +2717,7 @@
       btn.addEventListener("click", () => {
         const paneId = btn.getAttribute("data-tab");
         openAppTab(paneId);
+        if (paneId === "swapPane") checkFreshnessOnSwapReturn();
       });
     });
 
@@ -2673,35 +2741,30 @@
     }
 
     document.getElementById("fromAmt").addEventListener("input", () => {
+      resetOrderConfirmation();
       if (mode !== "direct") setMode("direct");
       refreshMinWarning();
       scheduleQuoteCalculation();
     });
 
     document.getElementById("toAmt").addEventListener("input", () => {
+      resetOrderConfirmation();
       if (mode !== "reverse") setMode("reverse");
       scheduleQuoteCalculation();
     });
 
     document.getElementById("payoutAddr").addEventListener("input", () => {
+      resetOrderConfirmation();
       refreshAddressHints();
-      const orderMsg = document.getElementById("orderMsg");
-      if (orderMsg && orderMsg.classList.contains("warn")) {
-        orderMsg.textContent = "";
-        orderMsg.className = "feedback";
-      }
     });
 
     document.getElementById("payoutMemo").addEventListener("input", () => {
+      resetOrderConfirmation();
       syncPreSendChecklist();
-      const orderMsg = document.getElementById("orderMsg");
-      if (orderMsg && orderMsg.classList.contains("warn")) {
-        orderMsg.textContent = "";
-        orderMsg.className = "feedback";
-      }
     });
 
     document.getElementById("confirmNetworkCheck").addEventListener("change", () => {
+      resetOrderConfirmation();
       const orderMsg = document.getElementById("orderMsg");
       if (orderMsg && orderMsg.classList.contains("err")) {
         orderMsg.textContent = "";
@@ -2713,6 +2776,7 @@
     document.getElementById("addrAsset").addEventListener("change", refreshAddressHints);
 
     document.getElementById("flipBtn").addEventListener("click", () => {
+      resetOrderConfirmation();
       const fromEl = document.getElementById("fromAsset");
       const toEl = document.getElementById("toAsset");
       const tmp = fromEl.value;
@@ -2726,6 +2790,7 @@
 
     ["fromAsset", "toAsset"].forEach((id) => {
       document.getElementById(id).addEventListener("change", () => {
+        resetOrderConfirmation();
         renderChips();
         syncMeta();
         queryMin(getAsset(document.getElementById("fromAsset").value), getAsset(document.getElementById("toAsset").value));
@@ -2740,6 +2805,7 @@
     document.getElementById("useSavedBtn").addEventListener("click", (e) => {
       const addr = e.currentTarget.dataset.addr;
       if (addr) {
+        resetOrderConfirmation();
         document.getElementById("payoutAddr").value = addr;
         refreshAddressHints();
       }
@@ -2772,8 +2838,6 @@
       saveStore(KEYS.history, []);
       renderHistory();
     });
-
-    let pendingOrderConfirmation = null;
 
     document.getElementById("sendOrderBtn").addEventListener("click", () => {
       const msg = document.getElementById("orderMsg");
@@ -2823,7 +2887,7 @@
         warnings.push("время фиксации Fixed-rate истекло — рекомендуется обновить котировку");
       }
 
-      const orderSignature = `${give}|${get}|${flow}|${q.fromAmount}|${q.toAmount}|${wallet}|${memo}`;
+      const orderSignature = `${give}|${get}|${flow}|${mode}|${q.fromAmount}|${q.toAmount}|${wallet}|${memo}`;
       if (warnings.length > 0 && pendingOrderConfirmation !== orderSignature) {
         pendingOrderConfirmation = orderSignature;
         msg.className = "feedback warn";
@@ -2837,6 +2901,7 @@
       wallets[get] = wallet;
       saveStore(KEYS.wallets, wallets);
 
+      const hasTgSendData = Boolean(tg && typeof tg.sendData === "function");
       const tgUser = tg?.initDataUnsafe?.user || null;
       const payload = {
         provider: "changenow_v2",
@@ -2854,6 +2919,7 @@
         rate_id: q.rateId,
         wallet,
         memo: memo || null,
+        client_env: hasTgSendData ? "telegram_mini_app" : "browser",
         tg_user_id: tgUser?.id ?? null
       };
 
@@ -2863,12 +2929,20 @@
         time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })
       });
       saveStore(KEYS.history, hist.slice(0, 15));
+      renderHistory();
 
-      if (tg && typeof tg.sendData === "function") {
-        tg.sendData(JSON.stringify(payload));
+      if (hasTgSendData) {
+        msg.className = "feedback ok";
+        msg.textContent = "Заявка передаётся в бота...";
+        try {
+          tg.sendData(JSON.stringify(payload));
+        } catch (_) {
+          msg.className = "feedback warn";
+          msg.textContent = "Заявка сохранена в историю; если окно не закрылось автоматически, вернитесь в чат с ботом.";
+        }
       } else {
         msg.className = "feedback ok";
-        msg.textContent = "Параметры сохранены в историю. Откройте Mini App из бота для передачи заявки.";
+        msg.textContent = "Открыто вне Telegram Mini App: заявка сохранена в историю локально. Откройте терминал из бота для отправки в чат.";
       }
     });
 
@@ -3015,6 +3089,7 @@
         const swapSeg = document.querySelector('.seg-btn[data-tab="swapPane"]');
         if (swapSeg) swapSeg.classList.add("active");
         if (swapPane) swapPane.style.display = "block";
+        checkFreshnessOnSwapReturn();
       }
       setSupportOpen(willShow);
       if (willShow && box) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -3027,6 +3102,7 @@
       const swapSeg = document.querySelector('.seg-btn[data-tab="swapPane"]');
       if (swapSeg) swapSeg.classList.add("active");
       if (swapPane) swapPane.style.display = "block";
+      checkFreshnessOnSwapReturn();
     });
 
     let activeExportFmt = "json";
