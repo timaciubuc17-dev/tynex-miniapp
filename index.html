@@ -891,6 +891,242 @@
       cursor: pointer;
     }
 
+
+    .hist-header-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .export-menu-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .export-trigger-btn {
+      border: 1px solid rgba(255, 106, 0, 0.45);
+      background: var(--accent-dim);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    .export-trigger-btn:hover,
+    .export-trigger-btn[aria-expanded="true"] {
+      border-color: var(--accent);
+      background: rgba(255, 106, 0, 0.28);
+      box-shadow: 0 0 16px rgba(255, 106, 0, 0.2);
+    }
+
+    .export-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 220px;
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 14px;
+      background: rgba(12, 16, 23, 0.96);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--line-bright);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+        0 18px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .export-dropdown.open {
+      display: flex;
+    }
+
+    .export-menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .export-menu-item:hover {
+      background: var(--glass-2);
+      border-color: var(--line);
+    }
+
+    .export-menu-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: 1px solid rgba(255, 106, 0, 0.35);
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .export-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(3, 5, 9, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .export-modal-backdrop.active {
+      display: flex;
+    }
+
+    .export-modal {
+      width: 100%;
+      max-width: 432px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      background: rgba(12, 16, 24, 0.97);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--line-bright);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+        0 24px 54px rgba(0, 0, 0, 0.78);
+      border-radius: var(--radius-xl);
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .export-modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+
+    .export-modal-title {
+      margin: 2px 0 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .export-modal-close {
+      border: 1px solid var(--line);
+      background: var(--glass-2);
+      color: var(--ink);
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .export-modal-close:hover {
+      border-color: var(--accent);
+      background: var(--glass-3);
+    }
+
+    .export-format-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .export-fmt-btn {
+      border: 1px solid var(--line);
+      background: var(--glass-1);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .export-fmt-btn.active {
+      border-color: rgba(255, 106, 0, 0.82);
+      background: var(--accent-dim);
+      color: var(--ink);
+    }
+
+    .export-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .export-preview {
+      flex: 1 1 auto;
+      min-height: 170px;
+      max-height: 36vh;
+      overflow: auto;
+      background: rgba(6, 8, 12, 0.85);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      margin: 0 0 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.48;
+      color: var(--ink);
+      white-space: pre;
+      tab-size: 2;
+    }
+
+    .export-preview.txt-wrap {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .export-modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .export-modal-actions .btn-main,
+    .export-modal-actions .btn-ghost {
+      margin-top: 0;
+      padding: 11px 12px;
+      font-size: 13px;
+    }
+
     @media (max-width: 520px) {
       .top-bar {
         flex-wrap: wrap;
@@ -1062,7 +1298,28 @@
         <div class="panel">
           <div class="field-head">
             <span>Последние расчёты и передачи в бот</span>
-            <button id="clearHistBtn" class="action-link" type="button">Очистить</button>
+            <div class="hist-header-actions">
+              <div id="exportMenuWrap" class="export-menu-wrap">
+                <button id="exportMenuBtn" class="export-trigger-btn" type="button" aria-haspopup="menu" aria-expanded="false">
+                  📄 Экспорт ▾
+                </button>
+                <div id="exportDropdown" class="export-dropdown" role="menu">
+                  <button class="export-menu-item" data-export-fmt="json" type="button" role="menuitem">
+                    <span>Экспортировать историю</span>
+                    <span class="export-menu-badge">JSON</span>
+                  </button>
+                  <button class="export-menu-item" data-export-fmt="csv" type="button" role="menuitem">
+                    <span>Выгрузка для таблиц</span>
+                    <span class="export-menu-badge">CSV</span>
+                  </button>
+                  <button class="export-menu-item" data-export-fmt="txt" type="button" role="menuitem">
+                    <span>Текстовый отчёт по заявкам</span>
+                    <span class="export-menu-badge">TXT</span>
+                  </button>
+                </div>
+              </div>
+              <button id="clearHistBtn" class="action-link" type="button">Очистить</button>
+            </div>
           </div>
           <div id="histList"></div>
         </div>
@@ -1158,6 +1415,37 @@
       </div>
     </div>
   </section>
+
+  <div id="exportModalBackdrop" class="export-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="export-modal">
+      <div class="export-modal-head">
+        <div>
+          <div class="mono" style="font-size: 11px; color: var(--accent);">TYNEX // EXPORT HISTORY</div>
+          <h3 id="exportModalTitle" class="export-modal-title">Экспорт истории заявок</h3>
+        </div>
+        <button id="exportModalClose" class="export-modal-close" type="button" aria-label="Закрыть окно экспорта">✕</button>
+      </div>
+
+      <div class="export-format-tabs" role="tablist">
+        <button class="export-fmt-btn active" data-fmt="json" type="button" role="tab">JSON</button>
+        <button class="export-fmt-btn" data-fmt="csv" type="button" role="tab">CSV (таблицы)</button>
+        <button class="export-fmt-btn" data-fmt="txt" type="button" role="tab">TXT (отчёт)</button>
+      </div>
+
+      <div class="export-meta-bar">
+        <span id="exportCountLabel">Записей: 0</span>
+        <span id="exportFileLabel">tynex-history.json</span>
+      </div>
+
+      <pre id="exportPreview" class="export-preview"></pre>
+
+      <div class="export-modal-actions">
+        <button id="exportCopyBtn" class="btn-ghost" type="button">Копировать</button>
+        <button id="exportDownloadBtn" class="btn-main" type="button">Скачать файл</button>
+      </div>
+      <div id="exportFeedback" class="feedback"></div>
+    </div>
+  </div>
 
   <div id="tourBackdrop" class="tour-backdrop" aria-hidden="true"></div>
   <div id="tourPopover" class="tour-popover" role="dialog" aria-live="polite">
@@ -1893,6 +2181,238 @@
       if (swapSeg) swapSeg.classList.add("active");
       if (swapPane) swapPane.style.display = "block";
     });
+
+
+    let activeExportFmt = "json";
+
+    function escapeCsvCell(val) {
+      const str = String(val ?? "");
+      const safe = /^[=+\-@	
+]/.test(str) ? "'" + str : str;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+
+    function formatHistoryAsJson(hist) {
+      return JSON.stringify(
+        {
+          terminal: "Tynex Swap Terminal",
+          exported_at: new Date().toISOString(),
+          total_records: hist.length,
+          items: hist
+        },
+        null,
+        2
+      );
+    }
+
+    function formatHistoryAsCsv(hist) {
+      const headers = [
+        "index",
+        "time",
+        "give_asset",
+        "get_asset",
+        "amount_give",
+        "amount_get",
+        "service_fee",
+        "flow",
+        "calc_mode",
+        "rate_id",
+        "wallet"
+      ];
+      const rows = hist.map((h, i) => [
+        i + 1,
+        h.time ?? "",
+        h.give ?? "",
+        h.get ?? "",
+        h.amount_give ?? "",
+        h.amount_get ?? "",
+        h.service_fee ?? "",
+        h.flow ?? "",
+        h.calc_mode ?? "",
+        h.rate_id ?? "",
+        h.wallet ?? ""
+      ].map(escapeCsvCell).join(";"));
+      return ["sep=;", headers.map(escapeCsvCell).join(";"), ...rows].join("\r\n");
+    }
+
+    function formatHistoryAsTxt(hist) {
+      const generatedAt = new Date().toLocaleString("ru-RU");
+      const lines = [
+        "========================================",
+        "TYNEX — ОТЧЁТ ПО ЗАЯВКАМ И РАСЧЁТАМ",
+        `Сформирован: ${generatedAt}`,
+        `Всего записей: ${hist.length}`,
+        "========================================",
+        ""
+      ];
+
+      if (!hist.length) {
+        lines.push("История заявок и расчётов пока пуста.");
+        return lines.join("\n");
+      }
+
+      hist.forEach((h, idx) => {
+        const flowLabel = h.flow === "fixed-rate" ? "FIXED-RATE" : "STANDARD";
+        const modeLabel = h.calc_mode === "reverse" ? "Получу ровно" : "Отдам ровно";
+        lines.push(`Заявка #${idx + 1}${h.time ? `  |  Время: ${h.time}` : ""}`);
+        lines.push(`  Пара:      ${h.give || "—"} -> ${h.get || "—"}`);
+        lines.push(`  Отдаёте:   ${fmt(h.amount_give)} ${h.give || ""}`.trim());
+        lines.push(`  Получаете: ${fmt(h.amount_get)} ${h.get || ""}`.trim());
+        if (h.service_fee !== undefined && h.service_fee !== null && h.service_fee !== "") {
+          lines.push(`  Комиссия:  ${fmt(h.service_fee)}`);
+        }
+        lines.push(`  Режим:     ${flowLabel} (${modeLabel})`);
+        lines.push(`  Кошелёк:  ${h.wallet || "—"}`);
+        lines.push("----------------------------------------");
+      });
+
+      return lines.join("\n");
+    }
+
+    function getExportPayload(fmtType) {
+      const hist = loadStore(KEYS.history, []);
+      if (fmtType === "csv") {
+        return {
+          ext: "csv",
+          mime: "text/csv;charset=utf-8;",
+          filename: "tynex-history.csv",
+          content: formatHistoryAsCsv(hist),
+          count: hist.length
+        };
+      }
+      if (fmtType === "txt") {
+        return {
+          ext: "txt",
+          mime: "text/plain;charset=utf-8;",
+          filename: "tynex-report.txt",
+          content: formatHistoryAsTxt(hist),
+          count: hist.length
+        };
+      }
+      return {
+        ext: "json",
+        mime: "application/json;charset=utf-8;",
+        filename: "tynex-history.json",
+        content: formatHistoryAsJson(hist),
+        count: hist.length
+      };
+    }
+
+    function setExportMenuOpen(open) {
+      const btn = document.getElementById("exportMenuBtn");
+      const menu = document.getElementById("exportDropdown");
+      if (!btn || !menu) return;
+      menu.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    function renderExportModal(fmtType = activeExportFmt) {
+      activeExportFmt = fmtType;
+      const payload = getExportPayload(activeExportFmt);
+
+      document.querySelectorAll(".export-fmt-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-fmt") === activeExportFmt);
+      });
+
+      const titleMap = {
+        json: "Экспорт истории (JSON)",
+        csv: "Выгрузка для таблиц (CSV)",
+        txt: "Текстовый отчёт по заявкам (TXT)"
+      };
+      document.getElementById("exportModalTitle").textContent = titleMap[activeExportFmt] || "Экспорт истории";
+      document.getElementById("exportCountLabel").textContent = `Записей: ${payload.count}`;
+      document.getElementById("exportFileLabel").textContent = payload.filename;
+
+      const pre = document.getElementById("exportPreview");
+      pre.classList.toggle("txt-wrap", activeExportFmt === "txt");
+      pre.textContent = payload.content;
+      document.getElementById("exportFeedback").textContent = "";
+      document.getElementById("exportFeedback").className = "feedback";
+    }
+
+    function openExportModal(fmtType = "json") {
+      setExportMenuOpen(false);
+      renderExportModal(fmtType);
+      document.getElementById("exportModalBackdrop").classList.add("active");
+    }
+
+    function closeExportModal() {
+      document.getElementById("exportModalBackdrop").classList.remove("active");
+    }
+
+    function downloadCurrentExport() {
+      const payload = getExportPayload(activeExportFmt);
+      const bom = activeExportFmt === "json" ? "" : "\uFEFF";
+      const blob = new Blob([bom + payload.content], { type: payload.mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = payload.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      const fb = document.getElementById("exportFeedback");
+      fb.className = "feedback ok";
+      fb.textContent = `Файл ${payload.filename} сформирован и скачан.`;
+    }
+
+    async function copyCurrentExport() {
+      const payload = getExportPayload(activeExportFmt);
+      const fb = document.getElementById("exportFeedback");
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(payload.content);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = payload.content;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        fb.className = "feedback ok";
+        fb.textContent = `Содержимое (${activeExportFmt.toUpperCase()}) скопировано в буфер обмена.`;
+      } catch (_) {
+        fb.className = "feedback err";
+        fb.textContent = "Не удалось скопировать автоматически — выделите текст в окне выше.";
+      }
+    }
+
+    document.getElementById("exportMenuBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const menu = document.getElementById("exportDropdown");
+      setExportMenuOpen(!menu.classList.contains("open"));
+    });
+
+    document.querySelectorAll(".export-menu-item").forEach((item) => {
+      item.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const fmtType = item.getAttribute("data-export-fmt") || "json";
+        openExportModal(fmtType);
+      });
+    });
+
+    document.addEventListener("click", (e) => {
+      const wrap = document.getElementById("exportMenuWrap");
+      if (wrap && !wrap.contains(e.target)) {
+        setExportMenuOpen(false);
+      }
+    });
+
+    document.querySelectorAll(".export-fmt-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        renderExportModal(btn.getAttribute("data-fmt") || "json");
+      });
+    });
+
+    document.getElementById("exportModalClose").addEventListener("click", closeExportModal);
+    document.getElementById("exportModalBackdrop").addEventListener("click", (e) => {
+      if (e.target.id === "exportModalBackdrop") closeExportModal();
+    });
+    document.getElementById("exportDownloadBtn").addEventListener("click", downloadCurrentExport);
+    document.getElementById("exportCopyBtn").addEventListener("click", copyCurrentExport);
 
     initSelects();
     setMode("direct");
