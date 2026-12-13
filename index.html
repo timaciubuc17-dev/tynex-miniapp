@@ -298,6 +298,15 @@
       box-shadow: 0 0 14px rgba(255, 106, 0, 0.22);
     }
 
+    .refresh-btn.spinning {
+      animation: spin360 0.75s linear infinite;
+    }
+
+    @keyframes spin360 {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
     .nav-strip {
       display: flex;
       align-items: center;
@@ -585,6 +594,21 @@
       display: block;
     }
 
+    .bridge-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      border-radius: 6px;
+      padding: 2px 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
     .flow-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -685,6 +709,30 @@
       margin-bottom: 6px;
       font-size: 12px;
       color: var(--muted);
+      gap: 8px;
+    }
+
+    .field-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .clear-inline-btn {
+      background: none;
+      border: 0;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .clear-inline-btn:hover {
+      color: var(--ink);
     }
 
     .addr-hint {
@@ -949,7 +997,7 @@
       background: rgba(12, 17, 24, 0.96) !important;
       box-shadow:
         0 0 0 3px var(--accent),
-        0 0 28px rgba(163, 230, 53, 0.48),
+        0 0 28px rgba(255, 106, 0, 0.45),
         0 16px 36px rgba(0, 0, 0, 0.75) !important;
       border-color: var(--accent) !important;
       opacity: 1 !important;
@@ -1513,7 +1561,7 @@
         </div>
       </div>
 
-      <button id="startBtn" class="btn-main" type="button">Перейти к обмену</button>
+      <button id="startBtn" class="btn-main" type="button" onclick="window.tynexGoSwap && window.tynexGoSwap()">Перейти к обмену</button>
     </div>
   </section>
 
@@ -1524,7 +1572,7 @@
           <button id="brandBtn" class="logo" type="button">TYNEX</button>
           <div id="freshBar" class="fresh-bar">
             <span id="freshText" class="fresh-text">ChangeNOW: ожидание</span>
-            <button id="refreshRateBtn" class="refresh-btn" type="button" title="Обновить курс принудительно">↻</button>
+            <button id="refreshRateBtn" class="refresh-btn" type="button" title="Обновить курс принудительно" aria-label="Обновить курс принудительно">↻</button>
           </div>
         </div>
         <div class="nav-strip">
@@ -1630,7 +1678,10 @@
 
           <div class="field-head">
             <label for="payoutAddr">Адрес кошелька получения</label>
-            <button id="useSavedBtn" class="action-link" type="button" style="display: none;">Подставить сохранённый</button>
+            <div class="field-tools">
+              <button id="useSavedBtn" class="action-link" type="button" style="display: none;">Подставить сохранённый</button>
+              <button id="clearAddrBtn" class="clear-inline-btn" type="button" aria-label="Очистить адрес получения">✕ Очистить</button>
+            </div>
           </div>
           <input id="payoutAddr" type="text" placeholder="Введите адрес кошелька получателя" autocomplete="off" spellcheck="false" />
           <div id="payoutAddrHint" class="addr-hint"></div>
@@ -1638,7 +1689,10 @@
           <div id="memoWrap" style="display: none; margin-top: 10px;">
             <div class="field-head">
               <label id="memoLabel" for="payoutMemo">Memo / Tag / Comment</label>
-              <span id="memoReqBadge" class="mono" style="font-size: 11px; color: var(--warn);">важно для бирж</span>
+              <div class="field-tools">
+                <span id="memoReqBadge" class="mono" style="font-size: 11px; color: var(--warn);">важно для бирж</span>
+                <button id="clearMemoBtn" class="clear-inline-btn" type="button" aria-label="Очистить Memo или Tag">✕ Очистить</button>
+              </div>
             </div>
             <input id="payoutMemo" type="text" placeholder="Destination Tag / Memo / Comment" autocomplete="off" spellcheck="false" />
           </div>
@@ -1662,6 +1716,7 @@
         <div class="panel">
           <div class="field-head">
             <label for="addrAsset">Сохранить адрес для актива</label>
+            <button id="clearSavedAddrInputBtn" class="clear-inline-btn" type="button" aria-label="Очистить поле адреса">✕ Очистить</button>
           </div>
           <select id="addrAsset" style="margin-bottom: 8px;"></select>
           <input id="addrInput" type="text" placeholder="Адрес кошелька без пробелов" autocomplete="off" spellcheck="false" />
@@ -1754,7 +1809,7 @@
         <button id="exportCopyBtn" class="btn-ghost" type="button">Копировать</button>
         <button id="exportDownloadBtn" class="btn-main" type="button">Скачать файл</button>
       </div>
-      <div id="exportFeedback" class="feedback"></div>
+      <div id="exportFeedback" class="feedback" role="status" aria-live="polite"></div>
     </div>
   </div>
 
@@ -1783,9 +1838,10 @@
   </div>
 
   <script>
+    // All ChangeNOW requests go through the private backend.
+    // Set proxyUrl to the public base URL of the Flask API (without trailing slash).
+    const REQUEST_TIMEOUT_MS = 15000;
     const CHANGENOW_CONFIG = {
-      baseUrl: "https://api.changenow.io/v2",
-      apiKey: "41413b85cdeb33cd8fdfa177cfb9ae12dc4fef48ac20a04caa57996c992512d3",
       proxyUrl: ""
     };
 
@@ -1837,7 +1893,8 @@
     const KEYS = {
       skipIntro: "tynex_skip_intro",
       wallets: "tynex_wallets",
-      history: "tynex_history"
+      history: "tynex_history",
+      prefs: "tynex_swap_prefs"
     };
 
     const QUOTE_CACHE_TTL_MS = 12000;
@@ -1854,15 +1911,40 @@
       if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#07090d");
     }
 
-    let mode = "direct";
-    let flow = "standard";
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function loadStore(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function saveStore(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (_) {}
+    }
+
+    const savedPrefs = loadStore(KEYS.prefs, {});
+    let mode = savedPrefs.mode === "reverse" ? "reverse" : "direct";
+    let flow = savedPrefs.flow === "fixed-rate" ? "fixed-rate" : "standard";
     let quotes = { standard: null, "fixed-rate": null };
     let minFromAmount = null;
     let pendingOrderConfirmation = null;
 
     let lastUpdatedAt = 0;
-    let quoteCache = new Map();
-    let minCache = new Map();
+    const quoteCache = new Map();
+    const minCache = new Map();
     let activeQuoteController = null;
     let activeMinController = null;
 
@@ -1871,6 +1953,10 @@
     let freshTickerInterval = null;
 
     const getAsset = (label) => ASSETS.find((a) => a.label === label) || ASSETS[0];
+
+    function persistSwapPrefs() {
+      saveStore(KEYS.prefs, { mode, flow });
+    }
 
     function resetOrderConfirmation() {
       pendingOrderConfirmation = null;
@@ -1923,7 +2009,6 @@
       return Number.isFinite(n) ? n : NaN;
     }
 
-    // Единый формат для отображения в карточках и отчётах
     function fmt(num) {
       const n = Number(num);
       if (!Number.isFinite(n)) return "—";
@@ -1932,27 +2017,11 @@
         : n.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
     }
 
-    // Нормализованный ввод для <input>: всегда точка и без пробелов, чтобы повторный ввод и parseAmtInput не ломались
     function fmtInput(num) {
       const n = Number(num);
       if (!Number.isFinite(n) || n <= 0) return "";
       const raw = n >= 1 ? n.toFixed(6) : n.toFixed(8);
       return raw.replace(/0+$/, "").replace(/\.$/, "");
-    }
-
-    function loadStore(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (_) {
-        return fallback;
-      }
-    }
-
-    function saveStore(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch (_) {}
     }
 
     function switchView(id) {
@@ -1964,6 +2033,13 @@
     function markUpdatedNow() {
       lastUpdatedAt = Date.now();
       updateFreshnessLabel();
+    }
+
+    function setRefreshSpinning(spinning) {
+      const btn = document.getElementById("refreshRateBtn");
+      if (!btn) return;
+      btn.classList.toggle("spinning", Boolean(spinning));
+      btn.disabled = Boolean(spinning);
     }
 
     function updateFreshnessLabel() {
@@ -2044,7 +2120,7 @@
     }
 
     function initSelects() {
-      const html = ASSETS.map((a) => `<option value="${a.label}">${a.label}</option>`).join("");
+      const html = ASSETS.map((a) => `<option value="${escapeHtml(a.label)}">${escapeHtml(a.label)}</option>`).join("");
       document.getElementById("fromAsset").innerHTML = html;
       document.getElementById("toAsset").innerHTML = html;
       document.getElementById("addrAsset").innerHTML = html;
@@ -2066,7 +2142,7 @@
 
       const unit = active.label.split(" ")[0];
       const box = document.getElementById("presetChips");
-      box.innerHTML = presets.map((v) => `<button class="chip" data-v="${v}" type="button">${v} ${unit}</button>`).join("");
+      box.innerHTML = presets.map((v) => `<button class="chip" data-v="${v}" type="button">${escapeHtml(v)} ${escapeHtml(unit)}</button>`).join("");
       box.querySelectorAll(".chip").forEach((b) => {
         b.addEventListener("click", () => {
           resetOrderConfirmation();
@@ -2231,10 +2307,19 @@
       document.getElementById("netLabel").textContent = `Сеть: ${toA.netName}`;
       document.getElementById("payoutNetVal").textContent = toA.netName;
 
-      const note = NOTES[toA.label] || NOTES[fromA.label];
+      const isCrossChainBridge =
+        fromA.label !== toA.label &&
+        fromA.ticker.toLowerCase() === toA.ticker.toLowerCase() &&
+        fromA.network.toLowerCase() !== toA.network.toLowerCase();
+
+      const baseNote = NOTES[toA.label] || NOTES[fromA.label] || "";
       const noteEl = document.getElementById("netNote");
-      if (note) {
-        noteEl.textContent = note;
+      if (isCrossChainBridge) {
+        const bridgeText = `Кросс-сетевой бридж ${fromA.ticker.toUpperCase()} (${fromA.netName} → ${toA.netName}): активы перенесутся между разными сетями, адрес кошелька должен относиться к сети ${toA.netName}.`;
+        noteEl.innerHTML = `<span class="bridge-badge">БРИДЖ</span>${escapeHtml(bridgeText)}${baseNote ? ` ${escapeHtml(baseNote)}` : ""}`;
+        noteEl.classList.add("show");
+      } else if (baseNote) {
+        noteEl.textContent = baseNote;
         noteEl.classList.add("show");
       } else {
         noteEl.textContent = "";
@@ -2268,9 +2353,11 @@
       refreshMinWarning();
     }
 
-    function setMode(nextMode) {
+    function setMode(nextMode, { persist = true, focusInput = true } = {}) {
       resetOrderConfirmation();
-      mode = nextMode;
+      mode = nextMode === "reverse" ? "reverse" : "direct";
+      if (persist) persistSwapPrefs();
+
       const fromEl = document.getElementById("fromAmt");
       const toEl = document.getElementById("toAmt");
 
@@ -2283,39 +2370,32 @@
       if (mode === "reverse") {
         const curTo = parseAmtInput(toEl.value);
         if (!Number.isFinite(curTo) || curTo <= 0) toEl.value = "0.01";
-        toEl.focus();
+        if (focusInput) toEl.focus();
       } else {
         const curFrom = parseAmtInput(fromEl.value);
         if (!Number.isFinite(curFrom) || curFrom <= 0) fromEl.value = "100";
-        fromEl.focus();
+        if (focusInput) fromEl.focus();
       }
       renderChips();
       refreshMinWarning();
     }
 
-    function buildChangeNowUrl(endpointPath, paramsObj = {}) {
-      const cleanPath = endpointPath.replace(/^\/+/, "");
-      const qs = new URLSearchParams();
-      Object.entries(paramsObj).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
-      });
-      const queryStr = qs.toString();
-
-      if (CHANGENOW_CONFIG.proxyUrl) {
-        const proxyBase = CHANGENOW_CONFIG.proxyUrl.replace(/\/+$/, "");
-        return `${proxyBase}/${cleanPath}${queryStr ? `?${queryStr}` : ""}`;
-      }
-      const apiBase = CHANGENOW_CONFIG.baseUrl.replace(/\/+$/, "");
-      return `${apiBase}/${cleanPath}${queryStr ? `?${queryStr}` : ""}`;
-    }
 
     function humanizeChangeNowError(rawMessage, statusCode = 0, { fromA = null, toA = null, targetFlow = "standard", calcMode = "direct" } = {}) {
       const msg = String(rawMessage || "").trim();
       const lower = msg.toLowerCase();
       const pairText = fromA && toA ? `${fromA.label} → ${toA.label}` : "выбранной пары";
 
+      if (lower.includes("timeout") || lower.includes("timed out") || lower.includes("aborterror")) {
+        return `ChangeNOW не ответил за ${Math.round(REQUEST_TIMEOUT_MS / 1000)} сек для пары ${pairText}. Повторите расчёт через пару секунд.`;
+      }
+
+      if (statusCode === 401 || statusCode === 403 || lower.includes("unauthorized") || lower.includes("invalid api key") || lower.includes("api key") || lower.includes("forbidden")) {
+        return `ChangeNOW API (${statusCode || "401/403"}) отклонил запрос для ${pairText}. Возможно, прямой запрос из браузера без прокси ограничен или пара требует ключ.`;
+      }
+
       if (statusCode === 429 || lower.includes("rate limit") || lower.includes("too many requests")) {
-        return "ChangeNOW временно ограничил частоту запросов (лимит API). Подождите 3–5 секунд и нажмите «Рассчитать курс».";
+        return "Превышен лимит запросов к ChangeNOW API (429). Подождите 3–5 секунд и повторите расчёт.";
       }
 
       if (
@@ -2325,61 +2405,141 @@
         lower.includes("invalid pair") ||
         (lower.includes("not available") && !lower.includes("fixed"))
       ) {
-        return `Обмен по паре ${pairText} сейчас недоступен у ChangeNOW. Попробуйте другую сеть (например, TRC20 вместо ERC20) или другой актив.`;
+        return `Пара ${pairText} сейчас недоступна в ChangeNOW. Попробуйте другую сеть или актив.`;
       }
 
       if (lower.includes("amount is less than min") || lower.includes("less_than_min") || lower.includes("below minimum")) {
-        return `Указанная сумма меньше минимального лимита ChangeNOW для ${pairText}. Увеличьте сумму или нажмите «Рассчитать курс» после корректировки минимума.`;
+        return `Сумма меньше минимального лимита ChangeNOW для ${pairText}. Увеличьте сумму и повторите расчёт.`;
       }
 
       if (lower.includes("amount is greater than max") || lower.includes("exceeds max") || lower.includes("max_amount") || lower.includes("too high")) {
-        return `Указанная сумма превышает текущий максимальный лимит ChangeNOW для ${pairText}. Уменьшите сумму или разбейте обмен на несколько заявок.`;
+        return `Сумма превышает максимальный лимит ChangeNOW для ${pairText}. Уменьшите сумму или разбейте на несколько заявок.`;
       }
 
       if (targetFlow === "fixed-rate" && (lower.includes("fixed") || lower.includes("rate_id") || lower.includes("not supported") || lower.includes("unavailable"))) {
-        return `Режим FIXED-RATE для ${pairText} сейчас временно недоступен — используйте режим STANDARD (плавающий курс) или измените сумму.`;
+        return `Режим FIXED-RATE для ${pairText} сейчас недоступен — используйте STANDARD или измените сумму.`;
       }
 
       if (calcMode === "reverse" && (lower.includes("reverse") || lower.includes("toamount") || lower.includes("cannot estimate"))) {
-        return `Расчёт «Получу ровно» для ${pairText} сейчас недоступен — переключитесь на «Отдам ровно» и задайте сумму отдачи.`;
+        return `Расчёт «Получу ровно» для ${pairText} недоступен — переключитесь на «Отдам ровно».`;
       }
 
       if (lower.includes("failed to fetch") || lower.includes("networkerror") || lower.includes("load failed")) {
-        return "Нет связи с ChangeNOW API. Проверьте интернет-соединение или попробуйте обновить курс через несколько секунд.";
+        return `Нет прямого ответа от ChangeNOW API (${pairText}) в браузере (сеть, CORS или блокировщик). Попробуйте снова или подключите свой прокси позже.`;
+      }
+
+      if (lower.includes("non-json") || lower.includes("unexpected token")) {
+        return `Сервер вернул не-JSON ответ (HTTP ${statusCode || "?"}) для ${pairText}. Проверьте сеть/VPN или повторите запрос позже.`;
       }
 
       return msg
-        ? `ChangeNOW: ${msg}. Проверьте сумму, сеть и доступность режима STANDARD / FIXED-RATE.`
-        : `Не удалось получить котировку для ${pairText}. Попробуйте изменить сумму или переключиться на STANDARD.`;
+        ? `ChangeNOW (${pairText}): ${msg}.`
+        : `Не удалось получить котировку для ${pairText}.`;
     }
 
-    async function fetchChangeNow(endpointPath, paramsObj = {}, { signal = null, ctx = {} } = {}) {
-      const url = buildChangeNowUrl(endpointPath, paramsObj);
-      const headers = { Accept: "application/json" };
-      if (!CHANGENOW_CONFIG.proxyUrl && CHANGENOW_CONFIG.apiKey) {
-        headers["x-changenow-api-key"] = CHANGENOW_CONFIG.apiKey;
-      }
-
-      let res;
+    function isValidHttpUrl(val) {
+      if (!val || typeof val !== "string") return false;
       try {
-        res = await fetch(url, { method: "GET", headers, signal });
-      } catch (netErr) {
-        if (netErr?.name === "AbortError") throw netErr;
-        throw new Error(humanizeChangeNowError(netErr?.message, 0, ctx));
-      }
-
-      let data = null;
-      try {
-        data = await res.json();
+        const u = new URL(val.trim());
+        return u.protocol === "http:" || u.protocol === "https:";
       } catch (_) {
-        data = null;
+        return false;
+      }
+    }
+
+    function createLinkedTimeoutSignal(externalSignal, timeoutMs = REQUEST_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timerId = setTimeout(() => {
+        controller.abort(new DOMException("Request timed out", "TimeoutError"));
+      }, timeoutMs);
+
+      const onAbort = () => {
+        clearTimeout(timerId);
+        controller.abort(externalSignal?.reason || new DOMException("Aborted", "AbortError"));
+      };
+
+      if (externalSignal) {
+        if (externalSignal.aborted) onAbort();
+        else externalSignal.addEventListener("abort", onAbort, { once: true });
       }
 
-      if (!res.ok) {
-        const apiMsg = data?.message || data?.error || data?.code || `HTTP ${res.status}`;
-        throw new Error(humanizeChangeNowError(apiMsg, res.status, ctx));
+      return {
+        signal: controller.signal,
+        cleanup: () => {
+          clearTimeout(timerId);
+          if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
+        }
+      };
+    }
+
+
+    async function fetchChangeNow(endpointPath, paramsObj = {}, { signal = null, ctx = {} } = {}) {
+      const backendBase = String(CHANGENOW_CONFIG.proxyUrl || "").trim().replace(/\/+$/, "");
+      if (!isValidHttpUrl(backendBase)) {
+        throw new Error("Backend Tynex не настроен. Укажите URL сервера в CHANGENOW_CONFIG.proxyUrl в index.html.");
       }
-      return data;
+
+      const fromAsset = ASSETS.find((asset) =>
+        asset.ticker === paramsObj.fromCurrency && asset.network === paramsObj.fromNetwork
+      );
+      const toAsset = ASSETS.find((asset) =>
+        asset.ticker === paramsObj.toCurrency && asset.network === paramsObj.toNetwork
+      );
+      if (!fromAsset || !toAsset || fromAsset.label === toAsset.label) {
+        throw new Error("Не удалось сопоставить выбранную пару активов с конфигурацией сервера.");
+      }
+
+      const isMinRequest = endpointPath.replace(/^\/+/, "").endsWith("min-amount");
+      const apiPath = isMinRequest ? "/api/min-amount" : "/api/quote";
+      const query = new URLSearchParams({
+        give: fromAsset.label,
+        get: toAsset.label,
+        flow: String(paramsObj.flow || "standard")
+      });
+
+      if (!isMinRequest) {
+        const calcMode = paramsObj.type === "reverse" ? "reverse" : "direct";
+        const amount = calcMode === "reverse" ? paramsObj.toAmount : paramsObj.fromAmount;
+        if (!amount || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+          throw new Error("Некорректная сумма для расчёта.");
+        }
+        query.set("calc_mode", calcMode);
+        query.set("amount", String(amount));
+      }
+
+      const linked = createLinkedTimeoutSignal(signal, REQUEST_TIMEOUT_MS);
+      const requestUrl = `${backendBase}${apiPath}?${query.toString()}`;
+      try {
+        const response = await fetch(requestUrl, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          signal: linked.signal
+        });
+        const rawText = await response.text();
+        let data = null;
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch (_) {
+          throw new Error(`Backend вернул некорректный JSON (HTTP ${response.status}).`);
+        }
+
+        if (!response.ok || data?.ok === false) {
+          const message = data?.error || data?.message || `HTTP ${response.status}`;
+          throw new Error(humanizeChangeNowError(message, response.status, ctx));
+        }
+        if (!data || typeof data !== "object") {
+          throw new Error("Backend вернул пустой ответ.");
+        }
+        if (isMinRequest) return data;
+
+        return {
+          ...data,
+          networkFee: Number(data.serviceFee || 0),
+          serviceFee: Number(data.serviceFee || 0)
+        };
+      } finally {
+        linked.cleanup();
+      }
     }
 
     async function fetchMinAmountFromChangeNow(fromA, toA, targetFlow = "standard", { signal = null, forceRefresh = false } = {}) {
@@ -2403,7 +2563,7 @@
 
       const minVal = Number(data?.minAmount);
       if (!Number.isFinite(minVal) || minVal <= 0) {
-        throw new Error(`ChangeNOW не вернул минимальную сумму для пары ${fromA.label} → ${toA.label}. Попробуйте выбрать другую сеть.`);
+        throw new Error(`ChangeNOW не вернул корректный минимум для ${fromA.label} → ${toA.label}.`);
       }
 
       minCache.set(cacheKey, { minAmount: minVal, fetchedAt: Date.now() });
@@ -2413,8 +2573,11 @@
 
     async function fetchEstimatedQuoteFromChangeNow(fromA, toA, amount, targetFlow, calcMode, { signal = null, forceRefresh = false } = {}) {
       const normalizedAmt = parseAmtInput(amount);
-      const cacheAmount = Number.isFinite(normalizedAmt) ? normalizedAmt : amount;
-      const cacheKey = `${fromA.ticker}_${fromA.network}->${toA.ticker}_${toA.network}:${targetFlow}:${calcMode}:${cacheAmount}`;
+      if (!Number.isFinite(normalizedAmt) || normalizedAmt <= 0) {
+        throw new Error("Некорректная сумма расчёта.");
+      }
+
+      const cacheKey = `${fromA.ticker}_${fromA.network}->${toA.ticker}_${toA.network}:${targetFlow}:${calcMode}:${normalizedAmt}`;
       const cached = quoteCache.get(cacheKey);
       if (!forceRefresh && cached && Date.now() - cached.fetchedAt <= QUOTE_CACHE_TTL_MS) {
         return cached.quote;
@@ -2429,8 +2592,8 @@
         type: calcMode === "reverse" ? "reverse" : "direct"
       };
 
-      if (calcMode === "reverse") params.toAmount = String(cacheAmount);
-      else params.fromAmount = String(cacheAmount);
+      if (calcMode === "reverse") params.toAmount = String(normalizedAmt);
+      else params.fromAmount = String(normalizedAmt);
 
       if (targetFlow === "fixed-rate") params.useRateId = "true";
 
@@ -2439,16 +2602,16 @@
         ctx: { fromA, toA, targetFlow, calcMode }
       });
 
-      const fromAmount = Number(data?.fromAmount ?? (calcMode === "direct" ? cacheAmount : 0));
-      const toAmount = Number(data?.toAmount ?? (calcMode === "reverse" ? cacheAmount : 0));
+      const fromAmount = Number(data?.fromAmount ?? (calcMode === "direct" ? normalizedAmt : 0));
+      const toAmount = Number(data?.toAmount ?? (calcMode === "reverse" ? normalizedAmt : 0));
       const networkFee = Number(data?.networkFee ?? data?.estimatedDepositFee ?? 0);
-      const rateId = data?.rateId || null;
+      const rateId = typeof data?.rateId === "string" && data.rateId.trim() ? data.rateId.trim() : null;
 
       if (!Number.isFinite(fromAmount) || fromAmount <= 0 || !Number.isFinite(toAmount) || toAmount <= 0) {
         throw new Error(
           targetFlow === "fixed-rate"
-            ? `Котировка FIXED-RATE для ${fromA.label} → ${toA.label} на эту сумму недоступна — попробуйте режим STANDARD или другую сумму.`
-            : `ChangeNOW не вернул расчёт для ${fromA.label} → ${toA.label} — проверьте сумму или выберите другую сеть.`
+            ? `Котировка FIXED-RATE для ${fromA.label} → ${toA.label} недоступна для этой суммы — используйте STANDARD.`
+            : `ChangeNOW не вернул котировку для ${fromA.label} → ${toA.label} для указанной суммы.`
         );
       }
 
@@ -2456,7 +2619,7 @@
         fromAmount,
         toAmount,
         feeAmount: Number.isFinite(networkFee) && networkFee > 0 ? networkFee : 0,
-        feeAsset: toA.label,
+        feeAsset: calcMode === "reverse" ? fromA.label : toA.label,
         rateId,
         raw: data
       };
@@ -2483,12 +2646,12 @@
           signal: controller.signal,
           forceRefresh
         });
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || activeMinController !== controller) return;
         minFromAmount = minVal;
         document.getElementById("minLabel").textContent = `Мин.: ${fmt(minVal)} ${fromA.label}`;
         refreshMinWarning();
       } catch (err) {
-        if (err?.name === "AbortError") return;
+        if (err?.name === "AbortError" || activeMinController !== controller) return;
         minFromAmount = null;
         document.getElementById("minLabel").textContent = "Мин.: —";
         refreshMinWarning();
@@ -2497,10 +2660,12 @@
       }
     }
 
-    function applyFlow(nextFlow) {
+    function applyFlow(nextFlow, { persist = true } = {}) {
       if (!quotes[nextFlow]) return;
       if (flow !== nextFlow) resetOrderConfirmation();
       flow = nextFlow;
+      if (persist) persistSwapPrefs();
+
       document.getElementById("stdCard").classList.toggle("active", flow === "standard");
       document.getElementById("fixCard").classList.toggle("active", flow === "fixed-rate");
 
@@ -2559,23 +2724,22 @@
       const controller = new AbortController();
       activeQuoteController = controller;
 
+      setRefreshSpinning(true);
       msg.textContent = forceRefresh ? "Обновляю котировки ChangeNOW..." : "Запрашиваю котировки ChangeNOW...";
       quotes = { standard: null, "fixed-rate": null };
 
       try {
-        if (mode === "direct") {
-          try {
-            const minVal = await fetchMinAmountFromChangeNow(fromA, toA, "standard", {
-              signal: controller.signal,
-              forceRefresh
-            });
-            if (!controller.signal.aborted && Number.isFinite(minVal) && minVal > 0) {
-              minFromAmount = minVal;
-              document.getElementById("minLabel").textContent = `Мин.: ${fmt(minVal)} ${fromA.label}`;
-              refreshMinWarning();
-            }
-          } catch (_) {}
-        }
+        try {
+          const minVal = await fetchMinAmountFromChangeNow(fromA, toA, "standard", {
+            signal: controller.signal,
+            forceRefresh
+          });
+          if (!controller.signal.aborted && activeQuoteController === controller && Number.isFinite(minVal) && minVal > 0) {
+            minFromAmount = minVal;
+            document.getElementById("minLabel").textContent = `Мин.: ${fmt(minVal)} ${fromA.label}`;
+            refreshMinWarning();
+          }
+        } catch (_) {}
 
         const [stdRes, fixRes] = await Promise.allSettled([
           fetchEstimatedQuoteFromChangeNow(fromA, toA, amt, "standard", mode, {
@@ -2588,7 +2752,7 @@
           })
         ]);
 
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || activeQuoteController !== controller) return;
 
         const stdQuote = stdRes.status === "fulfilled" ? stdRes.value : null;
         const fixQuote = fixRes.status === "fulfilled" ? fixRes.value : null;
@@ -2623,25 +2787,28 @@
         document.getElementById("resultPanel").style.display = "block";
         syncPreSendChecklist();
         const preferredFlow = quotes[flow] ? flow : (quotes.standard ? "standard" : "fixed-rate");
-        applyFlow(preferredFlow);
+        applyFlow(preferredFlow, { persist: false });
 
         if (stdQuote && fixQuote) {
           msg.className = "feedback ok";
           msg.textContent = "Котировки ChangeNOW актуальны.";
         } else if (stdQuote && !fixQuote) {
           msg.className = "feedback warn";
-          msg.textContent = "FIXED-RATE для этой пары/суммы сейчас недоступен — выбран режим STANDARD (плавающий курс).";
+          msg.textContent = "FIXED-RATE для этой пары/суммы сейчас недоступен — выбран режим STANDARD.";
         } else {
           msg.className = "feedback warn";
           msg.textContent = "STANDARD сейчас недоступен — выбран режим FIXED-RATE.";
         }
       } catch (err) {
-        if (err?.name === "AbortError") return;
+        if (err?.name === "AbortError" || activeQuoteController !== controller) return;
         document.getElementById("resultPanel").style.display = "none";
         msg.className = "feedback err";
         msg.textContent = err.message;
       } finally {
-        if (activeQuoteController === controller) activeQuoteController = null;
+        if (activeQuoteController === controller) {
+          activeQuoteController = null;
+          setRefreshSpinning(false);
+        }
       }
     }
 
@@ -2656,10 +2823,10 @@
       list.innerHTML = items.map(([asset, addr]) => `
         <div class="entry">
           <div class="entry-top">
-            <span>${asset}</span>
-            <button class="action-link rm-addr" data-a="${asset}" type="button">Удалить</button>
+            <span>${escapeHtml(asset)}</span>
+            <button class="action-link rm-addr" data-a="${escapeHtml(asset)}" type="button">Удалить</button>
           </div>
-          <div class="entry-meta">${addr}</div>
+          <div class="entry-meta">${escapeHtml(addr)}</div>
         </div>
       `).join("");
 
@@ -2684,11 +2851,11 @@
       list.innerHTML = hist.map((h) => `
         <div class="entry">
           <div class="entry-top">
-            <span>${h.give} -> ${h.get}</span>
-            <span class="mono" style="font-size:11.5px;color:var(--muted)">${h.flow}</span>
+            <span>${escapeHtml(h.give)} -> ${escapeHtml(h.get)}</span>
+            <span class="mono" style="font-size:11.5px;color:var(--muted)">${escapeHtml(h.flow)}</span>
           </div>
-          <div class="entry-meta">${fmt(h.amount_give)} ${h.give} -> ${fmt(h.amount_get)} ${h.get} (${h.time})</div>
-          <div class="entry-meta">${h.wallet}${h.memo ? ` | memo: ${h.memo}` : ""}</div>
+          <div class="entry-meta">${escapeHtml(fmt(h.amount_give))} ${escapeHtml(h.give)} -> ${escapeHtml(fmt(h.amount_get))} ${escapeHtml(h.get)} (${escapeHtml(h.time)})</div>
+          <div class="entry-meta">${escapeHtml(h.wallet)}${h.memo ? ` | memo: ${escapeHtml(h.memo)}` : ""}</div>
         </div>
       `).join("");
     }
@@ -2702,6 +2869,7 @@
       checkFreshnessOnSwapReturn();
     }
 
+    window.tynexGoSwap = openSwapTab;
     document.getElementById("startBtn").addEventListener("click", openSwapTab);
     document.getElementById("brandBtn").addEventListener("click", () => switchView("introView"));
     document.getElementById("refreshRateBtn").addEventListener("click", () => {
@@ -2763,6 +2931,34 @@
       syncPreSendChecklist();
     });
 
+    document.getElementById("clearAddrBtn").addEventListener("click", () => {
+      resetOrderConfirmation();
+      const addrEl = document.getElementById("payoutAddr");
+      addrEl.value = "";
+      refreshAddressHints();
+      addrEl.focus();
+    });
+
+    document.getElementById("clearMemoBtn").addEventListener("click", () => {
+      resetOrderConfirmation();
+      const memoEl = document.getElementById("payoutMemo");
+      memoEl.value = "";
+      syncPreSendChecklist();
+      memoEl.focus();
+    });
+
+    document.getElementById("clearSavedAddrInputBtn").addEventListener("click", () => {
+      const addrEl = document.getElementById("addrInput");
+      const msg = document.getElementById("addrMsg");
+      addrEl.value = "";
+      if (msg) {
+        msg.textContent = "";
+        msg.className = "feedback";
+      }
+      refreshAddressHints();
+      addrEl.focus();
+    });
+
     document.getElementById("confirmNetworkCheck").addEventListener("change", () => {
       resetOrderConfirmation();
       const orderMsg = document.getElementById("orderMsg");
@@ -2799,8 +2995,8 @@
     });
 
     document.getElementById("quoteBtn").addEventListener("click", () => calculateQuotes({ forceRefresh: false }));
-    document.getElementById("stdCard").addEventListener("click", () => applyFlow("standard"));
-    document.getElementById("fixCard").addEventListener("click", () => applyFlow("fixed-rate"));
+    document.getElementById("stdCard").addEventListener("click", () => applyFlow("standard", { persist: true }));
+    document.getElementById("fixCard").addEventListener("click", () => applyFlow("fixed-rate", { persist: true }));
 
     document.getElementById("useSavedBtn").addEventListener("click", (e) => {
       const addr = e.currentTarget.dataset.addr;
@@ -2918,7 +3114,7 @@
         network_fee: q.feeAmount,
         rate_id: q.rateId,
         wallet,
-        memo: memo || null,
+        memo_tag: memo || "",
         client_env: hasTgSendData ? "telegram_mini_app" : "browser",
         tg_user_id: tgUser?.id ?? null
       };
@@ -3109,7 +3305,7 @@
 
     function escapeCsvCell(val) {
       const str = String(val ?? "");
-      const safe = /^[=+\-@\t\r\n]/.test(str) ? "'" + str : str;
+      const safe = /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
       return `"${safe.replace(/"/g, '""')}"`;
     }
 
@@ -3340,7 +3536,9 @@
     document.getElementById("exportCopyBtn").addEventListener("click", copyCurrentExport);
 
     initSelects();
-    setMode("direct");
+    setMode(mode, { persist: false, focusInput: false });
+    document.getElementById("stdCard").classList.toggle("active", flow === "standard");
+    document.getElementById("fixCard").classList.toggle("active", flow === "fixed-rate");
     syncMeta();
     startFreshnessTicker();
     updateFreshnessLabel();
