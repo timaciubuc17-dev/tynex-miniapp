@@ -1842,7 +1842,7 @@
     // Set proxyUrl to the public base URL of the Flask API (without trailing slash).
     const REQUEST_TIMEOUT_MS = 15000;
     const CHANGENOW_CONFIG = {
-      proxyUrl: ""
+      proxyUrl: "http://127.0.0.1:5000"
     };
 
     const ASSETS = [
@@ -2380,7 +2380,6 @@
       refreshMinWarning();
     }
 
-
     function humanizeChangeNowError(rawMessage, statusCode = 0, { fromA = null, toA = null, targetFlow = "standard", calcMode = "direct" } = {}) {
       const msg = String(rawMessage || "").trim();
       const lower = msg.toLowerCase();
@@ -2471,7 +2470,6 @@
         }
       };
     }
-
 
     async function fetchChangeNow(endpointPath, paramsObj = {}, { signal = null, ctx = {} } = {}) {
       const backendBase = String(CHANGENOW_CONFIG.proxyUrl || "").trim().replace(/\/+$/, "");
@@ -2579,7 +2577,7 @@
 
       const cacheKey = `${fromA.ticker}_${fromA.network}->${toA.ticker}_${toA.network}:${targetFlow}:${calcMode}:${normalizedAmt}`;
       const cached = quoteCache.get(cacheKey);
-      if (!forceRefresh && cached && Date.now() - cached.fetchedAt <= QUOTE_CACHE_TTL_MS) {
+      if (!forceRefresh && targetFlow !== "fixed-rate" && cached && Date.now() - cached.fetchedAt <= QUOTE_CACHE_TTL_MS) {
         return cached.quote;
       }
 
@@ -2624,7 +2622,9 @@
         raw: data
       };
 
-      quoteCache.set(cacheKey, { quote, fetchedAt: Date.now() });
+      if (targetFlow !== "fixed-rate") {
+        quoteCache.set(cacheKey, { quote, fetchedAt: Date.now() });
+      }
       markUpdatedNow();
       return quote;
     }
@@ -2848,16 +2848,19 @@
         list.innerHTML = `<div class="empty">История пока пуста.</div>`;
         return;
       }
-      list.innerHTML = hist.map((h) => `
+      list.innerHTML = hist.map((h) => {
+        const memoVal = h.memo_tag || h.memo || "";
+        return `
         <div class="entry">
           <div class="entry-top">
             <span>${escapeHtml(h.give)} -> ${escapeHtml(h.get)}</span>
             <span class="mono" style="font-size:11.5px;color:var(--muted)">${escapeHtml(h.flow)}</span>
           </div>
           <div class="entry-meta">${escapeHtml(fmt(h.amount_give))} ${escapeHtml(h.give)} -> ${escapeHtml(fmt(h.amount_get))} ${escapeHtml(h.get)} (${escapeHtml(h.time)})</div>
-          <div class="entry-meta">${escapeHtml(h.wallet)}${h.memo ? ` | memo: ${escapeHtml(h.memo)}` : ""}</div>
+          <div class="entry-meta">${escapeHtml(h.wallet)}${memoVal ? ` | memo: ${escapeHtml(memoVal)}` : ""}</div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function openSwapTab() {
@@ -3115,6 +3118,7 @@
         rate_id: q.rateId,
         wallet,
         memo_tag: memo || "",
+        memo: memo || "",
         client_env: hasTgSendData ? "telegram_mini_app" : "browser",
         tg_user_id: tgUser?.id ?? null
       };
@@ -3305,7 +3309,7 @@
 
     function escapeCsvCell(val) {
       const str = String(val ?? "");
-      const safe = /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+      const safe = /^[=+\-@\t\r\n]/.test(str) ? "'" + str : str;
       return `"${safe.replace(/"/g, '""')}"`;
     }
 
@@ -3350,7 +3354,7 @@
         h.calc_mode ?? "",
         h.rate_id ?? "",
         h.wallet ?? "",
-        h.memo ?? ""
+        h.memo_tag ?? h.memo ?? ""
       ].map(escapeCsvCell).join(";"));
       return ["sep=;", headers.map(escapeCsvCell).join(";"), ...rows].join("\n");
     }
@@ -3374,6 +3378,7 @@
       hist.forEach((h, idx) => {
         const flowLabel = h.flow === "fixed-rate" ? "FIXED-RATE" : "STANDARD";
         const modeLabel = h.calc_mode === "reverse" ? "Получу ровно" : "Отдам ровно";
+        const memoVal = h.memo_tag || h.memo || "";
         lines.push(`Заявка #${idx + 1}${h.time ? `  |  Время: ${h.time}` : ""}`);
         lines.push(`  Пара:      ${h.give || "—"} -> ${h.get || "—"}`);
         lines.push(`  Отдаёте:   ${fmt(h.amount_give)} ${h.give || ""}`.trim());
@@ -3383,7 +3388,7 @@
         }
         lines.push(`  Режим:     ${flowLabel} (${modeLabel})`);
         lines.push(`  Кошелёк:  ${h.wallet || "—"}`);
-        if (h.memo) lines.push(`  Memo/Tag:  ${h.memo}`);
+        if (memoVal) lines.push(`  Memo/Tag:  ${memoVal}`);
         lines.push("----------------------------------------");
       });
 
