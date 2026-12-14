@@ -459,6 +459,47 @@
       display: block;
     }
 
+    .min-warning .apply-min-btn {
+      display: inline-flex;
+      align-items: center;
+      margin: 7px 0 0;
+      padding: 6px 9px;
+      border: 1px solid rgba(255, 123, 137, 0.45);
+      border-radius: 8px;
+      background: rgba(255, 123, 137, 0.12);
+      color: var(--ink);
+      font: 600 11px var(--font-sans);
+      cursor: pointer;
+    }
+
+    .input-with-tools {
+      display: flex;
+      align-items: stretch;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .input-with-tools input { flex: 1 1 auto; min-width: 0; }
+
+    .paste-btn {
+      flex: 0 0 auto;
+      min-width: 76px;
+      border: 1px solid var(--line-bright);
+      border-radius: 11px;
+      padding: 0 10px;
+      background: var(--glass-2);
+      color: var(--ink);
+      font: 600 11.5px var(--font-sans);
+      cursor: pointer;
+    }
+
+    .paste-btn:active { background: var(--accent-dim); border-color: var(--accent); }
+
+    input.input-invalid {
+      border-color: var(--danger) !important;
+      box-shadow: 0 0 0 1px rgba(255, 123, 137, 0.18);
+    }
+
     .leg-main {
       display: grid;
       grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -1683,7 +1724,10 @@
               <button id="clearAddrBtn" class="clear-inline-btn" type="button" aria-label="Очистить адрес получения">✕ Очистить</button>
             </div>
           </div>
-          <input id="payoutAddr" type="text" placeholder="Введите адрес кошелька получателя" autocomplete="off" spellcheck="false" />
+          <div class="input-with-tools">
+            <input id="payoutAddr" type="text" placeholder="Введите адрес кошелька получателя" autocomplete="off" spellcheck="false" />
+            <button id="pasteAddrBtn" class="paste-btn" type="button">Вставить</button>
+          </div>
           <div id="payoutAddrHint" class="addr-hint"></div>
 
           <div id="memoWrap" style="display: none; margin-top: 10px;">
@@ -1694,7 +1738,10 @@
                 <button id="clearMemoBtn" class="clear-inline-btn" type="button" aria-label="Очистить Memo или Tag">✕ Очистить</button>
               </div>
             </div>
-            <input id="payoutMemo" type="text" placeholder="Destination Tag / Memo / Comment" autocomplete="off" spellcheck="false" />
+            <div class="input-with-tools">
+              <input id="payoutMemo" type="text" placeholder="Destination Tag / Memo / Comment" autocomplete="off" spellcheck="false" />
+              <button id="pasteMemoBtn" class="paste-btn" type="button">Вставить</button>
+            </div>
           </div>
 
           <div id="preSendCheckBox" class="pre-send-box">
@@ -1719,7 +1766,10 @@
             <button id="clearSavedAddrInputBtn" class="clear-inline-btn" type="button" aria-label="Очистить поле адреса">✕ Очистить</button>
           </div>
           <select id="addrAsset" style="margin-bottom: 8px;"></select>
-          <input id="addrInput" type="text" placeholder="Адрес кошелька без пробелов" autocomplete="off" spellcheck="false" />
+          <div class="input-with-tools">
+            <input id="addrInput" type="text" placeholder="Адрес кошелька без пробелов" autocomplete="off" spellcheck="false" />
+            <button id="pasteSavedAddrBtn" class="paste-btn" type="button">Вставить</button>
+          </div>
           <div id="savedAddrHint" class="addr-hint"></div>
           <button id="saveAddrBtn" class="btn-main" type="button" style="margin-top: 10px;">Сохранить адрес</button>
           <div id="addrMsg" class="feedback" role="status" aria-live="polite"></div>
@@ -1947,6 +1997,40 @@
     const minCache = new Map();
     let activeQuoteController = null;
     let activeMinController = null;
+    let quoteRequestVersion = 0;
+    let activeQuoteSignature = null;
+    let activeQuoteCreatedAt = 0;
+
+    function getCurrentQuoteSignature() {
+      const give = document.getElementById("fromAsset")?.value || "";
+      const get = document.getElementById("toAsset")?.value || "";
+      const amount = mode === "reverse"
+        ? document.getElementById("toAmt")?.value || ""
+        : document.getElementById("fromAmt")?.value || "";
+      return [give, get, flow, mode, String(parseAmtInput(amount))].join("|");
+    }
+
+    function invalidateCurrentQuote(message = "Пара или сумма изменились. Рассчитайте курс заново.") {
+      quoteRequestVersion += 1;
+      activeQuoteSignature = null;
+      activeQuoteCreatedAt = 0;
+      if (activeQuoteController) {
+        activeQuoteController.abort();
+        activeQuoteController = null;
+      }
+      setRefreshSpinning(false);
+      quotes = { standard: null, "fixed-rate": null };
+      resetOrderConfirmation();
+      const sendBtn = document.getElementById("sendOrderBtn");
+      if (sendBtn) sendBtn.disabled = true;
+      const panel = document.getElementById("resultPanel");
+      if (panel) panel.style.display = "none";
+      const msg = document.getElementById("quoteMsg");
+      if (msg && message) {
+        msg.className = "feedback warn";
+        msg.textContent = message;
+      }
+    }
 
     let fixedRemainingSec = FIXED_RATE_TTL_SEC;
     let fixedTimerInterval = null;
@@ -2090,7 +2174,7 @@
 
     function startFixedRateTimer(ttlSeconds = FIXED_RATE_TTL_SEC) {
       if (fixedTimerInterval) clearInterval(fixedTimerInterval);
-      fixedRemainingSec = Math.max(10, Number(ttlSeconds) || FIXED_RATE_TTL_SEC);
+      fixedRemainingSec = Math.max(0, Number(ttlSeconds) || 0);
       updateFixedTimerUI();
 
       fixedTimerInterval = setInterval(() => {
@@ -2161,47 +2245,100 @@
       });
     }
 
+    function detectAddressNetwork(address) {
+      const a = String(address || "").trim();
+      if (!a) return null;
+      if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) return { network: "trx", label: "TRON (TRC20)", family: "trx" };
+      if (/^0x[a-fA-F0-9]{40}$/.test(a)) return { network: "evm", label: "EVM (Ethereum / BNB Chain / Polygon / Avalanche)", family: "evm" };
+      if (/^(bc1|BC1)/.test(a) || /^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(a)) return { network: "btc", label: "Bitcoin", family: "btc" };
+      if (/^(ltc1|L|M)/.test(a)) return { network: "ltc", label: "Litecoin", family: "ltc" };
+      if (/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(a)) return { network: "xrp", label: "XRP Ledger", family: "xrp" };
+      if (/^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(a) || /^-?\d+:[0-9a-fA-F]{64}$/.test(a)) return { network: "ton", label: "TON", family: "ton" };
+      if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) return { network: "sol", label: "Solana (Base58-подобный адрес)", family: "sol" };
+      if (/^[DA9][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(a)) return { network: "doge", label: "Dogecoin", family: "doge" };
+      return null;
+    }
+
     function checkAddressFormat(addr, asset) {
       const trimmed = String(addr || "").trim();
-      if (!trimmed) return { ok: true, severity: "none", message: "" };
-      if (/\s/.test(trimmed)) return { ok: false, severity: "err", message: "Адрес не должен содержать пробелов." };
-      if (trimmed.length < 10) return { ok: false, severity: "err", message: "Адрес слишком короткий." };
+      if (!trimmed) return { ok: false, severity: "err", message: "Введите адрес кошелька." };
+      if (/\s/.test(trimmed)) return { ok: false, severity: "err", message: "Адрес содержит пробелы или переносы строк — проверьте вставку." };
+      if (trimmed.length < 10 || trimmed.length > 128) return { ok: false, severity: "err", message: "Недопустимая длина адреса." };
 
       const net = asset.network;
+      let valid = false;
+      let message = "";
       if (net === "trx") {
-        if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(trimmed)) {
-          return { ok: false, severity: "warn", message: `Для ${asset.netName} адрес должен начинаться с «T» и иметь длину 34 символа.` };
-        }
+        valid = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(trimmed);
+        message = "Для TRON ожидается Base58-адрес длиной ровно 34 символа, начинающийся с T.";
       } else if (["eth", "bsc", "polygon", "cchain"].includes(net)) {
-        if (!/^0x[a-fA-F0-9]{40}$/.test(trimmed)) {
-          return { ok: false, severity: "warn", message: `Для ${asset.netName} ожидается EVM-адрес формата 0x + 40 hex-символов.` };
-        }
+        valid = /^0x[a-fA-F0-9]{40}$/.test(trimmed);
+        message = "Для EVM-сети нужен адрес 0x и ровно 40 шестнадцатеричных символов.";
       } else if (net === "xrp") {
-        if (!/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(trimmed)) {
-          return { ok: false, severity: "warn", message: `Для ${asset.netName} классический адрес начинается с «r» (25–35 символов).` };
-        }
+        valid = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(trimmed);
+        message = "Для XRP нужен классический адрес, начинающийся с r (проверка контрольной суммы выполняется ботом).";
       } else if (net === "btc") {
-        if (!/^(1|3|bc1)[a-zA-HJ-NP-Z0-9]{20,85}$/.test(trimmed)) {
-          return { ok: false, severity: "warn", message: "Проверьте формат Bitcoin-адреса (1..., 3... или bc1...)." };
-        }
+        valid = /^(1|3)[1-9A-HJ-NP-Za-km-z]{25,34}$/.test(trimmed) || /^(bc1)[ac-hj-np-z02-9]{11,87}$/i.test(trimmed);
+        message = "Проверьте формат Bitcoin-адреса (1..., 3... или bc1...).";
       } else if (net === "ltc") {
-        if (!/^(L|M|ltc1)[a-zA-HJ-NP-Z0-9]{20,85}$/.test(trimmed)) {
-          return { ok: false, severity: "warn", message: "Проверьте формат Litecoin-адреса (L..., M... или ltc1...)." };
-        }
+        valid = /^(L|M)[1-9A-HJ-NP-Za-km-z]{25,34}$/.test(trimmed) || /^ltc1[ac-hj-np-z02-9]{11,87}$/i.test(trimmed);
+        message = "Проверьте формат Litecoin-адреса (L..., M... или ltc1...).";
       } else if (net === "doge") {
-        if (!/^(D|A|9)[1-9A-HJ-NP-Za-km-z]{25,34}$/.test(trimmed)) {
-          return { ok: false, severity: "warn", message: "Проверьте формат Dogecoin-адреса (обычно начинается с «D»)." };
-        }
+        valid = /^(D|A|9)[1-9A-HJ-NP-Za-km-z]{25,34}$/.test(trimmed);
+        message = "Проверьте формат Dogecoin-адреса.";
       } else if (net === "sol") {
-        if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed) || /^0x/i.test(trimmed)) {
-          return { ok: false, severity: "warn", message: "Для Solana ожидается base58-адрес (32–44 символа, не 0x...)." };
-        }
+        valid = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed);
+        message = "Для Solana нужен Base58-адрес длиной 32–44 символа.";
       } else if (net === "ton") {
-        if (!/^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(trimmed) && !/^-?\d+:[0-9a-fA-F]{64}$/.test(trimmed)) {
-          return { ok: false, severity: "warn", message: "Для TON ожидается дружественный адрес (EQ.../UQ...) или raw-адрес (0:hex)." };
-        }
+        valid = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(trimmed) || /^-?\d+:[0-9a-fA-F]{64}$/.test(trimmed);
+        message = "Для TON нужен корректный friendly- или raw-формат.";
+      } else {
+        return { ok: false, severity: "err", message: `Для сети ${asset.netName} нет проверки формата — сохранение запрещено.` };
+      }
+      if (!valid) return { ok: false, severity: "err", message };
+
+      const detected = detectAddressNetwork(trimmed);
+      if (detected && detected.network !== "evm" && detected.network !== net) {
+        return { ok: false, severity: "err", message: `Адрес похож на ${detected.label}, а выбрана сеть ${asset.netName}. Сети не совпадают.` };
       }
       return { ok: true, severity: "none", message: "" };
+    }
+
+    function maybeAutoSelectPayoutAsset(address) {
+      const detected = detectAddressNetwork(address);
+      if (!detected || detected.network === "evm") return;
+      const current = getAsset(document.getElementById("toAsset").value);
+      if (current.network === detected.network) return;
+      const candidate = ASSETS.find(a => a.ticker === current.ticker && a.network === detected.network);
+      if (!candidate) return;
+      document.getElementById("toAsset").value = candidate.label;
+      invalidateCurrentQuote(`По адресу определена сеть ${detected.label}. Актив получения переключён на ${candidate.label}; пересчитайте курс.`);
+      syncMeta();
+    }
+
+    async function pasteIntoField(inputId, buttonId) {
+      const input = document.getElementById(inputId);
+      const button = document.getElementById(buttonId);
+      const original = button?.textContent || "Вставить";
+      try {
+        let value = "";
+        if (navigator.clipboard?.readText) {
+          value = await navigator.clipboard.readText();
+        } else if (tg && typeof tg.readTextFromClipboard === "function") {
+          value = await new Promise((resolve, reject) => tg.readTextFromClipboard(text => text ? resolve(text) : reject(new Error("Буфер обмена пуст или доступ запрещён."))));
+        } else {
+          throw new Error("Браузер не разрешил чтение буфера обмена. Нажмите и удерживайте поле, чтобы вставить вручную.");
+        }
+        if (!value) throw new Error("Буфер обмена пуст.");
+        input.value = String(value).trim();
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.focus();
+        if (button) button.textContent = "Готово ✓";
+        setTimeout(() => { if (button) button.textContent = original; }, 1200);
+      } catch (err) {
+        const hint = inputId === "payoutMemo" ? document.getElementById("orderMsg") : (inputId === "addrInput" ? document.getElementById("addrMsg") : document.getElementById("orderMsg"));
+        if (hint) { hint.className = "feedback warn"; hint.textContent = err?.message || "Не удалось прочитать буфер обмена."; }
+      }
     }
 
     function validateMemoForAsset(memo, asset) {
@@ -2249,52 +2386,67 @@
 
     function refreshAddressHints() {
       const toA = getAsset(document.getElementById("toAsset").value);
-      const payoutAddr = document.getElementById("payoutAddr").value.trim();
+      const payoutEl = document.getElementById("payoutAddr");
+      const payoutAddr = payoutEl.value.trim();
       const payoutHint = document.getElementById("payoutAddrHint");
+      const detected = detectAddressNetwork(payoutAddr);
+      const res = payoutAddr ? checkAddressFormat(payoutAddr, toA) : { ok: true };
+      payoutEl.classList.toggle("input-invalid", Boolean(payoutAddr && !res.ok));
       if (payoutHint) {
-        const res = checkAddressFormat(payoutAddr, toA);
-        if (payoutAddr && !res.ok) {
-          payoutHint.textContent = `⚠ ${res.message}`;
-          payoutHint.classList.add("show");
-        } else {
-          payoutHint.textContent = "";
-          payoutHint.classList.remove("show");
+        const notes = [];
+        if (detected) {
+          notes.push(`Определено по формату: ${detected.label}.`);
+          if (detected.network === "evm") notes.push("Префикс 0x не определяет конкретную EVM-сеть — сверьте сеть в кошельке получателя.");
+          else if (detected.network !== toA.network) notes.push(`⚠ Выбрана ${toA.netName}, адрес относится к ${detected.label}.`);
         }
+        if (payoutAddr && !res.ok) notes.push(`⚠ ${res.message}`);
+        payoutHint.textContent = notes.join(" ");
+        payoutHint.classList.toggle("show", notes.length > 0);
       }
 
       const savedA = getAsset(document.getElementById("addrAsset").value);
-      const savedInputAddr = document.getElementById("addrInput").value.trim();
+      const savedEl = document.getElementById("addrInput");
+      const savedInputAddr = savedEl.value.trim();
       const savedHint = document.getElementById("savedAddrHint");
+      const savedRes = savedInputAddr ? checkAddressFormat(savedInputAddr, savedA) : { ok: true };
+      savedEl.classList.toggle("input-invalid", Boolean(savedInputAddr && !savedRes.ok));
       if (savedHint) {
-        const resSaved = checkAddressFormat(savedInputAddr, savedA);
-        if (savedInputAddr && !resSaved.ok) {
-          savedHint.textContent = `⚠ ${resSaved.message}`;
-          savedHint.classList.add("show");
-        } else {
-          savedHint.textContent = "";
-          savedHint.classList.remove("show");
-        }
+        const savedDetected = detectAddressNetwork(savedInputAddr);
+        const notes = [];
+        if (savedDetected) notes.push(`Определено по формату: ${savedDetected.label}.`);
+        if (savedInputAddr && !savedRes.ok) notes.push(`⚠ ${savedRes.message}`);
+        savedHint.textContent = notes.join(" ");
+        savedHint.classList.toggle("show", notes.length > 0);
       }
-
       syncPreSendChecklist();
     }
 
     function refreshMinWarning() {
       const warnEl = document.getElementById("minWarning");
+      const fromEl = document.getElementById("fromAmt");
       if (!warnEl) return;
       const fromA = getAsset(document.getElementById("fromAsset").value);
-      const rawFrom = parseAmtInput(document.getElementById("fromAmt").value);
-      if (
-        mode === "direct" &&
-        Number.isFinite(minFromAmount) &&
-        minFromAmount > 0 &&
-        Number.isFinite(rawFrom) &&
-        rawFrom > 0 &&
-        rawFrom < minFromAmount
-      ) {
-        warnEl.textContent = `Сумма ниже минимума ChangeNOW (${fmt(minFromAmount)} ${fromA.label}).`;
+      const rawFrom = parseAmtInput(fromEl.value);
+      const quoteFrom = Number(quotes?.[flow]?.fromAmount);
+      const belowDirect = mode === "direct" && Number.isFinite(rawFrom) && rawFrom > 0 && rawFrom < minFromAmount;
+      const belowReverse = mode === "reverse" && Number.isFinite(quoteFrom) && quoteFrom > 0 && quoteFrom < minFromAmount;
+      const below = Number.isFinite(minFromAmount) && minFromAmount > 0 && (belowDirect || belowReverse);
+      fromEl.classList.toggle("input-invalid", belowDirect || belowReverse);
+      if (below) {
+        const message = belowReverse
+          ? `Расчёт требует отправить ${escapeHtml(fmt(quoteFrom))} ${escapeHtml(fromA.label)} — это ниже минимума ChangeNOW (${escapeHtml(fmt(minFromAmount))} ${escapeHtml(fromA.label)}).`
+          : `Сумма ниже минимума ChangeNOW (${escapeHtml(fmt(minFromAmount))} ${escapeHtml(fromA.label)}).`;
+        warnEl.innerHTML = `${message}<br><button id="applyMinAmountBtn" class="apply-min-btn" type="button">Подставить минимум</button>`;
         warnEl.classList.add("show");
+        document.getElementById("applyMinAmountBtn")?.addEventListener("click", () => {
+          invalidateCurrentQuote("Минимальная сумма подставлена. Рассчитываю новую котировку...");
+          if (mode !== "direct") setMode("direct", { focusInput: false });
+          fromEl.value = fmtInput(minFromAmount);
+          refreshMinWarning();
+          calculateQuotes({ forceRefresh: true });
+        }, { once: true });
       } else {
+        fromEl.classList.remove("input-invalid");
         warnEl.textContent = "";
         warnEl.classList.remove("show");
       }
@@ -2354,8 +2506,10 @@
     }
 
     function setMode(nextMode, { persist = true, focusInput = true } = {}) {
+      const normalizedMode = nextMode === "reverse" ? "reverse" : "direct";
+      if (mode !== normalizedMode) invalidateCurrentQuote();
       resetOrderConfirmation();
-      mode = nextMode === "reverse" ? "reverse" : "direct";
+      mode = normalizedMode;
       if (persist) persistSwapPrefs();
 
       const fromEl = document.getElementById("fromAmt");
@@ -2508,9 +2662,16 @@
       const linked = createLinkedTimeoutSignal(signal, REQUEST_TIMEOUT_MS);
       const requestUrl = `${backendBase}${apiPath}?${query.toString()}`;
       try {
+        const telegramInitData = String(tg?.initData || "").trim();
+        if (!telegramInitData) {
+          throw new Error("Откройте Tynex через Telegram-бота: не получены данные авторизации Mini App.");
+        }
         const response = await fetch(requestUrl, {
           method: "GET",
-          headers: { Accept: "application/json" },
+          headers: {
+            Accept: "application/json",
+            "X-Telegram-Init-Data": telegramInitData
+          },
           signal: linked.signal
         });
         const rawText = await response.text();
@@ -2619,8 +2780,13 @@
         feeAmount: Number.isFinite(networkFee) && networkFee > 0 ? networkFee : 0,
         feeAsset: calcMode === "reverse" ? fromA.label : toA.label,
         rateId,
+        receivedAt: Date.now(),
+        expiresAt: targetFlow === "fixed-rate" ? Date.now() + FIXED_RATE_TTL_SEC * 1000 : null,
         raw: data
       };
+      if (targetFlow === "fixed-rate" && !rateId) {
+        throw new Error("ChangeNOW не вернул rateId для Fixed-rate. Обновите котировку или используйте Standard.");
+      }
 
       if (targetFlow !== "fixed-rate") {
         quoteCache.set(cacheKey, { quote, fetchedAt: Date.now() });
@@ -2662,8 +2828,17 @@
 
     function applyFlow(nextFlow, { persist = true } = {}) {
       if (!quotes[nextFlow]) return;
+      if (nextFlow === "fixed-rate" && (!quotes[nextFlow].rateId || !quotes[nextFlow].expiresAt || Date.now() >= quotes[nextFlow].expiresAt)) {
+        const msg = document.getElementById("quoteMsg");
+        if (msg) { msg.className = "feedback warn"; msg.textContent = "Fixed-rate истёк или не имеет действующего rateId. Запрашиваю новую котировку..."; }
+        calculateQuotes({ forceRefresh: true });
+        return;
+      }
       if (flow !== nextFlow) resetOrderConfirmation();
       flow = nextFlow;
+      if (activeQuoteCreatedAt && activeQuoteSignature) {
+        activeQuoteSignature = getCurrentQuoteSignature();
+      }
       if (persist) persistSwapPrefs();
 
       document.getElementById("stdCard").classList.toggle("active", flow === "standard");
@@ -2686,6 +2861,7 @@
       if (feeEl) {
         feeEl.textContent = q.feeAmount > 0 ? `${fmt(q.feeAmount)} ${q.feeAsset}` : "включена в расчёт";
       }
+      refreshMinWarning();
 
       const rateIdEl = document.getElementById("rateIdVal");
       if (rateIdEl) rateIdEl.textContent = q.rateId || "плавающий (нет rateId)";
@@ -2696,6 +2872,13 @@
         : "Курс: —";
 
       refreshMinWarning();
+      const sendBtn = document.getElementById("sendOrderBtn");
+      if (sendBtn) {
+        sendBtn.disabled = !activeQuoteSignature ||
+          activeQuoteSignature !== getCurrentQuoteSignature() ||
+          !activeQuoteCreatedAt ||
+          Date.now() - activeQuoteCreatedAt > FIXED_RATE_TTL_SEC * 1000;
+      }
     }
 
     async function calculateQuotes({ forceRefresh = false } = {}) {
@@ -2723,6 +2906,12 @@
       if (activeQuoteController) activeQuoteController.abort();
       const controller = new AbortController();
       activeQuoteController = controller;
+      const requestVersion = ++quoteRequestVersion;
+      const requestSignature = getCurrentQuoteSignature();
+      activeQuoteSignature = null;
+      activeQuoteCreatedAt = 0;
+      const sendBtn = document.getElementById("sendOrderBtn");
+      if (sendBtn) sendBtn.disabled = true;
 
       setRefreshSpinning(true);
       msg.textContent = forceRefresh ? "Обновляю котировки ChangeNOW..." : "Запрашиваю котировки ChangeNOW...";
@@ -2752,7 +2941,12 @@
           })
         ]);
 
-        if (controller.signal.aborted || activeQuoteController !== controller) return;
+        if (
+          controller.signal.aborted ||
+          activeQuoteController !== controller ||
+          requestVersion !== quoteRequestVersion ||
+          requestSignature !== getCurrentQuoteSignature()
+        ) return;
 
         const stdQuote = stdRes.status === "fulfilled" ? stdRes.value : null;
         const fixQuote = fixRes.status === "fulfilled" ? fixRes.value : null;
@@ -2778,7 +2972,7 @@
           quotes["fixed-rate"] = fixQuote;
           document.getElementById("fixOut").textContent = `${fmt(fixQuote.toAmount)} ${toA.label}`;
           document.getElementById("fixIn").textContent = `Отдадите ${fmt(fixQuote.fromAmount)} ${fromA.label}`;
-          startFixedRateTimer(FIXED_RATE_TTL_SEC);
+          startFixedRateTimer(Math.max(0, Math.floor((fixQuote.expiresAt - Date.now()) / 1000)));
         } else {
           document.getElementById("fixOut").textContent = "Недоступно";
           document.getElementById("fixIn").textContent = "Доступен режим STANDARD";
@@ -2788,6 +2982,9 @@
         syncPreSendChecklist();
         const preferredFlow = quotes[flow] ? flow : (quotes.standard ? "standard" : "fixed-rate");
         applyFlow(preferredFlow, { persist: false });
+        activeQuoteSignature = getCurrentQuoteSignature();
+        activeQuoteCreatedAt = Date.now();
+        if (sendBtn) sendBtn.disabled = false;
 
         if (stdQuote && fixQuote) {
           msg.className = "feedback ok";
@@ -2800,7 +2997,15 @@
           msg.textContent = "STANDARD сейчас недоступен — выбран режим FIXED-RATE.";
         }
       } catch (err) {
-        if (err?.name === "AbortError" || activeQuoteController !== controller) return;
+        if (
+          err?.name === "AbortError" ||
+          activeQuoteController !== controller ||
+          requestVersion !== quoteRequestVersion ||
+          requestSignature !== getCurrentQuoteSignature()
+        ) return;
+        activeQuoteSignature = null;
+        activeQuoteCreatedAt = 0;
+        if (sendBtn) sendBtn.disabled = true;
         document.getElementById("resultPanel").style.display = "none";
         msg.className = "feedback err";
         msg.textContent = err.message;
@@ -2896,7 +3101,7 @@
     document.getElementById("reverseBtn").addEventListener("click", () => setMode("reverse"));
 
     let quoteDebounceTimer = null;
-    function scheduleQuoteCalculation(delayMs = 550) {
+    function scheduleQuoteCalculation(delayMs = 1000) {
       if (quoteDebounceTimer) clearTimeout(quoteDebounceTimer);
       quoteDebounceTimer = setTimeout(() => {
         const raw = mode === "reverse"
@@ -2912,6 +3117,7 @@
     }
 
     document.getElementById("fromAmt").addEventListener("input", () => {
+      invalidateCurrentQuote("Сумма изменилась. Рассчитываю новую котировку...");
       resetOrderConfirmation();
       if (mode !== "direct") setMode("direct");
       refreshMinWarning();
@@ -2919,6 +3125,7 @@
     });
 
     document.getElementById("toAmt").addEventListener("input", () => {
+      invalidateCurrentQuote("Сумма изменилась. Рассчитываю новую котировку...");
       resetOrderConfirmation();
       if (mode !== "reverse") setMode("reverse");
       scheduleQuoteCalculation();
@@ -2926,6 +3133,7 @@
 
     document.getElementById("payoutAddr").addEventListener("input", () => {
       resetOrderConfirmation();
+      maybeAutoSelectPayoutAsset(document.getElementById("payoutAddr").value);
       refreshAddressHints();
     });
 
@@ -2971,10 +3179,22 @@
       }
     });
 
-    document.getElementById("addrInput").addEventListener("input", refreshAddressHints);
+    document.getElementById("addrInput").addEventListener("input", () => {
+      const detected = detectAddressNetwork(document.getElementById("addrInput").value);
+      const current = getAsset(document.getElementById("addrAsset").value);
+      if (detected && detected.network !== "evm" && detected.network !== current.network) {
+        const candidate = ASSETS.find(a => a.ticker === current.ticker && a.network === detected.network);
+        if (candidate) document.getElementById("addrAsset").value = candidate.label;
+      }
+      refreshAddressHints();
+    });
     document.getElementById("addrAsset").addEventListener("change", refreshAddressHints);
+    document.getElementById("pasteAddrBtn").addEventListener("click", () => pasteIntoField("payoutAddr", "pasteAddrBtn"));
+    document.getElementById("pasteMemoBtn").addEventListener("click", () => pasteIntoField("payoutMemo", "pasteMemoBtn"));
+    document.getElementById("pasteSavedAddrBtn").addEventListener("click", () => pasteIntoField("addrInput", "pasteSavedAddrBtn"));
 
     document.getElementById("flipBtn").addEventListener("click", () => {
+      invalidateCurrentQuote("Пара изменена. Рассчитываю новую котировку...");
       resetOrderConfirmation();
       const fromEl = document.getElementById("fromAsset");
       const toEl = document.getElementById("toAsset");
@@ -2989,6 +3209,7 @@
 
     ["fromAsset", "toAsset"].forEach((id) => {
       document.getElementById(id).addEventListener("change", () => {
+        invalidateCurrentQuote("Пара изменена. Рассчитываю новую котировку...");
         resetOrderConfirmation();
         renderChips();
         syncMeta();
@@ -3016,19 +3237,19 @@
       const addr = document.getElementById("addrInput").value.trim();
       const msg = document.getElementById("addrMsg");
       msg.className = "feedback";
-      if (addr.length < 10 || /\s/.test(addr)) {
+      const check = checkAddressFormat(addr, assetObj);
+      if (!check.ok) {
         msg.className = "feedback err";
-        msg.textContent = "Укажите адрес длиннее 10 символов без пробелов.";
+        msg.textContent = `Адрес не сохранён: ${check.message}`;
         return;
       }
-      const check = checkAddressFormat(addr, assetObj);
       const map = loadStore(KEYS.wallets, {});
       map[assetLabel] = addr;
       saveStore(KEYS.wallets, map);
       document.getElementById("addrInput").value = "";
       refreshAddressHints();
-      msg.className = check.ok ? "feedback ok" : "feedback warn";
-      msg.textContent = check.ok ? "Адрес сохранён." : `Адрес сохранён, но обратите внимание: ${check.message}`;
+      msg.className = "feedback ok";
+      msg.textContent = "Адрес сохранён. Полная проверка контрольной суммы выполняется ботом перед созданием заявки.";
       renderAddresses();
       syncMeta();
     });
@@ -3046,9 +3267,16 @@
       const checkedNet = document.getElementById("confirmNetworkCheck")?.checked;
       msg.className = "feedback";
 
-      if (!q) {
+      if (
+        !q ||
+        !activeQuoteSignature ||
+        activeQuoteSignature !== getCurrentQuoteSignature() ||
+        !activeQuoteCreatedAt ||
+        (flow === "fixed-rate" && (!q.rateId || !q.expiresAt || Date.now() >= q.expiresAt))
+      ) {
+        invalidateCurrentQuote("Котировка устарела или параметры изменились. Рассчитайте курс заново.");
         msg.className = "feedback err";
-        msg.textContent = "Сначала рассчитайте курс.";
+        msg.textContent = "Котировка устарела или не соответствует текущей паре/сумме. Сначала рассчитайте курс заново.";
         return;
       }
       if (!wallet || /\s/.test(wallet) || wallet.length < 10) {
@@ -3080,7 +3308,17 @@
         warnings.push(`сумма отдачи (${fmt(q.fromAmount)} ${give}) ниже минимума ChangeNOW (${fmt(minFromAmount)} ${give})`);
       }
       const addrCheck = checkAddressFormat(wallet, toA);
-      if (!addrCheck.ok) warnings.push(addrCheck.message);
+      if (!addrCheck.ok) {
+        msg.className = "feedback err";
+        msg.textContent = `Адрес не прошёл проверку: ${addrCheck.message}`;
+        return;
+      }
+      if (Number.isFinite(minFromAmount) && minFromAmount > 0 && Number(q.fromAmount) < minFromAmount) {
+        msg.className = "feedback err";
+        msg.textContent = `Сумма ниже минимума ChangeNOW (${fmt(minFromAmount)} ${give}). Подставьте минимум и рассчитайте курс заново.`;
+        refreshMinWarning();
+        return;
+      }
       warnings.push(...memoCheck.warnings);
       if (flow === "fixed-rate" && fixedRemainingSec <= 0) {
         warnings.push("время фиксации Fixed-rate истекло — рекомендуется обновить котировку");
@@ -3541,6 +3779,8 @@
     document.getElementById("exportCopyBtn").addEventListener("click", copyCurrentExport);
 
     initSelects();
+    const initialSendButton = document.getElementById("sendOrderBtn");
+    if (initialSendButton) initialSendButton.disabled = true;
     setMode(mode, { persist: false, focusInput: false });
     document.getElementById("stdCard").classList.toggle("active", flow === "standard");
     document.getElementById("fixCard").classList.toggle("active", flow === "fixed-rate");
