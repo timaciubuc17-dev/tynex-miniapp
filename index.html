@@ -1667,9 +1667,89 @@
       input, select, textarea { font-size: 16px !important; }
     }
 
+    /* Unified six-section navigation and compact mobile layout */
+    .nav-strip { width: 100%; }
+    .nav-strip > .seg {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      width: 100%;
+      min-width: 0;
+      flex: 1 1 100%;
+      overflow: visible;
+      gap: 3px;
+    }
+    .nav-strip > .seg .seg-btn {
+      min-width: 0;
+      min-height: 38px;
+      padding: 8px 5px;
+      text-align: center;
+    }
+    @media (max-width: 520px) {
+      .view { padding-left: 10px; padding-right: 10px; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
+      .app-wrap { width: 100%; max-width: 460px; }
+      .top-bar { gap: 7px; margin-bottom: 10px; }
+      .nav-strip > .seg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+      .nav-strip > .seg .seg-btn { min-height: 40px; padding: 8px 4px; font-size: 11.5px; }
+      .panel { margin-bottom: 10px; }
+      .leg { padding: 10px; }
+      .input-with-tools { gap: 6px; }
+      .paste-btn { min-width: 68px; padding: 0 8px; }
+      .btn-main, .btn-ghost { min-height: 44px; }
+      .export-modal-backdrop { align-items: flex-end; padding: 8px; }
+      .export-modal { max-height: calc(92dvh - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+      .support-form textarea { min-height: 120px; }
+    }
+    @media (max-width: 380px) {
+      .nav-strip > .seg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .nav-strip > .seg .seg-btn { font-size: 10.5px; padding: 7px 3px; }
+      .top-bar-row { gap: 5px; }
+      .fresh-bar { padding: 5px 7px; }
+      .panel { padding: 11px 10px; }
+      .leg-main { gap: 7px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; animation: none !important; }
     }
+
+    .admin-tools-disclosure { margin-top: 16px; border: 1px solid rgba(255,106,0,.24); border-radius: 16px; background: rgba(5,8,13,.42); overflow: hidden; }
+    .admin-tools-disclosure > summary { list-style: none; display:flex; flex-direction:column; gap:3px; padding:13px 14px; cursor:pointer; position:relative; }
+    .admin-tools-disclosure > summary::-webkit-details-marker, .admin-tool-section > summary::-webkit-details-marker { display:none; }
+    .admin-tools-disclosure > summary::after { content:"＋"; position:absolute; right:14px; top:14px; color:var(--accent); font:700 16px var(--font-mono); }
+    .admin-tools-disclosure[open] > summary::after { content:"－"; }
+    .admin-tools-summary-title { color:var(--ink); font:700 11px var(--font-mono); letter-spacing:.08em; }
+    .admin-tools-summary-subtitle { color:var(--muted); font-size:11px; padding-right:22px; }
+    .admin-tools-body { display:grid; gap:8px; padding:0 9px 10px; }
+    .admin-tool-section { border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.025); overflow:hidden; }
+    .admin-tool-section > summary { list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 11px; cursor:pointer; color:var(--ink); font-size:12px; font-weight:700; }
+    .admin-tool-section[open] > summary { border-bottom:1px solid var(--line); color:var(--accent); }
+    .admin-tool-hint { color:var(--muted); font-size:10px; font-weight:500; text-align:right; }
+    .admin-tool-content { padding:11px; display:grid; gap:9px; }
+    .admin-tool-head { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--muted); font-size:11px; font-weight:700; }
+    .admin-audit-list { display:grid; gap:7px; }
+    .admin-audit-item { border:1px solid var(--line); border-radius:10px; padding:9px 10px; background:rgba(255,255,255,.035); min-width:0; }
+    .admin-audit-top { display:flex; justify-content:space-between; gap:8px; color:var(--ink); font-size:11px; font-weight:700; }
+    .admin-audit-meta { color:var(--muted); font-size:10px; margin-top:4px; overflow-wrap:anywhere; }
+    .admin-audit-change { color:var(--ink); font-size:10.5px; margin-top:5px; overflow-wrap:anywhere; }
+    .admin-tool-note { border-left:2px solid var(--warn); background:rgba(255,190,85,.07); color:var(--muted); padding:8px 9px; border-radius:7px; font-size:10.5px; line-height:1.45; }
+    .admin-toggle-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.035); }
+    .admin-toggle-row span { display:grid; gap:3px; min-width:0; }
+    .admin-toggle-row strong { color:var(--ink); font-size:11.5px; }
+    .admin-toggle-row small { color:var(--muted); font-size:10px; line-height:1.4; }
+    .admin-toggle-row input { width:20px; min-width:20px; height:20px; min-height:20px; accent-color:var(--accent); }
+    .admin-field-label { color:var(--muted); font-size:11px; font-weight:700; }
+    .admin-inline-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+    .admin-inline-form input, .admin-pair-form input, .admin-pair-form select { min-width:0; width:100%; min-height:42px; font-size:14px; }
+    .admin-inline-form .btn-main, .admin-pair-form .btn-ghost { min-height:42px; padding:0 12px; font-size:11px; }
+    .admin-pair-form { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+    .admin-pair-form input { grid-column:1 / 2; }
+    .admin-pair-form button { grid-column:2 / 3; }
+    .admin-case-actions { display:flex; gap:7px; margin-top:9px; }
+    .admin-case-actions button { min-height:36px; flex:1; font-size:10.5px; }
+    .admin-case-actions .admin-reject { border-color:rgba(255,123,137,.4); color:#ff9aa5; }
+    .admin-pair-row { display:flex; justify-content:space-between; align-items:center; gap:9px; border:1px solid var(--line); border-radius:9px; padding:8px 9px; font-size:10.5px; }
+    .admin-pair-row button { border:0; background:transparent; color:var(--danger); padding:4px 5px; cursor:pointer; }
+    @media (max-width:380px) { .admin-tool-hint { display:none; } .admin-pair-form { grid-template-columns:1fr; } .admin-pair-form input,.admin-pair-form button { grid-column:1; } }
   </style>
 </head>
 <body>
@@ -1736,15 +1816,13 @@
             <button class="seg-btn" data-tab="addrPane" type="button">Адреса</button>
             <button class="seg-btn" data-tab="histPane" type="button">История</button>
             <button class="seg-btn" data-tab="profilePane" type="button">Кабинет</button>
+            <button id="learnTopBtn" class="seg-btn" data-tab="learnPane" type="button">Гид</button>
+            <button id="supportTopBtn" class="seg-btn" data-tab="supportPane" type="button">Поддержка</button>
           </nav>
-          <div class="top-actions">
-            <button id="learnTopBtn" class="icon-pill" type="button">Гид</button>
-            <button id="supportTopBtn" class="icon-pill" type="button">Поддержка</button>
-          </div>
         </div>
       </header>
 
-      <div id="supportBox" class="panel" style="display: none;">
+      <div id="supportPane" class="pane" style="display: none;">\n        <div id="supportBox" class="panel">
         <div class="field-head">
           <span class="mono" style="color: var(--accent); font-weight: 700;">TYNEX SUPPORT</span>
           <button id="closeSupportBtn" class="action-link" type="button">Закрыть</button>
@@ -1759,6 +1837,7 @@
           <textarea id="supportMessageInput" maxlength="2000" placeholder="Опишите ситуацию. Не отправляйте seed-фразы, пароли или приватные ключи."></textarea>
           <button id="supportSendBtn" class="btn-main" type="button" style="margin-top: 8px;">Отправить обращение</button>
           <div id="supportFeedback" class="feedback" role="status" aria-live="polite"></div>
+        </div>
         </div>
       </div>
 
@@ -1937,7 +2016,7 @@
           </div>
           <div id="histList"></div>
         </div>
-      </div>
+        </div>\n      </div>
 
 
       <div id="profilePane" class="pane" style="display: none;">
@@ -1996,6 +2075,67 @@
           <div class="profile-section-title" style="margin-top: 12px;">ПОПУЛЯРНЫЕ ПАРЫ</div>
           <div id="adminPopularPairs"><div class="empty">Данные загружаются...</div></div>
           <div id="adminAnalyticsUpdated" class="entry-meta" style="margin-top: 8px;">Обновление: —</div>
+          <div class="divider" style="margin:14px 0;border-top:1px solid var(--line);"></div>
+          <div class="profile-section-title">ПОИСК ЗАЯВОК</div>
+          <div class="entry-meta">По ID заявки, Telegram ID, адресу депозита/получения или TXID.</div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <input id="adminOrderSearchInput" type="text" placeholder="ID / Telegram ID / адрес / TXID" autocomplete="off" style="min-width:0;flex:1;" />
+            <button id="adminOrderSearchBtn" class="action-link" type="button">Найти</button>
+          </div>
+          <div id="adminOrderSearchFeedback" class="feedback" role="status" aria-live="polite"></div>
+          <div id="adminOrderSearchResults"></div>
+          <div class="divider" style="margin:14px 0;border-top:1px solid var(--line);"></div>
+          <div class="field-head"><span class="profile-section-title">РЕЗЕРВНАЯ КОПИЯ</span><button id="adminBackupVerifyBtn" class="action-link" type="button">Проверить восстановление</button></div>
+          <div id="adminBackupVerifyResult" class="entry-meta" role="status" aria-live="polite">Проверка резервной копии ещё не запускалась.</div>
+          <details id="adminToolsDisclosure" class="admin-tools-disclosure">
+            <summary>
+              <span class="admin-tools-summary-title">ЦЕНТР УПРАВЛЕНИЯ</span>
+              <span class="admin-tools-summary-subtitle">AML-контроль · Комиссии · Журнал действий</span>
+            </summary>
+            <div class="admin-tools-body">
+              <details id="adminAuditDisclosure" class="admin-tool-section">
+                <summary><span>📜 Журнал действий администратора</span><span class="admin-tool-hint">Кто · когда · что изменил</span></summary>
+                <div class="admin-tool-content">
+                  <div class="admin-tool-head"><span>Последние действия</span><button id="adminAuditRefreshBtn" class="action-link" type="button">Обновить</button></div>
+                  <div id="adminAuditList" class="admin-audit-list"><div class="empty">Журнал ещё не загружен.</div></div>
+                </div>
+              </details>
+
+              <details id="adminAmlDisclosure" class="admin-tool-section">
+                <summary><span>🛡️ AML-контроль заявок</span><span class="admin-tool-hint">Проверка перед созданием</span></summary>
+                <div class="admin-tool-content">
+                  <label class="admin-toggle-row" for="adminAmlManualToggle">
+                    <span><strong>Ручная проверка перед обменом</strong><small>Новые заявки будут ждать решения администратора. Адрес депозита не выдаётся до одобрения.</small></span>
+                    <input id="adminAmlManualToggle" type="checkbox" />
+                  </label>
+                  <div id="adminAmlProviderNote" class="admin-tool-note">Автоматический on-chain AML-провайдер не подключён. Этот режим — очередь ручной проверки, а не автоматическое сканирование санкций или истории адреса.</div>
+                  <div class="admin-tool-head"><span>Очередь проверок</span><button id="adminAmlRefreshBtn" class="action-link" type="button">Обновить</button></div>
+                  <input id="adminAmlReviewNote" type="text" maxlength="500" placeholder="Комментарий / причина решения (для отклонения обязателен)" />
+                  <div id="adminAmlCases" class="admin-audit-list"><div class="empty">Очередь ещё не загружена.</div></div>
+                </div>
+              </details>
+
+              <details id="adminCommissionDisclosure" class="admin-tool-section">
+                <summary><span>⚙️ Управление комиссиями</span><span class="admin-tool-hint">Общая ставка и исключения по парам</span></summary>
+                <div class="admin-tool-content">
+                  <div class="admin-tool-note">Комиссия применяется сервером к новым котировкам и заявкам. Уже созданные заявки не пересчитываются. Допустимый диапазон: 0–10%.</div>
+                  <label class="admin-field-label" for="adminDefaultCommission">Базовая комиссия сервиса, %</label>
+                  <div class="admin-inline-form"><input id="adminDefaultCommission" type="number" min="0" max="10" step="0.01" value="0.8" /><button id="adminSaveDefaultCommissionBtn" class="btn-main" type="button">Сохранить</button></div>
+                  <div id="adminDefaultCommissionFeedback" class="feedback" role="status" aria-live="polite"></div>
+                  <div class="profile-section-title" style="margin-top:14px;">ОТДЕЛЬНАЯ КОМИССИЯ ДЛЯ ПАРЫ</div>
+                  <div class="admin-pair-form">
+                    <select id="adminFeeGiveAsset" aria-label="Актив отдачи"></select>
+                    <select id="adminFeeGetAsset" aria-label="Актив получения"></select>
+                    <input id="adminPairCommission" type="number" min="0" max="10" step="0.01" placeholder="%" />
+                    <button id="adminSavePairCommissionBtn" class="btn-ghost" type="button">Применить</button>
+                  </div>
+                  <div id="adminPairCommissionFeedback" class="feedback" role="status" aria-live="polite"></div>
+                  <div class="profile-section-title" style="margin-top:12px;">ИСКЛЮЧЕНИЯ ПО ПАРАМ</div>
+                  <div id="adminPairCommissionList" class="admin-audit-list"><div class="empty">Отдельные ставки не заданы.</div></div>
+                </div>
+              </details>
+            </div>
+          </details>
         </div>
         <div class="panel">
           <div class="field-head"><span class="profile-section-title">ИСТОРИЯ ОБМЕНОВ</span></div>
@@ -2113,7 +2253,12 @@
       { label: "XRP", ticker: "xrp", network: "xrp", netName: "XRP Ledger" },
       { label: "DOGE", ticker: "doge", network: "doge", netName: "Dogecoin" },
       { label: "POL (Polygon)", ticker: "pol", network: "polygon", netName: "Polygon" },
-      { label: "AVAX", ticker: "avax", network: "cchain", netName: "Avalanche C-Chain" }
+      { label: "AVAX", ticker: "avax", network: "cchain", netName: "Avalanche C-Chain" },
+      { label: "DAI", ticker: "dai", network: "eth", netName: "Ethereum (ERC20)" },
+      { label: "LINK", ticker: "link", network: "eth", netName: "Ethereum (ERC20)" },
+      { label: "DOT", ticker: "dot", network: "dot", netName: "Polkadot" },
+      { label: "SHIB", ticker: "shib", network: "eth", netName: "Ethereum (ERC20)" },
+      { label: "ADA", ticker: "ada", network: "ada", netName: "Cardano" }
     ];
 
     const NOTES = {
@@ -2125,7 +2270,12 @@
       "BNB": "Сеть BNB Smart Chain (BEP20): адрес формата 0x..., комиссия сети оплачивается в BNB.",
       "TON": "Сеть TON: при отправке на биржу или аккаунт с Memo/Comment обязательно укажите комментарий/тег.",
       "XRP": "Сеть XRP Ledger: адрес начинается с r, при переводе на биржу почти всегда обязателен Destination Tag.",
-      "AVAX": "Сеть Avalanche C-Chain: адрес формата 0x..."
+      "AVAX": "Сеть Avalanche C-Chain: адрес формата 0x...",
+      "DAI": "Сеть Ethereum (ERC20): адрес формата 0x..., комиссия сети оплачивается в ETH.",
+      "LINK": "Сеть Ethereum (ERC20): адрес формата 0x..., комиссия сети оплачивается в ETH.",
+      "DOT": "Сеть Polkadot: используйте адрес именно сети Polkadot.",
+      "SHIB": "Сеть Ethereum (ERC20): адрес формата 0x..., комиссия сети оплачивается в ETH.",
+      "ADA": "Сеть Cardano: используйте адрес именно сети Cardano."
     };
 
     const MEMO_CONFIG = {
@@ -2202,14 +2352,19 @@
         if (token) headers.Authorization = `Bearer ${token}`;
       }
       let response;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
       try {
         response = await fetch(`${base}${path}`, {
           method, headers, body: body === null ? undefined : JSON.stringify(body),
-          credentials: "omit", cache: "no-store"
+          credentials: "omit", cache: "no-store", signal: controller.signal
         });
       } catch (err) {
+        if (err?.name === "AbortError") throw new Error("Сервер TYNEX не ответил за 15 секунд. Проверьте соединение и повторите попытку.");
         if (isNetworkFetchError(err)) throw new Error(backendUnavailableMessage());
         throw err;
+      } finally {
+        clearTimeout(timeoutId);
       }
       let data = {};
       try { data = await response.json(); } catch (_) { throw new Error(`Backend вернул некорректный JSON (HTTP ${response.status}).`); }
@@ -3634,6 +3789,8 @@
         const pane = document.getElementById("profilePane");
         if (document.visibilityState !== "hidden" && pane && pane.style.display !== "none") {
           refreshAdminAnalytics();
+          if (document.getElementById("adminAuditDisclosure")?.open) refreshAdminAudit();
+          if (document.getElementById("adminAmlDisclosure")?.open) refreshAdminAmlCases();
         }
       }, 60000);
     }
@@ -3675,6 +3832,210 @@
       }
     }
 
+    async function searchAdminOrders() {
+      const input = document.getElementById("adminOrderSearchInput");
+      const feedback = document.getElementById("adminOrderSearchFeedback");
+      const results = document.getElementById("adminOrderSearchResults");
+      const query = String(input?.value || "").trim();
+      if (query.length < 2) {
+        feedback.className = "feedback warn";
+        feedback.textContent = "Введите минимум 2 символа.";
+        results.innerHTML = "";
+        return;
+      }
+      const button = document.getElementById("adminOrderSearchBtn");
+      button.disabled = true;
+      feedback.className = "feedback";
+      feedback.textContent = "Ищем заявки...";
+      try {
+        const data = await apiRequest(`/api/admin/orders/search?q=${encodeURIComponent(query)}`);
+        const orders = data.orders || [];
+        results.innerHTML = orders.length ? orders.map((o) => `
+          <div class="entry">
+            <div class="entry-top"><strong>${escapeHtml(o.id)}</strong><span>${escapeHtml(statusLabel(o.status))}</span></div>
+            <div class="entry-meta">Telegram ID: ${escapeHtml(o.user_id || o.chat_id || "—")}</div>
+            <div class="entry-meta">${escapeHtml(o.give)} → ${escapeHtml(o.get)} · ${escapeHtml(fmt(o.amount_give))} ${escapeHtml(o.give)}</div>
+            <div class="entry-meta">Создана: ${escapeHtml(o.created_at || "—")} · Обновлена: ${escapeHtml(formatServerDate(o.last_updated_at))}</div>
+            <div class="entry-meta">Депозит: ${escapeHtml(o.payin || "—")}</div>
+            <div class="entry-meta">Адрес получателя: ${escapeHtml(o.wallet || "—")}</div>
+            ${o.payin_hash || o.payout_hash ? `<div class="entry-meta">TXID: ${escapeHtml(o.payin_hash || o.payout_hash)}</div>` : ""}
+          </div>`).join("") : `<div class="empty">Заявки по этому запросу не найдены.</div>`;
+        feedback.className = "feedback ok";
+        feedback.textContent = `Найдено: ${Number(data.count || 0)}.`;
+      } catch (err) {
+        feedback.className = "feedback err";
+        feedback.textContent = err.message || "Ошибка поиска заявок.";
+        results.innerHTML = "";
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function verifyAdminBackup() {
+      const button = document.getElementById("adminBackupVerifyBtn");
+      const result = document.getElementById("adminBackupVerifyResult");
+      button.disabled = true;
+      result.textContent = "Проверяем целостность копии и тестовое восстановление...";
+      try {
+        const data = await apiRequest("/api/admin/backups/verify");
+        result.textContent = `${data.message || "Проверка пройдена."} Файл: ${data.file || "—"}; заявок в копии: ${Number(data.orders || 0)}; проверено: ${formatServerDate(data.verified_at)}.`;
+        result.className = "entry-meta feedback ok";
+      } catch (err) {
+        result.textContent = err.message || "Проверка резервной копии не пройдена.";
+        result.className = "entry-meta feedback err";
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function adminActionLabel(action) {
+      const labels = {
+        "order.status_changed": "Обновлён статус заявки", "user.blocked": "Пользователь заблокирован",
+        "user.unblocked": "Блокировка пользователя снята", "commission.updated": "Изменена комиссия",
+        "aml.manual_review_toggled": "Изменён режим AML-контроля", "aml.case_created": "Создан AML-кейс",
+        "aml.case_approved": "AML-кейс одобрен", "aml.case_rejected": "AML-кейс отклонён",
+        "aml.approval_failed": "Ошибка при одобрении AML-кейса"
+      };
+      return labels[action] || action || "Действие";
+    }
+
+    function prettyAuditValue(value) {
+      if (value === null || value === undefined || value === "") return "—";
+      if (typeof value === "object") return Object.entries(value).map(([k,v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ");
+      return String(value);
+    }
+
+    async function refreshAdminAudit() {
+      const list = document.getElementById("adminAuditList");
+      if (!list) return;
+      list.innerHTML = `<div class="empty">Загружаем журнал...</div>`;
+      try {
+        const data = await apiRequest("/api/admin/audit?limit=100");
+        const entries = data.entries || [];
+        list.innerHTML = entries.length ? entries.map((entry) => {
+          const before = prettyAuditValue(entry.before);
+          const after = prettyAuditValue(entry.after);
+          const change = before !== "—" || after !== "—" ? `${before} → ${after}` : (entry.details || "");
+          return `<div class="admin-audit-item"><div class="admin-audit-top"><span>${escapeHtml(adminActionLabel(entry.action))}</span><span>${escapeHtml(formatServerDate(entry.created_at))}</span></div><div class="admin-audit-meta">Кто: ${escapeHtml(entry.actor_name || "Система")} (ID: ${escapeHtml(entry.actor_id || "—")}) · Объект: ${escapeHtml(entry.entity_type || "—")} ${escapeHtml(entry.entity_id || "")}</div><div class="admin-audit-change">${escapeHtml(change)}</div></div>`;
+        }).join("") : `<div class="empty">Записей пока нет. Новые изменения будут фиксироваться автоматически.</div>`;
+      } catch (err) {
+        list.innerHTML = `<div class="empty">${escapeHtml(err.message || "Не удалось загрузить журнал.")}</div>`;
+      }
+    }
+
+    function populateAdminFeeAssetSelects() {
+      const give = document.getElementById("adminFeeGiveAsset");
+      const get = document.getElementById("adminFeeGetAsset");
+      if (!give || !get || give.options.length) return;
+      const labels = ASSETS.map((asset) => asset.label);
+      const options = labels.map((label) => `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`).join("");
+      give.innerHTML = options;
+      get.innerHTML = options;
+      if (labels.length > 1) get.selectedIndex = 1;
+    }
+
+    function renderAdminPairCommissions(pairRates) {
+      const target = document.getElementById("adminPairCommissionList");
+      if (!target) return;
+      const rows = Object.entries(pairRates || {});
+      target.innerHTML = rows.length ? rows.map(([key, rate]) => {
+        const [give, get] = key.split("|");
+        return `<div class="admin-pair-row"><span>${escapeHtml(give)} → ${escapeHtml(get)} · <strong>${Number(rate).toFixed(2)}%</strong></span><button type="button" data-admin-remove-pair="${escapeHtml(key)}" aria-label="Удалить отдельную комиссию">Убрать</button></div>`;
+      }).join("") : `<div class="empty">Отдельные ставки не заданы. Используется базовая комиссия.</div>`;
+    }
+
+    async function refreshAdminSettings() {
+      try {
+        const data = await apiRequest("/api/admin/settings");
+        const base = document.getElementById("adminDefaultCommission");
+        if (base) base.value = Number(data.commission?.default_rate_percent ?? 0.8).toFixed(2);
+        const toggle = document.getElementById("adminAmlManualToggle");
+        if (toggle) toggle.checked = Boolean(data.aml_manual_review_enabled);
+        const note = document.getElementById("adminAmlProviderNote");
+        if (note) note.textContent = "Автоматический on-chain AML-провайдер не подключён. Включение поставит новые заявки в очередь ручной проверки; это не автоматическое сканирование блокчейна, санкций или происхождения средств.";
+        renderAdminPairCommissions(data.commission?.pair_rates_percent || {});
+        populateAdminFeeAssetSelects();
+      } catch (err) {
+        const note = document.getElementById("adminAmlProviderNote");
+        if (note) note.textContent = err.message || "Не удалось загрузить настройки администратора.";
+      }
+    }
+
+    async function saveAdminCommission(action, body, feedbackId) {
+      const feedback = document.getElementById(feedbackId);
+      try {
+        const data = await apiRequest("/api/admin/commissions", { method: "POST", body: { action, ...body } });
+        feedback.className = "feedback ok";
+        feedback.textContent = data.message || "Комиссия сохранена.";
+        await refreshAdminSettings();
+        await refreshAdminAudit();
+      } catch (err) {
+        feedback.className = "feedback err";
+        feedback.textContent = err.message || "Не удалось сохранить комиссию.";
+      }
+    }
+
+    async function refreshAdminAmlCases() {
+      const target = document.getElementById("adminAmlCases");
+      if (!target) return;
+      target.innerHTML = `<div class="empty">Загружаем очередь проверок...</div>`;
+      try {
+        const data = await apiRequest("/api/admin/aml/cases");
+        const cases = data.cases || [];
+        const statusLabels = { pending: "Ожидает решения", reviewing: "Проверяется", approved: "Одобрена", rejected: "Отклонена", created_unpersisted: "Нужна проверка записи", failed: "Ошибка" };
+        target.innerHTML = cases.length ? cases.map((c) => {
+          const pending = c.status === "pending";
+          return `<div class="admin-audit-item"><div class="admin-audit-top"><span>AML-${Number(c.case_id)} · ${escapeHtml(statusLabels[c.status] || c.status)}</span><span>${escapeHtml(formatServerDate(c.created_at))}</span></div><div class="admin-audit-meta">Пользователь ${escapeHtml(c.user_id)} · ${escapeHtml(c.give)} → ${escapeHtml(c.get)}</div><div class="admin-audit-change">Сумма: ${escapeHtml(fmt(c.amount_give))} ${escapeHtml(c.give)} → ${escapeHtml(fmt(c.amount_get))} ${escapeHtml(c.get)}</div><div class="admin-audit-change">Адрес получения: ${escapeHtml(c.wallet || "—")}${c.memo_tag ? ` · Memo/Tag: ${escapeHtml(c.memo_tag)}` : ""}</div>${c.review_note ? `<div class="admin-audit-meta">Комментарий: ${escapeHtml(c.review_note)}</div>` : ""}${pending ? `<div class="admin-case-actions"><button class="btn-main" type="button" data-admin-aml-decision="approve" data-case-id="${Number(c.case_id)}">Одобрить и создать заявку</button><button class="btn-ghost admin-reject" type="button" data-admin-aml-decision="reject" data-case-id="${Number(c.case_id)}">Отклонить</button></div>` : c.order_id ? `<div class="admin-audit-meta">Заявка ChangeNOW: ${escapeHtml(c.order_id)}</div>` : ""}</div>`;
+        }).join("") : `<div class="empty">Очередь пуста. Новые заявки появятся здесь, когда включён ручной AML-контроль.</div>`;
+      } catch (err) {
+        target.innerHTML = `<div class="empty">${escapeHtml(err.message || "Не удалось загрузить AML-очередь.")}</div>`;
+      }
+    }
+
+    async function setAdminAmlReview(enabled) {
+      const toggle = document.getElementById("adminAmlManualToggle");
+      if (toggle) toggle.disabled = true;
+      try {
+        await apiRequest("/api/admin/aml/settings", { method: "POST", body: { manual_review_enabled: Boolean(enabled) } });
+        await refreshAdminAudit();
+        await refreshAdminAmlCases();
+      } catch (err) {
+        if (toggle) toggle.checked = !enabled;
+        const note = document.getElementById("adminAmlProviderNote");
+        if (note) note.textContent = err.message || "Не удалось изменить режим AML.";
+      } finally {
+        if (toggle) toggle.disabled = false;
+      }
+    }
+
+    async function decideAdminAmlCase(caseId, decision) {
+      const noteInput = document.getElementById("adminAmlReviewNote");
+      const note = String(noteInput?.value || "").trim();
+      if (decision === "reject" && !note) {
+        if (noteInput) { noteInput.focus(); noteInput.placeholder = "Укажите причину отклонения — обязательное поле"; }
+        return;
+      }
+      if (decision === "approve" && !window.confirm(`Одобрить AML-${caseId} и создать реальную заявку у ChangeNOW?`)) return;
+      if (decision === "reject" && !window.confirm(`Отклонить AML-${caseId}? Пользователь получит уведомление.`)) return;
+      try {
+        await apiRequest(`/api/admin/aml/cases/${Number(caseId)}/review`, { method: "POST", body: { decision, note } });
+        if (noteInput) noteInput.value = "";
+        await Promise.all([refreshAdminAmlCases(), refreshAdminAudit()]);
+      } catch (err) {
+        const target = document.getElementById("adminAmlCases");
+        if (target) { const msg = document.createElement("div"); msg.className = "feedback err"; msg.textContent = err.message || "Не удалось обработать кейс."; target.prepend(msg); }
+        await refreshAdminAmlCases();
+      }
+    }
+
+    async function refreshAdminTools() {
+      await refreshAdminSettings();
+      const audit = document.getElementById("adminAuditDisclosure");
+      const aml = document.getElementById("adminAmlDisclosure");
+      if (audit?.open) await refreshAdminAudit();
+      if (aml?.open) await refreshAdminAmlCases();
+    }
+
     async function refreshProfile() {
       const greeting = document.getElementById("profileGreeting");
       if (!greeting) return;
@@ -3705,7 +4066,7 @@
         renderServerFavorites();
         populateSupportOrders();
         renderAddresses();
-        if (isAdmin && profileVisible) await refreshAdminAnalytics();
+        if (isAdmin && profileVisible) { await refreshAdminAnalytics(); await refreshAdminTools(); }
       } catch (err) {
         setAdminAnalyticsPolling(false);
         const adminPanel = document.getElementById("adminAnalyticsPanel");
@@ -3713,6 +4074,12 @@
         greeting.textContent = err.message || "Не удалось загрузить серверный профиль.";
         document.getElementById("profileOrders").innerHTML = `<div class="empty">Профиль пока недоступен. Откройте Mini App из Telegram или войдите через связанный аккаунт.</div>`;
       }
+    }
+
+    function formatServerDate(value) {
+      if (!value) return "—";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString("ru-RU");
     }
 
     function renderServerOrders() {
@@ -3723,7 +4090,8 @@
         <div class="entry">
           <div class="entry-top"><span>${escapeHtml(o.give)} → ${escapeHtml(o.get)}</span><span>${escapeHtml(statusLabel(o.status))}</span></div>
           <div class="entry-meta">${escapeHtml(fmt(o.amount_give))} ${escapeHtml(o.give)} → ${escapeHtml(fmt(o.amount_get))} ${escapeHtml(o.get)}</div>
-          <div class="entry-meta">ID: ${escapeHtml(o.id)} · ${escapeHtml(o.created_at || "")}</div>
+          <div class="entry-meta">ID: ${escapeHtml(o.id)} · Создана: ${escapeHtml(o.created_at || "—")}</div>
+          <div class="entry-meta">Последнее обновление статуса: ${escapeHtml(formatServerDate(o.last_updated_at))}</div>
           <div class="profile-entry-actions"><button class="action-link profile-repeat" data-order-id="${escapeHtml(o.id)}" type="button">Повторить пару</button><button class="action-link profile-ticket" data-order-id="${escapeHtml(o.id)}" type="button">Помощь по заявке</button></div>
         </div>`).join("");
       list.querySelectorAll(".profile-repeat").forEach((b) => b.addEventListener("click", () => repeatProfileOrder(b.dataset.orderId)));
@@ -3736,7 +4104,7 @@
     }
 
     function statusLabel(status) {
-      const labels = { waiting: "Ожидает депозит", confirming: "Подтверждение", exchanging: "Обмен", sending: "Отправка", finished: "Завершён", failed: "Ошибка", refunded: "Возврат", expired: "Истёк" };
+      const labels = { new: "Создана", waiting: "Ожидает депозит", confirming: "Подтверждение", verifying: "Требуется проверка", exchanging: "Обмен", sending: "Отправка", refunding: "Возврат обрабатывается", finished: "Завершён", failed: "Ошибка", rejected: "Отклонена", refunded: "Возврат", expired: "Истёк" };
       return labels[String(status || "").toLowerCase()] || String(status || "неизвестно");
     }
 
@@ -4260,15 +4628,13 @@
     }
 
     function setSupportOpen(open) {
-      const box = document.getElementById("supportBox");
       const btn = document.getElementById("supportTopBtn");
-      if (box) box.style.display = open ? "block" : "none";
       if (btn) btn.classList.toggle("active", open);
     }
 
     function openAppTab(tabId) {
       switchView("appView");
-      if (tabId !== "learnPane") setSupportOpen(false);
+      setSupportOpen(tabId === "supportPane");
       document.querySelectorAll(".seg-btn").forEach((b) => {
         b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
       });
@@ -4328,11 +4694,6 @@
       document.getElementById("tourPopover").classList.remove("active");
     }
 
-    document.getElementById("learnTopBtn").addEventListener("click", () => {
-      setSupportOpen(false);
-      openAppTab("learnPane");
-    });
-
     document.getElementById("startTourBtn").addEventListener("click", startTour);
     document.getElementById("tourPrevBtn").addEventListener("click", () => {
       tourIndex = Math.max(0, tourIndex - 1);
@@ -4346,40 +4707,48 @@
     document.getElementById("tourCloseBtn").addEventListener("click", stopTour);
     document.getElementById("tourBackdrop").addEventListener("click", stopTour);
 
-    document.getElementById("supportTopBtn").addEventListener("click", () => {
-      switchView("appView");
-      const box = document.getElementById("supportBox");
-      const willShow = box.style.display === "none";
-      if (willShow) {
-        document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
-        document.getElementById("learnTopBtn")?.classList.remove("active");
-        document.querySelectorAll(".pane").forEach((p) => {
-          p.style.display = "none";
-        });
-      } else {
-        const swapPane = document.getElementById("swapPane");
-        const swapSeg = document.querySelector('.seg-btn[data-tab="swapPane"]');
-        if (swapSeg) swapSeg.classList.add("active");
-        if (swapPane) swapPane.style.display = "block";
-        checkFreshnessOnSwapReturn();
-      }
-      setSupportOpen(willShow);
-      if (willShow && box) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
-
     document.getElementById("closeSupportBtn").addEventListener("click", () => {
-      document.getElementById("supportBox").style.display = "none";
-      document.getElementById("supportTopBtn").classList.remove("active");
-      const swapPane = document.getElementById("swapPane");
-      const swapSeg = document.querySelector('.seg-btn[data-tab="swapPane"]');
-      if (swapSeg) swapSeg.classList.add("active");
-      if (swapPane) swapPane.style.display = "block";
+      openAppTab("swapPane");
       checkFreshnessOnSwapReturn();
     });
 
     document.getElementById("supportSendBtn").addEventListener("click", sendSupportTicket);
     document.getElementById("profileRefreshBtn").addEventListener("click", refreshProfile);
     document.getElementById("adminAnalyticsRefreshBtn").addEventListener("click", refreshAdminAnalytics);
+    document.getElementById("adminOrderSearchBtn")?.addEventListener("click", searchAdminOrders);
+    document.getElementById("adminOrderSearchInput")?.addEventListener("keydown", (event) => { if (event.key === "Enter") searchAdminOrders(); });
+    document.getElementById("adminBackupVerifyBtn")?.addEventListener("click", verifyAdminBackup);
+    document.getElementById("adminAuditRefreshBtn")?.addEventListener("click", refreshAdminAudit);
+    document.getElementById("adminAmlRefreshBtn")?.addEventListener("click", refreshAdminAmlCases);
+    document.getElementById("adminAmlManualToggle")?.addEventListener("change", (event) => setAdminAmlReview(event.target.checked));
+    document.getElementById("adminAmlCases")?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-admin-aml-decision]");
+      if (button) decideAdminAmlCase(button.dataset.caseId, button.dataset.adminAmlDecision);
+    });
+    document.getElementById("adminPairCommissionList")?.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-admin-remove-pair]");
+      if (!button) return;
+      const [give, get] = button.dataset.adminRemovePair.split("|");
+      if (!window.confirm(`Удалить отдельную комиссию для ${give} → ${get}?`)) return;
+      try {
+        await apiRequest("/api/admin/commissions", { method: "POST", body: { action: "delete_pair", give, get } });
+        await refreshAdminSettings(); await refreshAdminAudit();
+      } catch (err) { const fb = document.getElementById("adminPairCommissionFeedback"); fb.className = "feedback err"; fb.textContent = err.message || "Не удалось удалить ставку."; }
+    });
+    document.getElementById("adminSaveDefaultCommissionBtn")?.addEventListener("click", () => {
+      const rate = Number(document.getElementById("adminDefaultCommission")?.value);
+      if (!Number.isFinite(rate) || rate < 0 || rate > 10) { const fb = document.getElementById("adminDefaultCommissionFeedback"); fb.className = "feedback err"; fb.textContent = "Укажите значение от 0 до 10%."; return; }
+      saveAdminCommission("set_default", { rate_percent: rate }, "adminDefaultCommissionFeedback");
+    });
+    document.getElementById("adminSavePairCommissionBtn")?.addEventListener("click", () => {
+      const give = document.getElementById("adminFeeGiveAsset")?.value;
+      const get = document.getElementById("adminFeeGetAsset")?.value;
+      const rate = Number(document.getElementById("adminPairCommission")?.value);
+      if (!give || !get || give === get || !Number.isFinite(rate) || rate < 0 || rate > 10) { const fb = document.getElementById("adminPairCommissionFeedback"); fb.className = "feedback err"; fb.textContent = "Выберите разные активы и комиссию от 0 до 10%."; return; }
+      saveAdminCommission("set_pair", { give, get, rate_percent: rate }, "adminPairCommissionFeedback");
+    });
+    document.getElementById("adminAuditDisclosure")?.addEventListener("toggle", (event) => { if (event.target.open) refreshAdminAudit(); });
+    document.getElementById("adminAmlDisclosure")?.addEventListener("toggle", (event) => { if (event.target.open) refreshAdminAmlCases(); });
     document.getElementById("favoriteCurrentPairBtn").addEventListener("click", () => {
       const give = document.getElementById("fromAsset").value;
       const get = document.getElementById("toAsset").value;
@@ -4601,7 +4970,7 @@
       if (html2pdfLoadPromise) return html2pdfLoadPromise;
       html2pdfLoadPromise = new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.14.0/html2pdf.bundle.min.js";
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
         script.async = true;
         script.onload = () => typeof window.html2pdf === "function"
           ? resolve()
@@ -4785,7 +5154,7 @@
         "Привязка аккаунта":"Account connection", "Telegram":"Telegram", "Продолжить с Google":"Continue with Google",
         "Вход по номеру телефона":"Sign in with phone", "Получить SMS-код":"Get SMS code", "Код из SMS":"SMS code",
         "Подтвердить номер":"Verify number", "Выйти из аккаунта":"Sign out", "СТАТИСТИКА":"STATISTICS",
-        "АНАЛИТИКА TYNEX · АДМИНИСТРАТОР":"TYNEX ANALYTICS · ADMIN", "Открытия Mini App · 24 ч":"Mini App opens · 24h",
+        "АНАЛИТИКА TYNEX · АДМИНИСТРАТОР":"TYNEX ANALYTICS · ADMIN", "ПОИСК ЗАЯВОК":"ORDER SEARCH", "РЕЗЕРВНАЯ КОПИЯ":"BACKUP", "Проверить восстановление":"Verify restore", "Открытия Mini App · 24 ч":"Mini App opens · 24h",
         "Создано заявок · 24 ч":"Orders created · 24h", "ИСТОРИЯ ОБМЕНОВ":"EXCHANGE HISTORY", "СОХРАНЁННЫЕ КОШЕЛЬКИ":"SAVED WALLETS",
         "ИЗБРАННЫЕ ПАРЫ":"FAVORITE PAIRS", "+ Текущая пара":"+ Current pair", "Быстрый гид по терминалу":"Quick terminal guide",
         "Пройдите интерактивный тур по ключевым элементам или следуйте шагам ниже.":"Take an interactive tour of the key features or follow the steps below.",
@@ -4814,7 +5183,7 @@
         "Привязка аккаунта":"Kontoverknüpfung", "Telegram":"Telegram", "Продолжить с Google":"Mit Google fortfahren",
         "Вход по номеру телефона":"Mit Telefonnummer anmelden", "Получить SMS-код":"SMS-Code erhalten", "Код из SMS":"SMS-Code",
         "Подтвердить номер":"Nummer bestätigen", "Выйти из аккаунта":"Abmelden", "СТАТИСТИКА":"STATISTIK",
-        "АНАЛИТИКА TYNEX · АДМИНИСТРАТОР":"TYNEX-ANALYTIK · ADMIN", "Открытия Mini App · 24 ч":"Mini-App-Aufrufe · 24 Std.",
+        "АНАЛИТИКА TYNEX · АДМИНИСТРАТОР":"TYNEX-ANALYTIK · ADMIN", "ПОИСК ЗАЯВОК":"AUFTRAGSSUCHE", "РЕЗЕРВНАЯ КОПИЯ":"SICHERUNGSKOPIE", "Проверить восстановление":"Wiederherstellung prüfen", "Открытия Mini App · 24 ч":"Mini-App-Aufrufe · 24 Std.",
         "Создано заявок · 24 ч":"Erstellte Aufträge · 24 Std.", "ИСТОРИЯ ОБМЕНОВ":"TAUSCHVERLAUF", "СОХРАНЁННЫЕ КОШЕЛЬКИ":"GESPEICHERTE WALLETS",
         "ИЗБРАННЫЕ ПАРЫ":"FAVORITENPAARE", "+ Текущая пара":"+ Aktuelles Paar", "Быстрый гид по терминалу":"Kurzanleitung zum Terminal",
         "Пройдите интерактивный тур по ключевым элементам или следуйте шагам ниже.":"Machen Sie eine interaktive Tour durch die wichtigsten Funktionen oder folgen Sie den Schritten unten.",
