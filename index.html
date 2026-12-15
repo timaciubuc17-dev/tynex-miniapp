@@ -1712,6 +1712,18 @@
       * { transition: none !important; animation: none !important; }
     }
 
+    .admin-center-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:11px; }
+    .admin-center-caption { margin-top:4px; color:var(--muted); font-size:10px; line-height:1.4; }
+    .admin-center-sync { display:grid; gap:4px; padding:10px 11px; margin-bottom:10px; border:1px solid rgba(56,189,248,.22); border-radius:11px; background:rgba(56,189,248,.055); }
+    .admin-center-sync strong { color:var(--ink); font-size:11px; }
+    .admin-center-sync span { color:var(--muted); font-size:11px; line-height:1.45; }
+    .admin-center-panel > .admin-tools-disclosure { margin-top:0; }
+    .admin-center-panel .admin-tools-body { padding-top:9px; }
+    @media (max-width: 380px) {
+      .admin-center-head { align-items:flex-start; flex-direction:column; }
+      .admin-center-head > button { width:100%; }
+    }
+
     .admin-tools-disclosure { margin-top: 16px; border: 1px solid rgba(255,106,0,.24); border-radius: 16px; background: rgba(5,8,13,.42); overflow: hidden; }
     .admin-tools-disclosure > summary { list-style: none; display:flex; flex-direction:column; gap:3px; padding:13px 14px; cursor:pointer; position:relative; }
     .admin-tools-disclosure > summary::-webkit-details-marker, .admin-tool-section > summary::-webkit-details-marker { display:none; }
@@ -1822,7 +1834,8 @@
         </div>
       </header>
 
-      <div id="supportPane" class="pane" style="display: none;">\n        <div id="supportBox" class="panel">
+      <div id="supportPane" class="pane" style="display: none;">
+        <div id="supportBox" class="panel">
         <div class="field-head">
           <span class="mono" style="color: var(--accent); font-weight: 700;">TYNEX SUPPORT</span>
           <button id="closeSupportBtn" class="action-link" type="button">Закрыть</button>
@@ -2016,7 +2029,8 @@
           </div>
           <div id="histList"></div>
         </div>
-        </div>\n      </div>
+        </div>
+      </div>
 
 
       <div id="profilePane" class="pane" style="display: none;">
@@ -2056,37 +2070,18 @@
           <div id="authFeedback" class="feedback" role="status" aria-live="polite"></div>
           <p class="entry-meta">Вход доступен через Google или по SMS-коду на номер телефона. Выберите страну и введите номер — код страны добавится автоматически. Номер передаётся Firebase/Google для проверки и защиты от злоупотреблений. Для объединения истории, адресов и избранного откройте Mini App из Telegram и выполните вход здесь. Возможна плата за SMS по тарифу оператора.</p>
         </div>
-        <div class="panel">
-          <div class="field-head"><span class="profile-section-title">СТАТИСТИКА</span></div>
-          <div id="profileStatsExtra" class="entry-meta">Среднее время завершения: —</div>
-        </div>
-        <div id="adminAnalyticsPanel" class="panel" style="display: none;">
-          <div class="field-head">
-            <span class="profile-section-title">АНАЛИТИКА TYNEX · АДМИНИСТРАТОР</span>
-            <button id="adminAnalyticsRefreshBtn" class="action-link" type="button">Обновить</button>
+        <div id="adminToolsPanel" class="panel admin-center-panel" style="display: none;">
+          <div class="admin-center-head">
+            <div>
+              <div class="profile-section-title">ПАНЕЛЬ ВЛАДЕЛЬЦА TYNEX</div>
+              <div class="admin-center-caption">Приватный раздел владельца · Telegram ID 8898943712</div>
+            </div>
+            <button id="adminToolsRefreshBtn" class="action-link" type="button">Обновить всё</button>
           </div>
-          <div id="adminAnalyticsStats" class="admin-analytics-grid">
-            <div class="admin-analytics-card"><span>Открытия Mini App · 24 ч</span><strong>—</strong></div>
-            <div class="admin-analytics-card"><span>Создано заявок · 24 ч</span><strong>—</strong></div>
+          <div class="admin-center-sync">
+            <strong>Бот и Mini App синхронизированы</strong>
+            <span>Заявки, блокировки, AML и комиссии используют общую серверную базу TYNEX. Изменения из бота отображаются здесь после обновления.</span>
           </div>
-          <div class="profile-section-title">КОМИССИЯ ПО АКТИВАМ</div>
-          <div id="adminCommission24h" class="entry-meta">За последние 24 часа: —</div>
-          <div id="adminCommissionAll" class="entry-meta">За всё время: —</div>
-          <div class="profile-section-title" style="margin-top: 12px;">ПОПУЛЯРНЫЕ ПАРЫ</div>
-          <div id="adminPopularPairs"><div class="empty">Данные загружаются...</div></div>
-          <div id="adminAnalyticsUpdated" class="entry-meta" style="margin-top: 8px;">Обновление: —</div>
-          <div class="divider" style="margin:14px 0;border-top:1px solid var(--line);"></div>
-          <div class="profile-section-title">ПОИСК ЗАЯВОК</div>
-          <div class="entry-meta">По ID заявки, Telegram ID, адресу депозита/получения или TXID.</div>
-          <div style="display:flex;gap:8px;margin-top:8px;">
-            <input id="adminOrderSearchInput" type="text" placeholder="ID / Telegram ID / адрес / TXID" autocomplete="off" style="min-width:0;flex:1;" />
-            <button id="adminOrderSearchBtn" class="action-link" type="button">Найти</button>
-          </div>
-          <div id="adminOrderSearchFeedback" class="feedback" role="status" aria-live="polite"></div>
-          <div id="adminOrderSearchResults"></div>
-          <div class="divider" style="margin:14px 0;border-top:1px solid var(--line);"></div>
-          <div class="field-head"><span class="profile-section-title">РЕЗЕРВНАЯ КОПИЯ</span><button id="adminBackupVerifyBtn" class="action-link" type="button">Проверить восстановление</button></div>
-          <div id="adminBackupVerifyResult" class="entry-meta" role="status" aria-live="polite">Проверка резервной копии ещё не запускалась.</div>
           <details id="adminToolsDisclosure" class="admin-tools-disclosure">
             <summary>
               <span class="admin-tools-summary-title">ЦЕНТР УПРАВЛЕНИЯ</span>
@@ -2136,6 +2131,36 @@
               </details>
             </div>
           </details>
+          <div id="adminToolsFeedback" class="entry-meta" role="status" aria-live="polite"></div>
+        </div>
+        <div id="adminAnalyticsPanel" class="panel" style="display: none;">
+          <div class="field-head">
+            <span class="profile-section-title">АНАЛИТИКА TYNEX · АДМИНИСТРАТОР</span>
+            <button id="adminAnalyticsRefreshBtn" class="action-link" type="button">Обновить</button>
+          </div>
+          <div id="adminAnalyticsStats" class="admin-analytics-grid">
+            <div class="admin-analytics-card"><span>Открытия Mini App · 24 ч</span><strong>—</strong></div>
+            <div class="admin-analytics-card"><span>Создано заявок · 24 ч</span><strong>—</strong></div>
+          </div>
+          <div class="profile-section-title">КОМИССИЯ ПО АКТИВАМ</div>
+          <div id="adminCommission24h" class="entry-meta">За последние 24 часа: —</div>
+          <div id="adminCommissionAll" class="entry-meta">За всё время: —</div>
+          <div class="profile-section-title" style="margin-top: 12px;">ПОПУЛЯРНЫЕ ПАРЫ</div>
+          <div id="adminPopularPairs"><div class="empty">Данные загружаются...</div></div>
+          <div id="adminAnalyticsUpdated" class="entry-meta" style="margin-top: 8px;">Обновление: —</div>
+          <div class="divider" style="margin:14px 0;border-top:1px solid var(--line);"></div>
+          <div class="profile-section-title">ПОИСК ЗАЯВОК</div>
+          <div class="entry-meta">По ID заявки, Telegram ID, адресу депозита/получения или TXID.</div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <input id="adminOrderSearchInput" type="text" placeholder="ID / Telegram ID / адрес / TXID" autocomplete="off" style="min-width:0;flex:1;" />
+            <button id="adminOrderSearchBtn" class="action-link" type="button">Найти</button>
+          </div>
+          <div id="adminOrderSearchFeedback" class="feedback" role="status" aria-live="polite"></div>
+          <div id="adminOrderSearchResults"></div>
+          <div class="divider" style="margin:14px 0;border-top:1px solid var(--line);"></div>
+          <div class="field-head"><span class="profile-section-title">РЕЗЕРВНАЯ КОПИЯ</span><button id="adminBackupVerifyBtn" class="action-link" type="button">Проверить восстановление</button></div>
+          <div id="adminBackupVerifyResult" class="entry-meta" role="status" aria-live="polite">Проверка резервной копии ещё не запускалась.</div>
+          
         </div>
         <div class="panel">
           <div class="field-head"><span class="profile-section-title">ИСТОРИЯ ОБМЕНОВ</span></div>
@@ -3791,6 +3816,7 @@
           refreshAdminAnalytics();
           if (document.getElementById("adminAuditDisclosure")?.open) refreshAdminAudit();
           if (document.getElementById("adminAmlDisclosure")?.open) refreshAdminAmlCases();
+          if (document.getElementById("adminCommissionDisclosure")?.open) refreshAdminSettings();
         }
       }, 60000);
     }
@@ -4036,6 +4062,36 @@
       if (aml?.open) await refreshAdminAmlCases();
     }
 
+    async function refreshAdminCenter() {
+      const button = document.getElementById("adminToolsRefreshBtn");
+      const feedback = document.getElementById("adminToolsFeedback");
+      if (!profileData?.profile?.is_admin) return;
+      if (button) button.disabled = true;
+      if (feedback) {
+        feedback.className = "entry-meta";
+        feedback.textContent = "Обновляем журнал, AML, комиссии и аналитику...";
+      }
+      try {
+        await Promise.all([
+          refreshAdminAudit(),
+          refreshAdminAmlCases(),
+          refreshAdminSettings(),
+          refreshAdminAnalytics()
+        ]);
+        if (feedback) {
+          feedback.className = "entry-meta feedback ok";
+          feedback.textContent = `Обновление запрошено: ${new Date().toLocaleString("ru-RU")}. Ошибки, если они возникли, показаны внутри соответствующих разделов.`;
+        }
+      } catch (err) {
+        if (feedback) {
+          feedback.className = "entry-meta feedback err";
+          feedback.textContent = err.message || "Не удалось обновить центр управления.";
+        }
+      } finally {
+        if (button) button.disabled = false;
+      }
+    }
+
     async function refreshProfile() {
       const greeting = document.getElementById("profileGreeting");
       if (!greeting) return;
@@ -4044,9 +4100,11 @@
         profileData = data;
         const p = data.profile || {};
         const st = data.stats || {};
-        const isAdmin = Boolean(p.is_admin);
+        const isAdmin = p.is_admin === true;
         const adminPanel = document.getElementById("adminAnalyticsPanel");
+        const adminToolsPanel = document.getElementById("adminToolsPanel");
         if (adminPanel) adminPanel.style.display = isAdmin ? "block" : "none";
+        if (adminToolsPanel) adminToolsPanel.style.display = isAdmin ? "block" : "none";
         const profileVisible = document.getElementById("profilePane")?.style.display !== "none";
         setAdminAnalyticsPolling(isAdmin && profileVisible);
         greeting.textContent = `${p.name || "Пользователь"} · ID ${p.user_id || "—"} · ${p.auth_provider || "Telegram"}`;
@@ -4070,7 +4128,9 @@
       } catch (err) {
         setAdminAnalyticsPolling(false);
         const adminPanel = document.getElementById("adminAnalyticsPanel");
+        const adminToolsPanel = document.getElementById("adminToolsPanel");
         if (adminPanel) adminPanel.style.display = "none";
+        if (adminToolsPanel) adminToolsPanel.style.display = "none";
         greeting.textContent = err.message || "Не удалось загрузить серверный профиль.";
         document.getElementById("profileOrders").innerHTML = `<div class="empty">Профиль пока недоступен. Откройте Mini App из Telegram или войдите через связанный аккаунт.</div>`;
       }
@@ -4715,6 +4775,7 @@
     document.getElementById("supportSendBtn").addEventListener("click", sendSupportTicket);
     document.getElementById("profileRefreshBtn").addEventListener("click", refreshProfile);
     document.getElementById("adminAnalyticsRefreshBtn").addEventListener("click", refreshAdminAnalytics);
+    document.getElementById("adminToolsRefreshBtn")?.addEventListener("click", refreshAdminCenter);
     document.getElementById("adminOrderSearchBtn")?.addEventListener("click", searchAdminOrders);
     document.getElementById("adminOrderSearchInput")?.addEventListener("keydown", (event) => { if (event.key === "Enter") searchAdminOrders(); });
     document.getElementById("adminBackupVerifyBtn")?.addEventListener("click", verifyAdminBackup);
