@@ -8,6 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css" />
+  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
   <style>
     :root {
       --bg: #07090d;
@@ -314,6 +318,46 @@
       gap: 8px;
       width: 100%;
     }
+
+    .brand-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex: 0 0 auto;
+      min-width: 0;
+    }
+
+    .language-switcher { position: relative; z-index: 30; flex: 0 0 auto; }
+    .language-trigger {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-width: 54px; min-height: 34px; padding: 6px 8px;
+      border: 1px solid var(--line); border-radius: 10px;
+      color: var(--ink); background: rgba(255,255,255,.055);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+      font: 700 10px var(--font-mono); letter-spacing: .04em; cursor: pointer;
+      transition: border-color .18s ease, background .18s ease;
+    }
+    .language-trigger:active, .language-trigger[aria-expanded="true"] { border-color: rgba(255,106,0,.7); background: var(--accent-dim); }
+    .language-current-flag { font-size: 15px; line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+    .language-chevron { color: var(--muted); font-size: 13px; margin-left: 1px; }
+    .language-menu {
+      position: absolute; top: calc(100% + 8px); left: 0; width: 154px; padding: 5px;
+      border: 1px solid var(--line-bright); border-radius: 13px;
+      background: rgba(13,17,24,.97); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 14px 36px rgba(0,0,0,.45); display: none;
+    }
+    .language-menu.open { display: grid; animation: languagePop .16s ease-out; }
+    @keyframes languagePop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .language-option {
+      display: grid; grid-template-columns: 19px 25px 1fr 14px; align-items: center; gap: 7px;
+      width: 100%; min-height: 37px; padding: 7px 8px; border: 0; border-radius: 8px;
+      background: transparent; color: var(--muted); text-align: left; font: 600 12px var(--font-sans); cursor: pointer;
+    }
+    .language-option:hover, .language-option.active { background: rgba(255,106,0,.12); color: var(--ink); }
+    .language-option-flag { font-size: 15px; line-height: 1; }
+    .language-option-code { color: var(--accent); font: 700 10px var(--font-mono); }
+    .language-check { color: var(--accent); opacity: 0; font-size: 12px; }
+    .language-option.active .language-check { opacity: 1; }
 
     .logo {
       font-family: var(--font-mono);
@@ -859,6 +903,42 @@
     .feedback.warn { color: var(--warn); }
     .feedback.ok { color: var(--ok); }
 
+    .profile-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .profile-stat { border: 1px solid var(--line); border-radius: 12px; background: var(--glass-1); padding: 10px; min-width: 0; }
+    .profile-stat span { display: block; color: var(--muted); font-size: 11px; }
+    .profile-stat strong { display: block; margin-top: 4px; font: 700 16px var(--font-mono); overflow-wrap: anywhere; }
+    .profile-section-title { margin: 0 0 8px; font-size: 13px; font-weight: 800; }
+    .profile-auth-row { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+    .profile-auth-row .btn-ghost { margin-top: 0; }
+    .phone-auth-fields { display: grid; gap: 8px; margin-top: 12px; }
+    .phone-auth-fields .iti { width: 100%; }
+    .phone-auth-fields .iti__country-container { z-index: 5; }
+    .phone-auth-fields .iti__dropdown-content { background: #10141c; color: var(--ink); border: 1px solid var(--line-bright); }
+    .phone-auth-fields .iti__search-input { background: var(--glass-2); color: var(--ink); border: 1px solid var(--line); }
+    .phone-auth-fields .iti__country-list { background: #10141c; color: var(--ink); }
+    .phone-auth-fields .iti__country:hover, .phone-auth-fields .iti__country.iti__highlight { background: rgba(255,255,255,.12); }
+    .phone-auth-fields > label { margin-bottom: -3px; }
+    .phone-auth-fields > .btn-ghost { margin-top: 0; }
+    .phone-consent { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .phone-consent input { width: 17px; min-width: 17px; min-height: 17px; margin: 1px 0 0; flex: 0 0 17px; }
+    .phone-recaptcha { min-height: 0; overflow: hidden; }
+    .phone-code-group { display: grid; gap: 8px; }
+    .phone-code-group .btn-main { margin-top: 0; }
+    .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    .profile-actions button { width: auto; margin-top: 0; }
+    .profile-entry-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 7px; }
+    .support-form textarea { width: 100%; min-height: 100px; resize: vertical; background: var(--glass-2); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; font: 13px var(--font-sans); outline: none; }
+    .support-form textarea:focus { border-color: var(--accent); }
+    .support-form select { margin: 7px 0; }
+    .admin-analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .admin-analytics-card { border: 1px solid var(--line); border-radius: 12px; background: var(--glass-1); padding: 10px; min-width: 0; }
+    .admin-analytics-card span { display: block; color: var(--muted); font-size: 11px; }
+    .admin-analytics-card strong { display: block; margin-top: 4px; font: 700 16px var(--font-mono); overflow-wrap: anywhere; }
+    .admin-pair-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 12px; }
+    .admin-pair-row:first-child { border-top: 0; }
+    .memo-confirm { border-color: rgba(255,190,85,.42); background: rgba(255,190,85,.06); }
+    .network-alert { margin-top: 8px; padding: 9px 10px; border: 1px solid rgba(255,190,85,.35); border-radius: 10px; color: var(--warn); font-size: 11.5px; }
+
     .pre-send-box {
       margin-top: 10px;
       background: rgba(8, 11, 16, 0.52);
@@ -1340,7 +1420,7 @@
 
     .export-format-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 6px;
       margin-bottom: 12px;
     }
@@ -1437,9 +1517,16 @@
       }
 
       .top-bar-row {
-        gap: 6px;
-        flex-wrap: wrap;
+        gap: 7px;
+        flex-wrap: nowrap;
+        align-items: center;
       }
+
+      .brand-cluster { gap: 5px; }
+      .language-trigger { min-width: 50px; min-height: 33px; padding: 5px 6px; }
+      .language-menu { left: 0; width: 148px; }
+      .fresh-bar { min-width: 0; flex: 1 1 auto; gap: 5px; }
+      .fresh-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
       .logo {
         padding: 8px 10px;
@@ -1565,6 +1652,21 @@
       }
     }
 
+    @media (max-width: 380px) {
+      .view { padding-left: 9px; padding-right: 9px; }
+      .app-wrap { width: 100%; }
+      .logo { font-size: 13px; padding: 7px 8px; }
+      .language-trigger { min-width: 47px; font-size: 9px; gap: 3px; }
+      .fresh-text { font-size: 9px; }
+      .refresh-btn { width: 30px; min-width: 30px; height: 30px; }
+      .nav-strip { align-items: stretch; }
+      .nav-strip > .seg { min-width: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .nav-strip > .seg .seg-btn { min-width: 0; padding: 7px 3px; font-size: 10px; }
+      .nav-strip > .top-actions .icon-pill { min-height: 34px; padding: 7px 6px; font-size: 10px; }
+      .panel { padding: 11px 10px; }
+      input, select, textarea { font-size: 16px !important; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; animation: none !important; }
     }
@@ -1610,7 +1712,19 @@
     <div class="app-wrap">
       <header class="top-bar">
         <div class="top-bar-row">
-          <button id="brandBtn" class="logo" type="button">TYNEX</button>
+          <div class="brand-cluster">
+            <button id="brandBtn" class="logo" type="button">TYNEX</button>
+            <div class="language-switcher" id="languageSwitcher">
+              <button class="language-trigger" id="languageTrigger" type="button" aria-label="Выбрать язык" aria-haspopup="true" aria-expanded="false">
+                <span class="language-current-flag" id="currentLanguageFlag" aria-hidden="true">🇷🇺</span><span id="currentLanguageCode">RU</span><span class="language-chevron" aria-hidden="true">⌄</span>
+              </button>
+              <div class="language-menu" id="languageMenu" role="menu" aria-label="Язык интерфейса">
+                <button class="language-option active" type="button" data-language="ru" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇷🇺</span><span class="language-option-code">RU</span><span>Русский</span><span class="language-check">✓</span></button>
+                <button class="language-option" type="button" data-language="en" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇬🇧</span><span class="language-option-code">EN</span><span>English</span><span class="language-check">✓</span></button>
+                <button class="language-option" type="button" data-language="de" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇩🇪</span><span class="language-option-code">DE</span><span>Deutsch</span><span class="language-check">✓</span></button>
+              </div>
+            </div>
+          </div>
           <div id="freshBar" class="fresh-bar">
             <span id="freshText" class="fresh-text">ChangeNOW: ожидание</span>
             <button id="refreshRateBtn" class="refresh-btn" type="button" title="Обновить курс принудительно" aria-label="Обновить курс принудительно">↻</button>
@@ -1621,6 +1735,7 @@
             <button class="seg-btn active" data-tab="swapPane" type="button">Обмен</button>
             <button class="seg-btn" data-tab="addrPane" type="button">Адреса</button>
             <button class="seg-btn" data-tab="histPane" type="button">История</button>
+            <button class="seg-btn" data-tab="profilePane" type="button">Кабинет</button>
           </nav>
           <div class="top-actions">
             <button id="learnTopBtn" class="icon-pill" type="button">Гид</button>
@@ -1635,12 +1750,15 @@
           <button id="closeSupportBtn" class="action-link" type="button">Закрыть</button>
         </div>
         <p style="margin: 0 0 8px; color: var(--muted); font-size: 13px;">
-          Помогаем разобраться с расчётом курса ChangeNOW, выбором сети и передачей заявки в бота. Средства не хранятся на стороне терминала — выплата идёт напрямую на ваш кошелёк.
+          Выберите свою заявку и опишите вопрос. Обращение попадёт в закрытый чат поддержки; ответ оператора придёт вам в Telegram.
         </p>
-        <div class="kv-list" style="margin-bottom: 0;">
-          <div class="kv"><span>Контакт поддержки</span><a href="https://t.me/Karin177" target="_blank" rel="noopener noreferrer" class="mono" style="color: var(--accent); text-decoration: none; font-weight: 700;">@Karin177</a></div>
-          <div class="kv"><span>Провайдер</span><span class="mono">ChangeNOW API v2</span></div>
-          <div class="kv"><span>Режимы курса</span><span class="mono">Standard / Fixed-rate</span></div>
+        <div class="support-form">
+          <label for="supportOrderSelect">Связанная заявка</label>
+          <select id="supportOrderSelect"><option value="">Без привязки к заявке</option></select>
+          <label for="supportMessageInput">Сообщение</label>
+          <textarea id="supportMessageInput" maxlength="2000" placeholder="Опишите ситуацию. Не отправляйте seed-фразы, пароли или приватные ключи."></textarea>
+          <button id="supportSendBtn" class="btn-main" type="button" style="margin-top: 8px;">Отправить обращение</button>
+          <div id="supportFeedback" class="feedback" role="status" aria-live="polite"></div>
         </div>
       </div>
 
@@ -1750,8 +1868,13 @@
             <div class="pre-send-row"><span>Тег / Memo</span><span id="checkMemoText">не требуется</span></div>
             <label class="pre-send-check">
               <input id="confirmNetworkCheck" type="checkbox" />
-              <span>Подтверждаю, что сеть кошелька совпадает с сетью получения, а Memo/Tag указан (если требуется получателем).</span>
+              <span>Подтверждаю, что сеть кошелька совпадает с выбранной сетью получения.</span>
             </label>
+            <label id="memoConfirmWrap" class="pre-send-check memo-confirm" style="display: none;">
+              <input id="confirmMemoCheck" type="checkbox" />
+              <span id="memoConfirmText">Отдельно подтверждаю корректность Memo / Destination Tag.</span>
+            </label>
+            <div id="networkFamilyWarning" class="network-alert" style="display:none;"></div>
           </div>
 
           <button id="sendOrderBtn" class="btn-main" type="button" style="margin-top: 10px;">Передать заявку в бота</button>
@@ -1803,12 +1926,90 @@
                     <span>Отчёт TXT</span>
                     <span class="export-menu-badge">.TXT</span>
                   </button>
+                  <button class="export-menu-item" data-export-fmt="pdf" type="button">
+                    <span>Документ PDF</span>
+                    <span class="export-menu-badge">.PDF</span>
+                  </button>
                 </div>
               </div>
               <button id="clearHistBtn" class="action-link" type="button">Очистить</button>
             </div>
           </div>
           <div id="histList"></div>
+        </div>
+      </div>
+
+
+      <div id="profilePane" class="pane" style="display: none;">
+        <div class="panel">
+          <div class="field-head">
+            <span class="profile-section-title">ЛИЧНЫЙ КАБИНЕТ</span>
+            <button id="profileRefreshBtn" class="action-link" type="button">Обновить</button>
+          </div>
+          <div id="profileGreeting" class="entry-meta">Загружаем профиль...</div>
+          <div class="profile-stats" id="profileStats">
+            <div class="profile-stat"><span>Всего обменов</span><strong>—</strong></div>
+            <div class="profile-stat"><span>Завершено</span><strong>—</strong></div>
+            <div class="profile-stat"><span>Активные</span><strong>—</strong></div>
+            <div class="profile-stat"><span>Комиссия сервиса</span><strong>—</strong></div>
+          </div>
+          <div class="field-head"><span>Привязка аккаунта</span><span id="authStatus" class="entry-meta">Telegram</span></div>
+          <div class="profile-auth-row">
+            <button id="googleAuthBtn" class="btn-ghost" type="button">Продолжить с Google</button>
+          </div>
+          <div class="phone-auth-fields">
+            <label class="entry-meta" for="phoneNumberInput">Вход по номеру телефона</label>
+            <input id="phoneNumberInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="Введите номер телефона" aria-label="Номер телефона: выберите страну и введите номер" />
+            <div class="entry-meta">Выберите страну из списка или найдите её по названию/коду. Доступны международные коды стран.</div>
+            <label class="phone-consent" for="phoneDataConsent">
+              <input id="phoneDataConsent" type="checkbox" />
+              <span>Согласен на передачу номера Firebase/Google для подтверждения входа и защиты от злоупотреблений.</span>
+            </label>
+            <button id="sendPhoneCodeBtn" class="btn-ghost" type="button">Получить SMS-код</button>
+            <div id="phoneRecaptcha" class="phone-recaptcha"></div>
+            <div id="phoneCodeGroup" class="phone-code-group" style="display:none;">
+              <label class="entry-meta" for="phoneCodeInput">Код из SMS</label>
+              <input id="phoneCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Введите код из сообщения" aria-label="Код подтверждения из SMS" />
+              <button id="verifyPhoneCodeBtn" class="btn-main" type="button">Подтвердить номер</button>
+            </div>
+          </div>
+          <button id="signOutAuthBtn" class="btn-ghost" type="button" style="display:none;">Выйти из аккаунта</button>
+          <div id="authFeedback" class="feedback" role="status" aria-live="polite"></div>
+          <p class="entry-meta">Вход доступен через Google или по SMS-коду на номер телефона. Выберите страну и введите номер — код страны добавится автоматически. Номер передаётся Firebase/Google для проверки и защиты от злоупотреблений. Для объединения истории, адресов и избранного откройте Mini App из Telegram и выполните вход здесь. Возможна плата за SMS по тарифу оператора.</p>
+        </div>
+        <div class="panel">
+          <div class="field-head"><span class="profile-section-title">СТАТИСТИКА</span></div>
+          <div id="profileStatsExtra" class="entry-meta">Среднее время завершения: —</div>
+        </div>
+        <div id="adminAnalyticsPanel" class="panel" style="display: none;">
+          <div class="field-head">
+            <span class="profile-section-title">АНАЛИТИКА TYNEX · АДМИНИСТРАТОР</span>
+            <button id="adminAnalyticsRefreshBtn" class="action-link" type="button">Обновить</button>
+          </div>
+          <div id="adminAnalyticsStats" class="admin-analytics-grid">
+            <div class="admin-analytics-card"><span>Открытия Mini App · 24 ч</span><strong>—</strong></div>
+            <div class="admin-analytics-card"><span>Создано заявок · 24 ч</span><strong>—</strong></div>
+          </div>
+          <div class="profile-section-title">КОМИССИЯ ПО АКТИВАМ</div>
+          <div id="adminCommission24h" class="entry-meta">За последние 24 часа: —</div>
+          <div id="adminCommissionAll" class="entry-meta">За всё время: —</div>
+          <div class="profile-section-title" style="margin-top: 12px;">ПОПУЛЯРНЫЕ ПАРЫ</div>
+          <div id="adminPopularPairs"><div class="empty">Данные загружаются...</div></div>
+          <div id="adminAnalyticsUpdated" class="entry-meta" style="margin-top: 8px;">Обновление: —</div>
+        </div>
+        <div class="panel">
+          <div class="field-head"><span class="profile-section-title">ИСТОРИЯ ОБМЕНОВ</span></div>
+          <div id="profileOrders"><div class="empty">Загружаем серверную историю...</div></div>
+        </div>
+        <div class="panel">
+          <div class="field-head"><span class="profile-section-title">СОХРАНЁННЫЕ КОШЕЛЬКИ</span></div>
+          <div id="profileWallets"><div class="empty">Загружаем адреса...</div></div>
+        </div>
+        <div class="panel">
+          <div class="field-head"><span class="profile-section-title">ИЗБРАННЫЕ ПАРЫ</span>
+            <button id="favoriteCurrentPairBtn" class="action-link" type="button">+ Текущая пара</button>
+          </div>
+          <div id="profileFavorites"><div class="empty">Пока нет избранных направлений.</div></div>
         </div>
       </div>
 
@@ -1846,6 +2047,7 @@
         <button class="export-fmt-btn active" data-fmt="json" type="button" role="tab">JSON</button>
         <button class="export-fmt-btn" data-fmt="csv" type="button" role="tab">CSV (таблицы)</button>
         <button class="export-fmt-btn" data-fmt="txt" type="button" role="tab">TXT (отчёт)</button>
+        <button class="export-fmt-btn" data-fmt="pdf" type="button" role="tab">PDF</button>
       </div>
 
       <div class="export-meta-bar">
@@ -1892,7 +2094,8 @@
     // Set proxyUrl to the public base URL of the Flask API (without trailing slash).
     const REQUEST_TIMEOUT_MS = 15000;
     const CHANGENOW_CONFIG = {
-      proxyUrl: "http://127.0.0.1:5000"
+      // Local CMD testing only. For the live Telegram Mini App, use a public HTTPS URL.
+      proxyUrl: window.TYNEX_API_BASE || "http://127.0.0.1:5000"
     };
 
     const ASSETS = [
@@ -1947,6 +2150,344 @@
       prefs: "tynex_swap_prefs"
     };
 
+    let firebaseAuth = null;
+    let firebaseEnabled = false;
+    let firebaseUser = null;
+    let phoneRecaptchaVerifier = null;
+    let phoneRecaptchaWidgetId = null;
+    let phoneConfirmationResult = null;
+    let profileData = null;
+    let orderSubmitting = false;
+    let appOpenTracked = false;
+    let adminAnalyticsTimer = null;
+    let adminAnalyticsLoading = false;
+
+    function backendBaseUrl() {
+      return String(CHANGENOW_CONFIG.proxyUrl || "").trim().replace(/\/+$/, "");
+    }
+
+    function isNetworkFetchError(err) {
+      if (!err || err.name === "AbortError") return false;
+      const message = String(err.message || err).toLowerCase();
+      return err instanceof TypeError || /failed to fetch|networkerror|load failed|connection refused|network request failed/.test(message);
+    }
+
+    function backendUnavailableMessage() {
+      const lang = document.documentElement.lang || "ru";
+      const base = backendBaseUrl();
+      let isLoopback = false;
+      try { isLoopback = ["localhost", "127.0.0.1", "::1"].includes(new URL(base).hostname); } catch (_) {}
+      const messages = {
+        ru: isLoopback
+          ? "Сервер TYNEX недоступен. Сейчас указан 127.0.0.1:5000 — этот адрес работает только на устройстве, где запущен бот. Для Mini App на телефонах нужен публичный HTTPS-адрес backend в CHANGENOW_CONFIG.proxyUrl."
+          : "Нет связи с сервером TYNEX. Проверьте подключение и доступность backend, затем повторите попытку.",
+        en: isLoopback
+          ? "TYNEX server is unreachable. 127.0.0.1:5000 points only to the device running the bot. For the Mini App on phones, set a public HTTPS backend URL in CHANGENOW_CONFIG.proxyUrl."
+          : "Cannot reach the TYNEX server. Check the connection and backend availability, then try again.",
+        de: isLoopback
+          ? "Der TYNEX-Server ist nicht erreichbar. 127.0.0.1:5000 verweist nur auf das Gerät, auf dem der Bot läuft. Für die Mini-App auf Smartphones ist eine öffentliche HTTPS-Backend-Adresse in CHANGENOW_CONFIG.proxyUrl erforderlich."
+          : "Der TYNEX-Server ist nicht erreichbar. Prüfen Sie die Verbindung und die Verfügbarkeit des Backends und versuchen Sie es erneut."
+      };
+      return messages[lang] || messages.ru;
+    }
+
+    async function apiRequest(path, { method = "GET", body = null, publicRequest = false } = {}) {
+      const base = backendBaseUrl();
+      if (!isValidHttpUrl(base)) throw new Error("Backend Tynex не настроен: проверьте CHANGENOW_CONFIG.proxyUrl.");
+      const headers = { Accept: "application/json" };
+      if (body !== null) headers["Content-Type"] = "application/json";
+      if (tg?.initData) headers["X-Telegram-Init-Data"] = tg.initData;
+      if (!publicRequest && firebaseAuth?.currentUser) {
+        const token = await firebaseAuth.currentUser.getIdToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+      }
+      let response;
+      try {
+        response = await fetch(`${base}${path}`, {
+          method, headers, body: body === null ? undefined : JSON.stringify(body),
+          credentials: "omit", cache: "no-store"
+        });
+      } catch (err) {
+        if (isNetworkFetchError(err)) throw new Error(backendUnavailableMessage());
+        throw err;
+      }
+      let data = {};
+      try { data = await response.json(); } catch (_) { throw new Error(`Backend вернул некорректный JSON (HTTP ${response.status}).`); }
+      if (!response.ok || data?.ok === false) throw new Error(data?.error || `HTTP ${response.status}`);
+      return data;
+    }
+
+    async function trackAppOpenOnce() {
+      if (appOpenTracked || !(tg?.initData || firebaseAuth?.currentUser)) return;
+      try {
+        await apiRequest("/api/analytics/event", { method: "POST", body: { event: "app_open" } });
+        appOpenTracked = true;
+      } catch (_) {
+        // Analytics must not block profile access or exchange operations.
+      }
+    }
+
+    async function initFirebaseAuth() {
+      try {
+        const cfg = await apiRequest("/api/auth/config", { publicRequest: true });
+        const requiredFirebaseFields = ["apiKey", "authDomain", "projectId", "appId"];
+        firebaseEnabled = Boolean(
+          cfg.enabled && cfg.firebase &&
+          requiredFirebaseFields.every((field) => typeof cfg.firebase[field] === "string" && cfg.firebase[field].trim()) &&
+          window.firebase?.initializeApp && window.firebase?.auth
+        );
+        if (!firebaseEnabled) {
+          ["googleAuthBtn", "phoneNumberInput", "sendPhoneCodeBtn", "phoneCodeInput", "verifyPhoneCodeBtn"].forEach((id) => {
+            const element = document.getElementById(id);
+            if (element) element.disabled = true;
+          });
+          document.getElementById("authStatus").textContent = "Вход не настроен";
+          document.getElementById("authFeedback").textContent = "Владелец должен заполнить Firebase-параметры на сервере и включить Google и Phone в Firebase Console.";
+          await trackAppOpenOnce();
+          return;
+        }
+        const defaultFirebaseApp = firebase.apps.find((item) => item.name === "[DEFAULT]");
+        if (!defaultFirebaseApp) {
+          firebase.initializeApp(cfg.firebase);
+        } else if (defaultFirebaseApp.options.projectId !== cfg.firebase.projectId) {
+          throw new Error("На странице уже инициализирован другой проект Firebase.");
+        }
+        firebaseAuth = firebase.auth();
+        firebaseAuth.languageCode = "ru";
+        firebaseAuth.onAuthStateChanged(async (user) => {
+          firebaseUser = user || null;
+          const signOutBtn = document.getElementById("signOutAuthBtn");
+          signOutBtn.style.display = user ? "block" : "none";
+          document.getElementById("authStatus").textContent = user
+            ? (user.phoneNumber || user.email || user.displayName || "Аккаунт Firebase подключён")
+            : (tg?.initData ? "Telegram" : "Не выполнен");
+          try {
+            if (user && tg?.initData) {
+              await apiRequest("/api/auth/link", { method: "POST", body: {} });
+              document.getElementById("authFeedback").className = "feedback ok";
+              document.getElementById("authFeedback").textContent = "Аккаунт Firebase привязан к Telegram-профилю.";
+            }
+            await trackAppOpenOnce();
+          } catch (err) {
+            document.getElementById("authFeedback").className = "feedback warn";
+            document.getElementById("authFeedback").textContent = err.message;
+          }
+          await refreshProfile();
+        });
+
+        // Возвращаем пользователя после Google-входа через redirect, если popup недоступен.
+        try {
+          const redirectResult = await firebaseAuth.getRedirectResult();
+          if (redirectResult?.user) {
+            const feedback = document.getElementById("authFeedback");
+            feedback.className = "feedback ok";
+            feedback.textContent = "Вход через Google выполнен. Обновляем личный кабинет...";
+            await refreshProfile();
+          }
+        } catch (redirectErr) {
+          const feedback = document.getElementById("authFeedback");
+          feedback.className = "feedback err";
+          feedback.textContent = redirectErr?.message || "Не удалось завершить вход через Google.";
+        }
+      } catch (err) {
+        document.getElementById("authStatus").textContent = ({ ru: "Сервер недоступен", en: "Server unavailable", de: "Server nicht erreichbar" })[document.documentElement.lang || "ru"];
+        document.getElementById("authFeedback").className = "feedback";
+        document.getElementById("authFeedback").textContent = "";
+      }
+    }
+
+    async function signInExternal() {
+      const feedback = document.getElementById("authFeedback");
+      const btn = document.getElementById("googleAuthBtn");
+      if (!firebaseEnabled || !firebaseAuth) {
+        feedback.className = "feedback warn";
+        feedback.textContent = "Владелец ещё не настроил Firebase Authentication.";
+        return;
+      }
+      btn.disabled = true;
+      feedback.className = "feedback";
+      feedback.textContent = "Подключаем Google...";
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        if (firebaseAuth.currentUser) {
+          await firebaseAuth.currentUser.linkWithPopup(provider);
+        } else {
+          await firebaseAuth.signInWithPopup(provider);
+        }
+        feedback.className = "feedback ok";
+        feedback.textContent = "Аккаунт Google подключён. Обновляем личный кабинет...";
+        await refreshProfile();
+      } catch (err) {
+        if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(err?.code)) {
+          try {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            if (firebaseAuth.currentUser) await firebaseAuth.currentUser.linkWithRedirect(provider);
+            else await firebaseAuth.signInWithRedirect(provider);
+            return;
+          } catch (redirectErr) { err = redirectErr; }
+        }
+        feedback.className = "feedback err";
+        feedback.textContent = err?.message || "Не удалось подключить аккаунт Google.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function setPhoneAuthFeedback(type, message) {
+      const feedback = document.getElementById("authFeedback");
+      feedback.className = `feedback${type ? ` ${type}` : ""}`;
+      feedback.textContent = message || "";
+    }
+
+    function resetPhoneRecaptcha() {
+      if (phoneRecaptchaVerifier) {
+        try { phoneRecaptchaVerifier.clear(); } catch (_) {}
+      }
+      phoneRecaptchaVerifier = null;
+      phoneRecaptchaWidgetId = null;
+      const container = document.getElementById("phoneRecaptcha");
+      if (container) container.innerHTML = "";
+    }
+
+    async function getPhoneRecaptchaVerifier() {
+      if (!firebaseAuth) throw new Error("Firebase Authentication ещё не инициализирован.");
+      if (!phoneRecaptchaVerifier) {
+        phoneRecaptchaVerifier = new firebase.auth.RecaptchaVerifier("phoneRecaptcha", {
+          size: "normal",
+          theme: "dark",
+          "expired-callback": () => setPhoneAuthFeedback("warn", "Проверка безопасности истекла. Пройдите reCAPTCHA ещё раз.")
+        }, firebaseAuth);
+      }
+      if (phoneRecaptchaWidgetId === null) {
+        phoneRecaptchaWidgetId = await phoneRecaptchaVerifier.render();
+      }
+      return phoneRecaptchaVerifier;
+    }
+
+    let phoneTelInput = null;
+
+    function initInternationalPhoneInput() {
+      const input = document.getElementById("phoneNumberInput");
+      if (!input || !window.intlTelInput || phoneTelInput) return;
+      phoneTelInput = window.intlTelInput(input, {
+        initialCountry: "de",
+        preferredCountries: ["de", "ru", "ua", "kz", "by", "am", "az", "ge", "us", "ca", "gb", "fr"],
+        separateDialCode: true,
+        nationalMode: true,
+        formatOnDisplay: true,
+        autoPlaceholder: "polite",
+        countrySearch: true,
+        useFullscreenPopup: true,
+        i18n: { searchPlaceholder: "Поиск страны или кода", noCountrySelected: "Выберите страну" }
+      });
+    }
+
+    function normalizePhoneNumber(value) {
+      return String(value || "").trim().replace(/[\s().-]/g, "");
+    }
+
+    function getInternationalPhoneNumber(input) {
+      if (phoneTelInput) {
+        const number = phoneTelInput.getNumber();
+        if (number) return normalizePhoneNumber(number);
+      }
+      return normalizePhoneNumber(input?.value || "");
+    }
+
+    function phoneAuthErrorMessage(err, fallback) {
+      const messages = {
+        "auth/invalid-phone-number": "Номер указан неверно. Используйте международный формат, например +4915123456789.",
+        "auth/missing-phone-number": "Введите номер телефона.",
+        "auth/invalid-verification-code": "Неверный код из SMS. Проверьте сообщение и попробуйте ещё раз.",
+        "auth/code-expired": "Срок действия кода истёк. Запросите новый SMS-код.",
+        "auth/too-many-requests": "Слишком много попыток. Подождите и попробуйте позже.",
+        "auth/quota-exceeded": "Достигнут лимит SMS Firebase. Попробуйте позже.",
+        "auth/captcha-check-failed": "Не пройдена проверка reCAPTCHA. Повторите попытку.",
+        "auth/billing-not-enabled": "Для отправки SMS подключите биллинг Google Cloud к проекту Firebase.",
+        "auth/operation-not-allowed": "В Firebase Console не включён вход по номеру телефона.",
+        "auth/provider-already-linked": "К этому аккаунту уже привязан номер телефона. Выйдите и войдите по нужному номеру.",
+        "auth/credential-already-in-use": "Этот номер уже привязан к другому Firebase-аккаунту. Автоматически объединять такие аккаунты небезопасно."
+      };
+      return messages[err?.code] || err?.message || fallback;
+    }
+
+    async function sendPhoneCode() {
+      const sendButton = document.getElementById("sendPhoneCodeBtn");
+      const phoneInput = document.getElementById("phoneNumberInput");
+      const codeGroup = document.getElementById("phoneCodeGroup");
+      if (!firebaseEnabled || !firebaseAuth) {
+        setPhoneAuthFeedback("warn", "Владелец ещё не настроил Firebase Authentication.");
+        return;
+      }
+      const consent = document.getElementById("phoneDataConsent");
+      if (!consent?.checked) {
+        setPhoneAuthFeedback("warn", "Подтвердите согласие на обработку номера для отправки SMS-кода.");
+        return;
+      }
+      const phoneNumber = getInternationalPhoneNumber(phoneInput);
+      if (!/^\+[1-9]\d{7,14}$/.test(phoneNumber)) {
+        setPhoneAuthFeedback("warn", "Введите номер в международном формате: плюс, код страны и номер, например +4915123456789.");
+        phoneInput.focus();
+        return;
+      }
+      if (firebaseAuth.currentUser?.phoneNumber === phoneNumber) {
+        setPhoneAuthFeedback("ok", "Этот номер уже подтверждён и подключён к текущему аккаунту.");
+        return;
+      }
+      sendButton.disabled = true;
+      setPhoneAuthFeedback("", "Проверяем устройство и отправляем SMS...");
+      try {
+        const appVerifier = await getPhoneRecaptchaVerifier();
+        if (phoneConfirmationResult && window.grecaptcha && phoneRecaptchaWidgetId !== null) {
+          try { window.grecaptcha.reset(phoneRecaptchaWidgetId); } catch (_) {}
+        }
+        const currentUser = firebaseAuth.currentUser;
+        phoneConfirmationResult = currentUser
+          ? await currentUser.linkWithPhoneNumber(phoneNumber, appVerifier)
+          : await firebaseAuth.signInWithPhoneNumber(phoneNumber, appVerifier);
+        codeGroup.style.display = "grid";
+        document.getElementById("phoneCodeInput").value = "";
+        document.getElementById("phoneCodeInput").focus();
+        setPhoneAuthFeedback("ok", `SMS-код отправлен на ${phoneNumber}. Проверьте приложение «Сообщения» на телефоне.`);
+      } catch (err) {
+        phoneConfirmationResult = null;
+        resetPhoneRecaptcha();
+        setPhoneAuthFeedback("err", phoneAuthErrorMessage(err, "Не удалось отправить SMS-код."));
+      } finally {
+        sendButton.disabled = false;
+      }
+    }
+
+    async function verifyPhoneCode() {
+      const verifyButton = document.getElementById("verifyPhoneCodeBtn");
+      const codeInput = document.getElementById("phoneCodeInput");
+      const code = String(codeInput.value || "").replace(/\s/g, "");
+      if (!phoneConfirmationResult) {
+        setPhoneAuthFeedback("warn", "Сначала запросите SMS-код на свой номер.");
+        return;
+      }
+      if (!/^\d{4,8}$/.test(code)) {
+        setPhoneAuthFeedback("warn", "Введите код из SMS. Обычно он состоит из 6 цифр.");
+        codeInput.focus();
+        return;
+      }
+      verifyButton.disabled = true;
+      setPhoneAuthFeedback("", "Проверяем код...");
+      try {
+        await phoneConfirmationResult.confirm(code);
+        phoneConfirmationResult = null;
+        document.getElementById("phoneCodeGroup").style.display = "none";
+        codeInput.value = "";
+        resetPhoneRecaptcha();
+        setPhoneAuthFeedback("ok", "Номер телефона подтверждён. Обновляем личный кабинет...");
+        await refreshProfile();
+      } catch (err) {
+        setPhoneAuthFeedback("err", phoneAuthErrorMessage(err, "Не удалось подтвердить номер телефона."));
+      } finally {
+        verifyButton.disabled = false;
+      }
+    }
+
     const QUOTE_CACHE_TTL_MS = 12000;
     const FIXED_RATE_TTL_SEC = 60;
     const STALE_AUTO_REFRESH_SEC = 18;
@@ -1993,6 +2534,7 @@
     let pendingOrderConfirmation = null;
 
     let lastUpdatedAt = 0;
+    let changeNowConnectionState = "checking";
     const quoteCache = new Map();
     const minCache = new Map();
     let activeQuoteController = null;
@@ -2116,7 +2658,29 @@
 
     function markUpdatedNow() {
       lastUpdatedAt = Date.now();
+      changeNowConnectionState = "connected";
       updateFreshnessLabel();
+    }
+
+    function markChangeNowFailure(err) {
+      if (!lastUpdatedAt) {
+        changeNowConnectionState = isNetworkFetchError(err) || /недоступ|нет связи|unreachable|cannot reach|nicht erreichbar/i.test(String(err?.message || ""))
+          ? "offline"
+          : "error";
+      }
+      updateFreshnessLabel();
+    }
+
+    function freshnessText(key, seconds = 0) {
+      const lang = document.documentElement.lang || "ru";
+      const labels = {
+        checking: { ru: "ChangeNOW: проверка...", en: "ChangeNOW: checking...", de: "ChangeNOW: Prüfung..." },
+        offline: { ru: "ChangeNOW: нет связи", en: "ChangeNOW: offline", de: "ChangeNOW: offline" },
+        error: { ru: "ChangeNOW: ошибка", en: "ChangeNOW: error", de: "ChangeNOW: Fehler" },
+        just: { ru: "ChangeNOW: только что", en: "ChangeNOW: just now", de: "ChangeNOW: gerade eben" },
+        ago: { ru: `ChangeNOW: ${seconds} сек назад`, en: `ChangeNOW: ${seconds}s ago`, de: `ChangeNOW: vor ${seconds} Sek.` }
+      };
+      return labels[key]?.[lang] || labels[key]?.ru || "ChangeNOW";
     }
 
     function setRefreshSpinning(spinning) {
@@ -2132,14 +2696,14 @@
       const btn = document.getElementById("refreshRateBtn");
       if (!el) return;
       if (!lastUpdatedAt) {
-        el.textContent = "ChangeNOW: ожидание";
-        bar?.classList.remove("stale");
-        btn?.classList.remove("urgent");
+        el.textContent = freshnessText(changeNowConnectionState === "checking" ? "checking" : changeNowConnectionState);
+        bar?.classList.toggle("stale", changeNowConnectionState === "offline" || changeNowConnectionState === "error");
+        btn?.classList.toggle("urgent", changeNowConnectionState === "offline" || changeNowConnectionState === "error");
         return;
       }
       const secAgo = Math.max(0, Math.floor((Date.now() - lastUpdatedAt) / 1000));
       const isStale = secAgo >= STALE_BADGE_SEC;
-      el.textContent = secAgo <= 3 ? "ChangeNOW: только что" : `ChangeNOW: ${secAgo} сек назад`;
+      el.textContent = secAgo <= 3 ? freshnessText("just") : freshnessText("ago", secAgo);
       bar?.classList.toggle("stale", isStale);
       btn?.classList.toggle("urgent", isStale);
     }
@@ -2375,11 +2939,37 @@
           checkMemoEl.textContent = memo;
           checkMemoEl.style.color = "var(--ok)";
         } else if (memoCfg) {
-          checkMemoEl.textContent = "не заполнен (проверьте биржу)";
+          checkMemoEl.textContent = "не заполнен (проверьте у получателя)";
           checkMemoEl.style.color = "var(--warn)";
         } else {
           checkMemoEl.textContent = "не требуется для сети";
           checkMemoEl.style.color = "var(--muted)";
+        }
+      }
+      const memoWrap = document.getElementById("memoConfirmWrap");
+      const memoCheck = document.getElementById("confirmMemoCheck");
+      const memoText = document.getElementById("memoConfirmText");
+      if (memoWrap) {
+        memoWrap.style.display = memoCfg ? "flex" : "none";
+        if (memoCheck && memoText && memoCfg) {
+          memoText.textContent = memo
+            ? `Подтверждаю, что ${memoCfg.label} введён без ошибок и относится к этому адресу.`
+            : `Проверил требования получателя: подтверждаю, что ${memoCfg.label} для этого адреса не требуется.`;
+        }
+      }
+      const familyWarning = document.getElementById("networkFamilyWarning");
+      const address = document.getElementById("payoutAddr")?.value || "";
+      const detected = detectAddressNetwork(address);
+      if (familyWarning) {
+        if (detected?.network === "evm") {
+          familyWarning.textContent = `Адрес 0x... используется в нескольких EVM-сетях. По адресу нельзя отличить Ethereum, BNB Smart Chain, Polygon и Avalanche. Проверьте сеть в кошельке получателя вручную: ${toA.netName}.`;
+          familyWarning.style.display = "block";
+        } else if (detected && detected.network !== toA.network) {
+          familyWarning.textContent = `Внимание: адрес похож на сеть ${detected.label}, но выбрана ${toA.netName}. Отправка будет заблокирована, пока формат и сеть не совпадут.`;
+          familyWarning.style.display = "block";
+        } else {
+          familyWarning.textContent = "";
+          familyWarning.style.display = "none";
         }
       }
     }
@@ -2577,8 +3167,8 @@
         return `Расчёт «Получу ровно» для ${pairText} недоступен — переключитесь на «Отдам ровно».`;
       }
 
-      if (lower.includes("failed to fetch") || lower.includes("networkerror") || lower.includes("load failed")) {
-        return `Нет прямого ответа от ChangeNOW API (${pairText}) в браузере (сеть, CORS или блокировщик). Попробуйте снова или подключите свой прокси позже.`;
+      if (lower.includes("failed to fetch") || lower.includes("networkerror") || lower.includes("load failed") || lower.includes("backend недоступен") || lower.includes("server is unreachable") || lower.includes("server ist nicht erreichbar")) {
+        return msg || backendUnavailableMessage();
       }
 
       if (lower.includes("non-json") || lower.includes("unexpected token")) {
@@ -2663,17 +3253,26 @@
       const requestUrl = `${backendBase}${apiPath}?${query.toString()}`;
       try {
         const telegramInitData = String(tg?.initData || "").trim();
-        if (!telegramInitData) {
-          throw new Error("Откройте Tynex через Telegram-бота: не получены данные авторизации Mini App.");
+        const requestHeaders = { Accept: "application/json" };
+        if (telegramInitData) requestHeaders["X-Telegram-Init-Data"] = telegramInitData;
+        if (firebaseAuth?.currentUser) {
+          const firebaseToken = await firebaseAuth.currentUser.getIdToken();
+          if (firebaseToken) requestHeaders.Authorization = `Bearer ${firebaseToken}`;
         }
-        const response = await fetch(requestUrl, {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-            "X-Telegram-Init-Data": telegramInitData
-          },
-          signal: linked.signal
-        });
+        if (!telegramInitData && !requestHeaders.Authorization) {
+          throw new Error("Откройте Tynex через Telegram или войдите через Google либо по номеру телефона в личном кабинете.");
+        }
+        let response;
+        try {
+          response = await fetch(requestUrl, {
+            method: "GET",
+            headers: requestHeaders,
+            signal: linked.signal
+          });
+        } catch (err) {
+          if (isNetworkFetchError(err)) throw new Error(backendUnavailableMessage());
+          throw err;
+        }
         const rawText = await response.text();
         let data = null;
         try {
@@ -2818,6 +3417,7 @@
         refreshMinWarning();
       } catch (err) {
         if (err?.name === "AbortError" || activeMinController !== controller) return;
+        markChangeNowFailure(err);
         minFromAmount = null;
         document.getElementById("minLabel").textContent = "Мин.: —";
         refreshMinWarning();
@@ -3005,6 +3605,7 @@
         ) return;
         activeQuoteSignature = null;
         activeQuoteCreatedAt = 0;
+        markChangeNowFailure(err);
         if (sendBtn) sendBtn.disabled = true;
         document.getElementById("resultPanel").style.display = "none";
         msg.className = "feedback err";
@@ -3015,6 +3616,212 @@
           setRefreshSpinning(false);
         }
       }
+    }
+
+    function formatCommissionByAsset(map, limit = 8) {
+      const entries = Object.entries(map || {}).filter(([, value]) => Number.isFinite(Number(value)) && Number(value) > 0);
+      if (!entries.length) return "0";
+      return entries.slice(0, limit).map(([asset, value]) => `${fmt(value)} ${asset}`).join(" · ");
+    }
+
+    function setAdminAnalyticsPolling(enabled) {
+      if (adminAnalyticsTimer) {
+        clearInterval(adminAnalyticsTimer);
+        adminAnalyticsTimer = null;
+      }
+      if (!enabled) return;
+      adminAnalyticsTimer = setInterval(() => {
+        const pane = document.getElementById("profilePane");
+        if (document.visibilityState !== "hidden" && pane && pane.style.display !== "none") {
+          refreshAdminAnalytics();
+        }
+      }, 60000);
+    }
+
+    async function refreshAdminAnalytics() {
+      const panel = document.getElementById("adminAnalyticsPanel");
+      if (!panel || !profileData?.profile?.is_admin || adminAnalyticsLoading) return;
+      adminAnalyticsLoading = true;
+      panel.style.display = "block";
+      const pairsEl = document.getElementById("adminPopularPairs");
+      try {
+        const data = await apiRequest("/api/admin/analytics");
+        const m = data.metrics || {};
+        const avg = Number(m.avg_completion_seconds);
+        const cards = [
+          ["Открытия Mini App · 24 ч", Number(m.app_open_24h || 0)],
+          ["Котировки · 24 ч", Number(m.quotes_24h || 0)],
+          ["Создано заявок · 24 ч", Number(m.orders_created_24h || 0)],
+          ["Конверсия · 24 ч", `${Number(m.conversion_24h || 0).toFixed(1)}%`],
+          ["Ошибки ChangeNOW · 24 ч", Number(m.changenow_errors_24h || 0)],
+          ["Завершено · всего / 24 ч", `${Number(m.finished_all_time || 0)} / ${Number(m.finished_24h || 0)}`],
+          ["Среднее время обмена", Number.isFinite(avg) && avg > 0 ? `${Math.round(avg / 60)} мин` : "н/д"]
+        ];
+        document.getElementById("adminAnalyticsStats").innerHTML = cards.map(([label, value]) =>
+          `<div class="admin-analytics-card"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`
+        ).join("");
+        document.getElementById("adminCommission24h").textContent = `За последние 24 часа: ${formatCommissionByAsset(m.commission_24h_by_asset || {})}`;
+        document.getElementById("adminCommissionAll").textContent = `За всё время: ${formatCommissionByAsset(m.commission_all_time_by_asset || {})}`;
+        const pairs = data.top_pairs || [];
+        pairsEl.innerHTML = pairs.length ? pairs.map((pair) =>
+          `<div class="admin-pair-row"><span>${escapeHtml(pair.give)} → ${escapeHtml(pair.get)}</span><strong>${Number(pair.count || 0)}</strong></div>`
+        ).join("") : `<div class="empty">Пока нет созданных обменов.</div>`;
+        const updated = data.updated_at ? new Date(data.updated_at).toLocaleString("ru-RU") : "—";
+        document.getElementById("adminAnalyticsUpdated").textContent = `Данные обновлены: ${updated}. Автообновление раз в минуту, пока открыт кабинет.`;
+      } catch (err) {
+        pairsEl.innerHTML = `<div class="empty">${escapeHtml(err.message || "Не удалось загрузить аналитику.")}</div>`;
+      } finally {
+        adminAnalyticsLoading = false;
+      }
+    }
+
+    async function refreshProfile() {
+      const greeting = document.getElementById("profileGreeting");
+      if (!greeting) return;
+      try {
+        const data = await apiRequest("/api/me");
+        profileData = data;
+        const p = data.profile || {};
+        const st = data.stats || {};
+        const isAdmin = Boolean(p.is_admin);
+        const adminPanel = document.getElementById("adminAnalyticsPanel");
+        if (adminPanel) adminPanel.style.display = isAdmin ? "block" : "none";
+        const profileVisible = document.getElementById("profilePane")?.style.display !== "none";
+        setAdminAnalyticsPolling(isAdmin && profileVisible);
+        greeting.textContent = `${p.name || "Пользователь"} · ID ${p.user_id || "—"} · ${p.auth_provider || "Telegram"}`;
+        document.getElementById("profileStats").innerHTML = `
+          <div class="profile-stat"><span>Всего обменов</span><strong>${Number(st.total_orders || 0)}</strong></div>
+          <div class="profile-stat"><span>Завершено</span><strong>${Number(st.finished_orders || 0)}</strong></div>
+          <div class="profile-stat"><span>Активные</span><strong>${Number(st.active_orders || 0)}</strong></div>
+          <div class="profile-stat"><span>Комиссия сервиса</span><strong>${escapeHtml(formatCommissionByAsset(st.fee_income_by_asset || {}))}</strong></div>`;
+        const avg = Number(st.avg_completion_seconds);
+        document.getElementById("profileStatsExtra").textContent = Number.isFinite(avg) && avg > 0
+          ? `Средняя длительность завершённых заявок (с момента создания до фиксации статуса): ${Math.round(avg / 60)} мин.`
+          : "Средняя длительность: накопление данных после включения точной фиксации завершения.";
+        const wallets = data.wallets || {};
+        saveStore(KEYS.wallets, Object.fromEntries(Object.entries(wallets).map(([k,v]) => [k, v.address || ""])));
+        renderServerOrders();
+        renderServerWallets();
+        renderServerFavorites();
+        populateSupportOrders();
+        renderAddresses();
+        if (isAdmin && profileVisible) await refreshAdminAnalytics();
+      } catch (err) {
+        setAdminAnalyticsPolling(false);
+        const adminPanel = document.getElementById("adminAnalyticsPanel");
+        if (adminPanel) adminPanel.style.display = "none";
+        greeting.textContent = err.message || "Не удалось загрузить серверный профиль.";
+        document.getElementById("profileOrders").innerHTML = `<div class="empty">Профиль пока недоступен. Откройте Mini App из Telegram или войдите через связанный аккаунт.</div>`;
+      }
+    }
+
+    function renderServerOrders() {
+      const list = document.getElementById("profileOrders");
+      const orders = profileData?.orders || [];
+      if (!orders.length) { list.innerHTML = `<div class="empty">Пока нет созданных обменов.</div>`; return; }
+      list.innerHTML = orders.slice(0, 25).map((o) => `
+        <div class="entry">
+          <div class="entry-top"><span>${escapeHtml(o.give)} → ${escapeHtml(o.get)}</span><span>${escapeHtml(statusLabel(o.status))}</span></div>
+          <div class="entry-meta">${escapeHtml(fmt(o.amount_give))} ${escapeHtml(o.give)} → ${escapeHtml(fmt(o.amount_get))} ${escapeHtml(o.get)}</div>
+          <div class="entry-meta">ID: ${escapeHtml(o.id)} · ${escapeHtml(o.created_at || "")}</div>
+          <div class="profile-entry-actions"><button class="action-link profile-repeat" data-order-id="${escapeHtml(o.id)}" type="button">Повторить пару</button><button class="action-link profile-ticket" data-order-id="${escapeHtml(o.id)}" type="button">Помощь по заявке</button></div>
+        </div>`).join("");
+      list.querySelectorAll(".profile-repeat").forEach((b) => b.addEventListener("click", () => repeatProfileOrder(b.dataset.orderId)));
+      list.querySelectorAll(".profile-ticket").forEach((b) => b.addEventListener("click", () => {
+        const select = document.getElementById("supportOrderSelect");
+        select.value = b.dataset.orderId;
+        setSupportOpen(true);
+        document.getElementById("supportBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }));
+    }
+
+    function statusLabel(status) {
+      const labels = { waiting: "Ожидает депозит", confirming: "Подтверждение", exchanging: "Обмен", sending: "Отправка", finished: "Завершён", failed: "Ошибка", refunded: "Возврат", expired: "Истёк" };
+      return labels[String(status || "").toLowerCase()] || String(status || "неизвестно");
+    }
+
+    function renderServerWallets() {
+      const list = document.getElementById("profileWallets");
+      const wallets = profileData?.wallets || {};
+      const items = Object.entries(wallets);
+      if (!items.length) { list.innerHTML = `<div class="empty">Сохранённых адресов пока нет.</div>`; return; }
+      list.innerHTML = items.map(([asset, entry]) => `
+        <div class="entry"><div class="entry-top"><span>${escapeHtml(asset)}</span><button class="action-link profile-wallet-delete" data-asset="${escapeHtml(asset)}" type="button">Удалить</button></div>
+        <div class="entry-meta">${escapeHtml(entry.address || "")}</div></div>`).join("");
+      list.querySelectorAll(".profile-wallet-delete").forEach((b) => b.addEventListener("click", async () => {
+        try { await apiRequest("/api/wallets", { method: "POST", body: { action: "delete", asset: b.dataset.asset } });
+          const map = loadStore(KEYS.wallets, {}); delete map[b.dataset.asset]; saveStore(KEYS.wallets, map); await refreshProfile(); }
+        catch (err) { document.getElementById("authFeedback").textContent = err.message; }
+      }));
+    }
+
+    function renderServerFavorites() {
+      const list = document.getElementById("profileFavorites");
+      const favorites = profileData?.favorites || [];
+      if (!favorites.length) { list.innerHTML = `<div class="empty">Пока нет избранных направлений. Добавьте текущую пару кнопкой выше.</div>`; return; }
+      list.innerHTML = favorites.map((f) => `
+        <div class="entry"><div class="entry-top"><span>${escapeHtml(f.give)} → ${escapeHtml(f.get)}</span><button class="action-link favorite-remove" data-give="${escapeHtml(f.give)}" data-get="${escapeHtml(f.get)}" type="button">Убрать</button></div>
+        <div class="profile-entry-actions"><button class="action-link favorite-use" data-give="${escapeHtml(f.give)}" data-get="${escapeHtml(f.get)}" type="button">Использовать пару</button></div></div>`).join("");
+      list.querySelectorAll(".favorite-remove").forEach((b) => b.addEventListener("click", () => toggleFavorite(b.dataset.give, b.dataset.get)));
+      list.querySelectorAll(".favorite-use").forEach((b) => b.addEventListener("click", () => useFavoritePair(b.dataset.give, b.dataset.get)));
+    }
+
+    function populateSupportOrders() {
+      const select = document.getElementById("supportOrderSelect");
+      if (!select) return;
+      const current = select.value;
+      const options = (profileData?.orders || []).map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.give)} → ${escapeHtml(o.get)} · ${escapeHtml(o.id)}</option>`).join("");
+      select.innerHTML = `<option value="">Без привязки к заявке</option>${options}`;
+      if ([...select.options].some((o) => o.value === current)) select.value = current;
+    }
+
+    async function toggleFavorite(give, get) {
+      try { const data = await apiRequest("/api/favorites", { method: "POST", body: { give, get } });
+        if (profileData) profileData.favorites = data.favorites || [];
+        renderServerFavorites();
+      } catch (err) { document.getElementById("authFeedback").textContent = err.message; }
+    }
+
+    async function useFavoritePair(give, get) {
+      openSwapTab();
+      document.getElementById("fromAsset").value = give;
+      document.getElementById("toAsset").value = get;
+      document.getElementById("fromAmt").value = "100";
+      mode = "direct"; flow = "standard"; persistSwapPrefs();
+      syncMeta(); renderChips();
+      await calculateQuotes({ forceRefresh: true });
+    }
+
+    async function repeatProfileOrder(orderId) {
+      const item = (profileData?.orders || []).find((o) => String(o.id) === String(orderId));
+      if (!item) return;
+      openSwapTab();
+      document.getElementById("fromAsset").value = item.give;
+      document.getElementById("toAsset").value = item.get;
+      mode = item.calc_mode === "reverse" ? "reverse" : "direct";
+      flow = item.flow === "fixed-rate" ? "fixed-rate" : "standard";
+      persistSwapPrefs();
+      document.getElementById("fromAmt").value = fmtInput(item.amount_give);
+      document.getElementById("toAmt").value = fmtInput(item.amount_get);
+      if (item.wallet) document.getElementById("payoutAddr").value = item.wallet;
+      if (item.memo_tag) document.getElementById("payoutMemo").value = item.memo_tag;
+      syncMeta(); renderChips(); refreshAddressHints();
+      await calculateQuotes({ forceRefresh: true });
+    }
+
+    async function sendSupportTicket() {
+      const btn = document.getElementById("supportSendBtn");
+      const feedback = document.getElementById("supportFeedback");
+      const message = document.getElementById("supportMessageInput").value.trim();
+      const orderId = document.getElementById("supportOrderSelect").value;
+      if (message.length < 5) { feedback.className = "feedback err"; feedback.textContent = "Опишите вопрос минимум 5 символами."; return; }
+      btn.disabled = true; feedback.className = "feedback"; feedback.textContent = "Отправляем обращение...";
+      try {
+        const result = await apiRequest("/api/support", { method: "POST", body: { order_id: orderId, message } });
+        feedback.className = "feedback ok"; feedback.textContent = `Тикет #${result.ticket_id} отправлен. Ответ придёт в Telegram.`;
+        document.getElementById("supportMessageInput").value = "";
+      } catch (err) { feedback.className = "feedback err"; feedback.textContent = err.message; }
+      finally { btn.disabled = false; }
     }
 
     function renderAddresses() {
@@ -3040,6 +3847,7 @@
           const map = loadStore(KEYS.wallets, {});
           delete map[btn.getAttribute("data-a")];
           saveStore(KEYS.wallets, map);
+          apiRequest("/api/wallets", { method: "POST", body: { action: "delete", asset: btn.getAttribute("data-a") } }).catch(() => {});
           renderAddresses();
           syncMeta();
         });
@@ -3228,10 +4036,11 @@
         resetOrderConfirmation();
         document.getElementById("payoutAddr").value = addr;
         refreshAddressHints();
+        syncPreSendChecklist();
       }
     });
 
-    document.getElementById("saveAddrBtn").addEventListener("click", () => {
+    document.getElementById("saveAddrBtn").addEventListener("click", async () => {
       const assetLabel = document.getElementById("addrAsset").value;
       const assetObj = getAsset(assetLabel);
       const addr = document.getElementById("addrInput").value.trim();
@@ -3246,12 +4055,19 @@
       const map = loadStore(KEYS.wallets, {});
       map[assetLabel] = addr;
       saveStore(KEYS.wallets, map);
+      try {
+        await apiRequest("/api/wallets", { method: "POST", body: { action: "save", asset: assetLabel, address: addr } });
+        msg.className = "feedback ok";
+        msg.textContent = "Адрес сохранён в вашем серверном профиле и синхронизирован с ботом.";
+      } catch (err) {
+        msg.className = "feedback warn";
+        msg.textContent = `Адрес сохранён только на этом устройстве: ${err.message}`;
+      }
       document.getElementById("addrInput").value = "";
       refreshAddressHints();
-      msg.className = "feedback ok";
-      msg.textContent = "Адрес сохранён. Полная проверка контрольной суммы выполняется ботом перед созданием заявки.";
       renderAddresses();
       syncMeta();
+      await refreshProfile();
     });
 
     document.getElementById("clearHistBtn").addEventListener("click", () => {
@@ -3261,10 +4077,14 @@
 
     document.getElementById("sendOrderBtn").addEventListener("click", () => {
       const msg = document.getElementById("orderMsg");
+      const sendButton = document.getElementById("sendOrderBtn");
+      if (orderSubmitting) return;
       const q = quotes[flow];
       const wallet = document.getElementById("payoutAddr").value.trim();
       const memo = document.getElementById("payoutMemo").value.trim();
       const checkedNet = document.getElementById("confirmNetworkCheck")?.checked;
+      const memoCfg = MEMO_CONFIG[getAsset(document.getElementById("toAsset").value).network];
+      const checkedMemo = !memoCfg || document.getElementById("confirmMemoCheck")?.checked;
       msg.className = "feedback";
 
       if (
@@ -3299,7 +4119,12 @@
 
       if (!checkedNet) {
         msg.className = "feedback err";
-        msg.textContent = `Подтвердите проверку сети (${toA.netName}) и Memo/Tag перед передачей заявки в бота.`;
+        msg.textContent = `Подтвердите отдельно, что кошелёк получателя поддерживает сеть ${toA.netName}.`;
+        return;
+      }
+      if (!checkedMemo) {
+        msg.className = "feedback err";
+        msg.textContent = `Для сети ${toA.netName} требуется отдельное подтверждение Memo / Destination Tag.`;
         return;
       }
 
@@ -3341,6 +4166,8 @@
       const hasTgSendData = Boolean(tg && typeof tg.sendData === "function");
       const tgUser = tg?.initDataUnsafe?.user || null;
       const payload = {
+        protocol_version: 1,
+        requested_amount: mode === "reverse" ? q.toAmount : q.fromAmount,
         provider: "changenow_v2",
         give,
         get,
@@ -3357,6 +4184,7 @@
         wallet,
         memo_tag: memo || "",
         memo: memo || "",
+        memo_confirmed: Boolean(checkedMemo),
         client_env: hasTgSendData ? "telegram_mini_app" : "browser",
         tg_user_id: tgUser?.id ?? null
       };
@@ -3370,17 +4198,21 @@
       renderHistory();
 
       if (hasTgSendData) {
+        orderSubmitting = true;
+        sendButton.disabled = true;
         msg.className = "feedback ok";
-        msg.textContent = "Заявка передаётся в бота...";
+        msg.textContent = "Заявка передаётся в бота. Повторная отправка заблокирована.";
         try {
           tg.sendData(JSON.stringify(payload));
         } catch (_) {
+          orderSubmitting = false;
+          sendButton.disabled = false;
           msg.className = "feedback warn";
-          msg.textContent = "Заявка сохранена в историю; если окно не закрылось автоматически, вернитесь в чат с ботом.";
+          msg.textContent = "Не удалось передать заявку в Telegram. Проверьте соединение и повторите отправку.";
         }
       } else {
-        msg.className = "feedback ok";
-        msg.textContent = "Открыто вне Telegram Mini App: заявка сохранена в историю локально. Откройте терминал из бота для отправки в чат.";
+        msg.className = "feedback warn";
+        msg.textContent = "Для создания заявки откройте Mini App через Telegram-бота. Вход через Google или телефон используется для синхронизации личного кабинета.";
       }
     });
 
@@ -3446,6 +4278,8 @@
       });
       if (tabId === "addrPane") renderAddresses();
       if (tabId === "histPane") renderHistory();
+      if (tabId === "profilePane") refreshProfile();
+      else setAdminAnalyticsPolling(false);
     }
 
     function renderTourStep() {
@@ -3541,6 +4375,36 @@
       if (swapSeg) swapSeg.classList.add("active");
       if (swapPane) swapPane.style.display = "block";
       checkFreshnessOnSwapReturn();
+    });
+
+    document.getElementById("supportSendBtn").addEventListener("click", sendSupportTicket);
+    document.getElementById("profileRefreshBtn").addEventListener("click", refreshProfile);
+    document.getElementById("adminAnalyticsRefreshBtn").addEventListener("click", refreshAdminAnalytics);
+    document.getElementById("favoriteCurrentPairBtn").addEventListener("click", () => {
+      const give = document.getElementById("fromAsset").value;
+      const get = document.getElementById("toAsset").value;
+      toggleFavorite(give, get);
+    });
+    initInternationalPhoneInput();
+    const googleAuthBtn = document.getElementById("googleAuthBtn");
+    const sendPhoneCodeBtn = document.getElementById("sendPhoneCodeBtn");
+    const verifyPhoneCodeBtn = document.getElementById("verifyPhoneCodeBtn");
+    const signOutAuthBtn = document.getElementById("signOutAuthBtn");
+
+    if (googleAuthBtn) googleAuthBtn.addEventListener("click", signInExternal);
+    if (sendPhoneCodeBtn) sendPhoneCodeBtn.addEventListener("click", sendPhoneCode);
+    if (verifyPhoneCodeBtn) verifyPhoneCodeBtn.addEventListener("click", verifyPhoneCode);
+    if (signOutAuthBtn) signOutAuthBtn.addEventListener("click", async () => {
+      const feedback = document.getElementById("authFeedback");
+      try {
+        if (!firebaseAuth) throw new Error("Firebase Authentication ещё не инициализирован.");
+        await firebaseAuth.signOut();
+        feedback.className = "feedback ok";
+        feedback.textContent = "Вы вышли на этом устройстве. Привязка аккаунта сохранена.";
+      } catch (err) {
+        feedback.className = "feedback err";
+        feedback.textContent = err?.message || "Не удалось выйти из аккаунта.";
+      }
     });
 
     let activeExportFmt = "json";
@@ -3653,6 +4517,15 @@
           count: hist.length
         };
       }
+      if (fmtType === "pdf") {
+        return {
+          ext: "pdf",
+          mime: "application/pdf",
+          filename: "tynex-history.pdf",
+          content: "PDF будет сформирован из текущей истории расчётов.",
+          count: hist.length
+        };
+      }
       return {
         ext: "json",
         mime: "application/json;charset=utf-8;",
@@ -3678,18 +4551,35 @@
         b.classList.toggle("active", b.getAttribute("data-fmt") === activeExportFmt);
       });
 
-      const titleMap = {
-        json: "Экспорт истории (JSON)",
-        csv: "Выгрузка для таблиц (CSV)",
-        txt: "Текстовый отчёт по заявкам (TXT)"
+      const lang = document.documentElement.lang || "ru";
+      const exportLabels = {
+        ru: {
+          title: { json: "Экспорт истории (JSON)", csv: "Выгрузка для таблиц (CSV)", txt: "Текстовый отчёт по заявкам (TXT)", pdf: "История расчётов (PDF)" },
+          records: "Записей",
+          pdfPreview: `PDF-документ будет сформирован для ${payload.count} записей. Нажмите «Скачать файл».`
+        },
+        en: {
+          title: { json: "Export history (JSON)", csv: "Spreadsheet export (CSV)", txt: "Order report (TXT)", pdf: "Quote history (PDF)" },
+          records: "Records",
+          pdfPreview: `A PDF document will be created for ${payload.count} records. Tap “Download file”.`
+        },
+        de: {
+          title: { json: "Verlauf exportieren (JSON)", csv: "Tabellenexport (CSV)", txt: "Auftragsbericht (TXT)", pdf: "Kursverlauf (PDF)" },
+          records: "Einträge",
+          pdfPreview: `Ein PDF-Dokument mit ${payload.count} Einträgen wird erstellt. Tippen Sie auf „Datei herunterladen“.`
+        }
       };
-      document.getElementById("exportModalTitle").textContent = titleMap[activeExportFmt] || "Экспорт истории";
-      document.getElementById("exportCountLabel").textContent = `Записей: ${payload.count}`;
+      const currentLabels = exportLabels[lang] || exportLabels.ru;
+      document.getElementById("exportModalTitle").textContent = currentLabels.title[activeExportFmt] || "Экспорт истории";
+      document.getElementById("exportCountLabel").textContent = `${currentLabels.records}: ${payload.count}`;
       document.getElementById("exportFileLabel").textContent = payload.filename;
 
       const pre = document.getElementById("exportPreview");
-      pre.classList.toggle("txt-wrap", activeExportFmt === "txt");
-      pre.textContent = payload.content;
+      pre.classList.toggle("txt-wrap", activeExportFmt === "txt" || activeExportFmt === "pdf");
+      pre.textContent = activeExportFmt === "pdf" ? currentLabels.pdfPreview : payload.content;
+      const copyBtn = document.getElementById("exportCopyBtn");
+      copyBtn.style.display = activeExportFmt === "pdf" ? "none" : "";
+      document.querySelector(".export-modal-actions").style.gridTemplateColumns = activeExportFmt === "pdf" ? "1fr" : "";
       document.getElementById("exportFeedback").textContent = "";
       document.getElementById("exportFeedback").className = "feedback";
     }
@@ -3704,8 +4594,102 @@
       document.getElementById("exportModalBackdrop").classList.remove("active");
     }
 
-    function downloadCurrentExport() {
+    let html2pdfLoadPromise = null;
+
+    function ensureHtml2PdfLoaded() {
+      if (typeof window.html2pdf === "function") return Promise.resolve();
+      if (html2pdfLoadPromise) return html2pdfLoadPromise;
+      html2pdfLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.14.0/html2pdf.bundle.min.js";
+        script.async = true;
+        script.onload = () => typeof window.html2pdf === "function"
+          ? resolve()
+          : reject(new Error("Модуль PDF загрузился без инициализации."));
+        script.onerror = () => reject(new Error("Не удалось загрузить модуль PDF."));
+        document.head.appendChild(script);
+      }).catch((err) => {
+        html2pdfLoadPromise = null;
+        throw err;
+      });
+      return html2pdfLoadPromise;
+    }
+
+    function buildHistoryPdfReport(hist) {
+      const lang = document.documentElement.lang || "ru";
+      const copy = {
+        ru: { title: "История расчётов", generated: "Сформировано", records: "Записей", empty: "История расчётов пока пуста.", sent: "Отдаёте", received: "Получаете", fee: "Комиссия", mode: "Режим", wallet: "Кошелёк", memo: "Memo / Tag", fixed: "FIXED-RATE", standard: "STANDARD", reverse: "Получу ровно", direct: "Отдам ровно", footer: "TYNEX · Данные сформированы из локальной истории расчётов в этом Mini App." },
+        en: { title: "Quote history", generated: "Generated", records: "Records", empty: "Quote history is empty.", sent: "You send", received: "You receive", fee: "Fee", mode: "Mode", wallet: "Wallet", memo: "Memo / Tag", fixed: "FIXED-RATE", standard: "STANDARD", reverse: "Exact amount received", direct: "Exact amount sent", footer: "TYNEX · Generated from the local quote history in this Mini App." },
+        de: { title: "Kursverlauf", generated: "Erstellt", records: "Einträge", empty: "Der Kursverlauf ist noch leer.", sent: "Sie senden", received: "Sie erhalten", fee: "Gebühr", mode: "Modus", wallet: "Wallet", memo: "Memo / Tag", fixed: "FIXED-RATE", standard: "STANDARD", reverse: "Exakter Empfangsbetrag", direct: "Exakter Sendebetrag", footer: "TYNEX · Erstellt aus dem lokalen Kursverlauf dieser Mini-App." }
+      };
+      const labels = copy[lang] || copy.ru;
+      const locale = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "ru-RU";
+      const report = document.createElement("div");
+      report.style.cssText = "position:fixed;left:-12000px;top:0;width:718px;box-sizing:border-box;padding:30px;background:#ffffff;color:#17202b;font-family:Arial,Helvetica,sans-serif;z-index:-1;";
+      const rows = hist.length ? hist.map((h, idx) => {
+        const flowLabel = h.flow === "fixed-rate" ? labels.fixed : labels.standard;
+        const modeLabel = h.calc_mode === "reverse" ? labels.reverse : labels.direct;
+        const memoVal = h.memo_tag || h.memo || "";
+        const fields = [
+          [labels.sent, `${fmt(h.amount_give)} ${h.give || ""}`],
+          [labels.received, `${fmt(h.amount_get)} ${h.get || ""}`],
+          [labels.fee, h.network_fee !== undefined && h.network_fee !== null && h.network_fee !== "" ? fmt(h.network_fee) : "—"],
+          [labels.mode, `${flowLabel} · ${modeLabel}`],
+          [labels.wallet, h.wallet || "—"],
+          ...(memoVal ? [[labels.memo, memoVal]] : [])
+        ];
+        return `<div class="tynex-pdf-card" style="break-inside:avoid;page-break-inside:avoid;border:1px solid #dfe4ea;border-radius:12px;padding:18px 20px;margin:0 0 14px;background:#fff;">
+          <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid #edf0f3;padding-bottom:10px;margin-bottom:10px;">
+            <strong style="font-size:16px;color:#17202b;">#${idx + 1} · ${escapeHtml(h.give || "—")} → ${escapeHtml(h.get || "—")}</strong>
+            <span style="font-size:11px;color:#657080;text-align:right;">${escapeHtml(h.time || "")}</span>
+          </div>
+          ${fields.map(([label, value]) => `<div style="display:flex;justify-content:space-between;gap:18px;padding:4px 0;font-size:12px;"><span style="color:#687586;">${escapeHtml(label)}</span><strong style="color:#17202b;text-align:right;max-width:65%;overflow-wrap:anywhere;">${escapeHtml(value)}</strong></div>`).join("")}
+        </div>`;
+      }).join("") : `<div style="padding:28px;border:1px dashed #cbd3dd;border-radius:12px;color:#657080;text-align:center;">${escapeHtml(labels.empty)}</div>`;
+      report.innerHTML = `
+        <div style="border-bottom:3px solid #ff6a00;padding-bottom:18px;margin-bottom:22px;">
+          <div style="font-size:12px;font-weight:700;letter-spacing:3px;color:#ff6a00;">TYNEX · EXCHANGE TERMINAL</div>
+          <h1 style="font-size:26px;margin:10px 0 6px;color:#17202b;">${escapeHtml(labels.title)}</h1>
+          <div style="font-size:12px;color:#657080;">${escapeHtml(labels.generated)}: ${escapeHtml(new Date().toLocaleString(locale))} · ${escapeHtml(labels.records)}: ${hist.length}</div>
+        </div>
+        ${rows}
+        <div style="border-top:1px solid #e6eaf0;padding-top:12px;margin-top:18px;font-size:10px;color:#8792a0;">${escapeHtml(labels.footer)}</div>`;
+      return report;
+    }
+
+    async function downloadCurrentExport() {
       const payload = getExportPayload(activeExportFmt);
+      const fb = document.getElementById("exportFeedback");
+      const downloadBtn = document.getElementById("exportDownloadBtn");
+      if (activeExportFmt === "pdf") {
+        let report = null;
+        downloadBtn.disabled = true;
+        fb.className = "feedback";
+        fb.textContent = "Подключаем модуль PDF и формируем документ...";
+        try {
+          await ensureHtml2PdfLoaded();
+          const hist = loadStore(KEYS.history, []);
+          report = buildHistoryPdfReport(hist);
+          document.body.appendChild(report);
+          await window.html2pdf().set({
+            margin: [10, 10, 12, 10],
+            filename: payload.filename,
+            image: { type: "jpeg", quality: 0.96 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+            pagebreak: { mode: ["css", "legacy"], avoid: [".tynex-pdf-card"] }
+          }).from(report).save();
+          fb.className = "feedback ok";
+          fb.textContent = `PDF-файл ${payload.filename} сформирован.`;
+        } catch (err) {
+          fb.className = "feedback err";
+          fb.textContent = `Не удалось сформировать PDF: ${err?.message || "ошибка генерации"}. Проверьте подключение к интернету и повторите попытку.`;
+        } finally {
+          if (report) report.remove();
+          downloadBtn.disabled = false;
+        }
+        return;
+      }
       const bom = activeExportFmt === "json" ? "" : "\uFEFF";
       const blob = new Blob([bom + payload.content], { type: payload.mime });
       const url = URL.createObjectURL(blob);
@@ -3717,9 +4701,9 @@
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      const fb = document.getElementById("exportFeedback");
-      fb.className = "feedback ok";
-      fb.textContent = `Файл ${payload.filename} сформирован и скачан.`;
+      const exportFeedback = document.getElementById("exportFeedback");
+      exportFeedback.className = "feedback ok";
+      exportFeedback.textContent = `Файл ${payload.filename} сформирован и скачан.`;
     }
 
     async function copyCurrentExport() {
@@ -3778,6 +4762,133 @@
     document.getElementById("exportDownloadBtn").addEventListener("click", downloadCurrentExport);
     document.getElementById("exportCopyBtn").addEventListener("click", copyCurrentExport);
 
+    const TYNEX_TRANSLATIONS = {
+      en: {
+        "Обмен активов без кастодиального хранения":"Non-custodial asset exchange",
+        "Сверяйте курсы обмена ChangeNOW в режимах Standard и Fixed-rate, рассчитывайте сумму от отдачи или получения и передавайте параметры заявки в бота.":"Compare ChangeNOW rates in Standard and Fixed-rate modes, calculate by amount sent or received, and submit your order to the bot.",
+        "Перейти к обмену":"Start exchange", "ChangeNOW: ожидание":"ChangeNOW: waiting",
+        "Обмен":"Swap", "Адреса":"Addresses", "История":"History", "Кабинет":"Account",
+        "Гид":"Guide", "Поддержка":"Support", "Закрыть":"Close",
+        "Выберите свою заявку и опишите вопрос. Обращение попадёт в закрытый чат поддержки; ответ оператора придёт вам в Telegram.":"Select your order and describe the issue. Your request will be sent to private support; the reply will arrive in Telegram.",
+        "Связанная заявка":"Related order", "Без привязки к заявке":"No linked order", "Сообщение":"Message", "Отправить обращение":"Send request",
+        "Логика расчёта:":"Calculation mode:", "Отдам ровно":"Exact amount sent", "Получу ровно":"Exact amount received",
+        "ОТДАЁТЕ":"YOU SEND", "ПОЛУЧАЕТЕ":"YOU RECEIVE", "Курс: —":"Rate: —", "Рассчитать курс":"Get quote",
+        "плавающий":"floating", "Сеть выплаты":"Payout network", "Комиссия сети (est.)":"Network fee (est.)",
+        "ID котировки (rateId)":"Quote ID (rateId)", "Адрес кошелька получения":"Recipient wallet address",
+        "Подставить сохранённый":"Use saved", "✕ Очистить":"✕ Clear", "Вставить":"Paste", "важно для бирж":"important for exchanges",
+        "Тег / Memo":"Tag / Memo", "не требуется":"not required", "Подтверждаю, что сеть кошелька совпадает с выбранной сетью получения.":"I confirm that my wallet network matches the selected payout network.",
+        "Отдельно подтверждаю корректность Memo / Destination Tag.":"I separately confirm that the Memo / Destination Tag is correct.",
+        "Передать заявку в бота":"Send order to bot", "Сохранить адрес для актива":"Save address for asset", "Сохранить адрес":"Save address",
+        "Сохранённые адреса":"Saved addresses", "История расчётов":"Quote history", "Экспорт":"Export", "Формат JSON":"JSON format",
+        "Таблица CSV":"CSV table", "Отчёт TXT":"TXT report", "Документ PDF":"PDF document", "Очистить":"Clear", "ЛИЧНЫЙ КАБИНЕТ":"MY ACCOUNT",
+        "Обновить":"Refresh", "Всего обменов":"Total exchanges", "Завершено":"Completed", "Активные":"Active", "Комиссия сервиса":"Service fee",
+        "Привязка аккаунта":"Account connection", "Telegram":"Telegram", "Продолжить с Google":"Continue with Google",
+        "Вход по номеру телефона":"Sign in with phone", "Получить SMS-код":"Get SMS code", "Код из SMS":"SMS code",
+        "Подтвердить номер":"Verify number", "Выйти из аккаунта":"Sign out", "СТАТИСТИКА":"STATISTICS",
+        "АНАЛИТИКА TYNEX · АДМИНИСТРАТОР":"TYNEX ANALYTICS · ADMIN", "Открытия Mini App · 24 ч":"Mini App opens · 24h",
+        "Создано заявок · 24 ч":"Orders created · 24h", "ИСТОРИЯ ОБМЕНОВ":"EXCHANGE HISTORY", "СОХРАНЁННЫЕ КОШЕЛЬКИ":"SAVED WALLETS",
+        "ИЗБРАННЫЕ ПАРЫ":"FAVORITE PAIRS", "+ Текущая пара":"+ Current pair", "Быстрый гид по терминалу":"Quick terminal guide",
+        "Пройдите интерактивный тур по ключевым элементам или следуйте шагам ниже.":"Take an interactive tour of the key features or follow the steps below.",
+        "Запустить интерактивный тур":"Start interactive tour", "Экспорт истории заявок":"Export order history", "Копировать":"Copy",
+        "Скачать файл":"Download file", "Выйти":"Exit", "< Назад":"< Back", "Далее >":"Next >"
+      },
+      de: {
+        "Обмен активов без кастодиального хранения":"Krypto-Tausch ohne Verwahrung",
+        "Сверяйте курсы обмена ChangeNOW в режимах Standard и Fixed-rate, рассчитывайте сумму от отдачи или получения и передавайте параметры заявки в бота.":"Vergleichen Sie ChangeNOW-Kurse im Standard- und Fixed-Rate-Modus, berechnen Sie nach Sende- oder Empfangsbetrag und übermitteln Sie den Auftrag an den Bot.",
+        "Перейти к обмену":"Zum Tausch", "ChangeNOW: ожидание":"ChangeNOW: wartet",
+        "Обмен":"Tausch", "Адреса":"Adressen", "История":"Verlauf", "Кабинет":"Konto",
+        "Гид":"Guide", "Поддержка":"Support", "Закрыть":"Schließen",
+        "Выберите свою заявку и опишите вопрос. Обращение попадёт в закрытый чат поддержки; ответ оператора придёт вам в Telegram.":"Wählen Sie Ihren Auftrag und beschreiben Sie das Problem. Ihre Anfrage geht an den privaten Support; die Antwort erhalten Sie in Telegram.",
+        "Связанная заявка":"Zugehöriger Auftrag", "Без привязки к заявке":"Kein Auftrag verknüpft", "Сообщение":"Nachricht", "Отправить обращение":"Anfrage senden",
+        "Логика расчёта:":"Berechnungsmodus:", "Отдам ровно":"Exakter Sendebetrag", "Получу ровно":"Exakter Empfangsbetrag",
+        "ОТДАЁТЕ":"SIE SENDEN", "ПОЛУЧАЕТЕ":"SIE ERHALTEN", "Курс: —":"Kurs: —", "Рассчитать курс":"Kurs berechnen",
+        "плавающий":"variabel", "Сеть выплаты":"Auszahlungsnetzwerk", "Комиссия сети (est.)":"Netzwerkgebühr (ca.)",
+        "ID котировки (rateId)":"Kurs-ID (rateId)", "Адрес кошелька получения":"Empfänger-Wallet-Adresse",
+        "Подставить сохранённый":"Gespeicherten nutzen", "✕ Очистить":"✕ Löschen", "Вставить":"Einfügen", "важно для бирж":"wichtig für Börsen",
+        "Тег / Memo":"Tag / Memo", "не требуется":"nicht erforderlich", "Подтверждаю, что сеть кошелька совпадает с выбранной сетью получения.":"Ich bestätige, dass das Wallet-Netzwerk dem ausgewählten Auszahlungsnetzwerk entspricht.",
+        "Отдельно подтверждаю корректность Memo / Destination Tag.":"Ich bestätige zusätzlich, dass Memo / Destination Tag korrekt ist.",
+        "Передать заявку в бота":"Auftrag an Bot senden", "Сохранить адрес для актива":"Adresse für Asset speichern", "Сохранить адрес":"Adresse speichern",
+        "Сохранённые адреса":"Gespeicherte Adressen", "История расчётов":"Kursverlauf", "Экспорт":"Export", "Формат JSON":"JSON-Format",
+        "Таблица CSV":"CSV-Tabelle", "Отчёт TXT":"TXT-Bericht", "Документ PDF":"PDF-Dokument", "Очистить":"Löschen", "ЛИЧНЫЙ КАБИНЕТ":"MEIN KONTO",
+        "Обновить":"Aktualisieren", "Всего обменов":"Tausche gesamt", "Завершено":"Abgeschlossen", "Активные":"Aktiv", "Комиссия сервиса":"Servicegebühr",
+        "Привязка аккаунта":"Kontoverknüpfung", "Telegram":"Telegram", "Продолжить с Google":"Mit Google fortfahren",
+        "Вход по номеру телефона":"Mit Telefonnummer anmelden", "Получить SMS-код":"SMS-Code erhalten", "Код из SMS":"SMS-Code",
+        "Подтвердить номер":"Nummer bestätigen", "Выйти из аккаунта":"Abmelden", "СТАТИСТИКА":"STATISTIK",
+        "АНАЛИТИКА TYNEX · АДМИНИСТРАТОР":"TYNEX-ANALYTIK · ADMIN", "Открытия Mini App · 24 ч":"Mini-App-Aufrufe · 24 Std.",
+        "Создано заявок · 24 ч":"Erstellte Aufträge · 24 Std.", "ИСТОРИЯ ОБМЕНОВ":"TAUSCHVERLAUF", "СОХРАНЁННЫЕ КОШЕЛЬКИ":"GESPEICHERTE WALLETS",
+        "ИЗБРАННЫЕ ПАРЫ":"FAVORITENPAARE", "+ Текущая пара":"+ Aktuelles Paar", "Быстрый гид по терминалу":"Kurzanleitung zum Terminal",
+        "Пройдите интерактивный тур по ключевым элементам или следуйте шагам ниже.":"Machen Sie eine interaktive Tour durch die wichtigsten Funktionen oder folgen Sie den Schritten unten.",
+        "Запустить интерактивный тур":"Interaktive Tour starten", "Экспорт истории заявок":"Auftragsverlauf exportieren", "Копировать":"Kopieren",
+        "Скачать файл":"Datei herunterladen", "Выйти":"Beenden", "< Назад":"< Zurück", "Далее >":"Weiter >"
+      }
+    };
+
+    const originalTextNodes = new WeakMap();
+    const originalAttributes = new WeakMap();
+    let activeInterfaceLanguage = "ru";
+    function translateInterfaceText(root = document) {
+      const dict = TYNEX_TRANSLATIONS[activeInterfaceLanguage] || {};
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue);
+        const original = originalTextNodes.get(node);
+        const trimmed = original.trim();
+        if (!trimmed) continue;
+        const translated = dict[trimmed];
+        if (translated) node.nodeValue = original.replace(trimmed, translated);
+        else if (activeInterfaceLanguage === "ru") node.nodeValue = original;
+      }
+      const attrMap = {
+        "Обновить курс принудительно": activeInterfaceLanguage === "en" ? "Force refresh rate" : activeInterfaceLanguage === "de" ? "Kurs erzwingen" : "Обновить курс принудительно",
+        "Выбрать язык": activeInterfaceLanguage === "en" ? "Choose language" : activeInterfaceLanguage === "de" ? "Sprache wählen" : "Выбрать язык"
+      };
+      root.querySelectorAll?.("[title], [aria-label]").forEach((el) => ["title", "aria-label"].forEach((attr) => {
+        const value = el.getAttribute(attr); if (!value) return;
+        if (!originalAttributes.has(el)) originalAttributes.set(el, {});
+        if (!(attr in originalAttributes.get(el))) originalAttributes.get(el)[attr] = value;
+        const original = originalAttributes.get(el)[attr];
+        el.setAttribute(attr, attrMap[original] || original);
+      }));
+    }
+    function setInterfaceLanguage(lang) {
+      if (!(["ru", "en", "de"].includes(lang))) lang = "ru";
+      activeInterfaceLanguage = lang;
+      document.documentElement.lang = lang;
+      try { localStorage.setItem("tynex_language", lang); } catch (_) {}
+      document.getElementById("currentLanguageCode").textContent = lang.toUpperCase();
+      const languageFlags = { ru: "🇷🇺", en: "🇬🇧", de: "🇩🇪" };
+      document.getElementById("currentLanguageFlag").textContent = languageFlags[lang];
+      document.querySelectorAll(".language-option").forEach((option) => {
+        const selected = option.dataset.language === lang;
+        option.classList.toggle("active", selected);
+        option.setAttribute("aria-current", selected ? "true" : "false");
+      });
+      translateInterfaceText();
+    }
+    const languageSwitcher = document.getElementById("languageSwitcher");
+    const languageTrigger = document.getElementById("languageTrigger");
+    const languageMenu = document.getElementById("languageMenu");
+    function closeLanguageMenu() {
+      languageMenu.classList.remove("open");
+      languageTrigger.setAttribute("aria-expanded", "false");
+    }
+    languageTrigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const open = !languageMenu.classList.contains("open");
+      languageMenu.classList.toggle("open", open);
+      languageTrigger.setAttribute("aria-expanded", String(open));
+    });
+    document.querySelectorAll(".language-option").forEach((option) => option.addEventListener("click", () => {
+      setInterfaceLanguage(option.dataset.language);
+      closeLanguageMenu();
+    }));
+    document.addEventListener("click", (event) => { if (!languageSwitcher.contains(event.target)) closeLanguageMenu(); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeLanguageMenu(); });
+    let savedLanguage = "ru";
+    try { savedLanguage = localStorage.getItem("tynex_language") || "ru"; } catch (_) {}
+    setInterfaceLanguage(savedLanguage);
+
     initSelects();
     const initialSendButton = document.getElementById("sendOrderBtn");
     if (initialSendButton) initialSendButton.disabled = true;
@@ -3790,6 +4901,12 @@
     queryMin(getAsset(document.getElementById("fromAsset").value), getAsset(document.getElementById("toAsset").value));
     renderAddresses();
     renderHistory();
+    initFirebaseAuth();
+    if (tg?.initData) {
+      appOpenTracked = true;
+      apiRequest("/api/analytics/event", { method: "POST", body: { event: "app_open" } }).catch(() => { appOpenTracked = false; });
+      refreshProfile();
+    }
     switchView("introView");
   </script>
 </body>
