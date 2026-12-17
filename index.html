@@ -3142,7 +3142,9 @@ async function boot() {
   if (profileData && !allowed() && !administrator()) notify(profileData.registration_message);
   if (administrator()) {
     notify("");
-    if (new URL(location.href).searchParams.get("tynex_control")==="1") openAppTab("control");
+    if (controlLaunch) openAppTab("control");
+  } else if (controlLaunch && profileData) {
+    notify("Доступ не подтверждён. Получите новую кнопку через /admin в личном чате с ботом.");
   }
   if (profileData) api("/api/analytics/event", { event: "app_open" }).catch(() => {});
   document.addEventListener("visibilitychange", () => {
@@ -5158,7 +5160,13 @@ function filterIssues() {
 $("issueFilter").oninput = filterIssues;
 click("refreshOps",analytics,"adminToolsFeedback");
 
-let staffSession="", ownerSession="";
+const launchUrl = new URL(location.href);
+let staffSession="", ownerSession=launchUrl.searchParams.get("control_ticket") || "";
+const controlLaunch = Boolean(ownerSession);
+if (controlLaunch) {
+  launchUrl.searchParams.delete("control_ticket");
+  try { history.replaceState(history.state, "", launchUrl.href); } catch {}
+}
 const panel = $("control"),
   area = $("controlBody"),
   legacy = $("existingTools");
