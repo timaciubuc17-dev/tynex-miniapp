@@ -1875,6 +1875,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             <button class="seg-btn" data-tab="addrPane" type="button">Адреса</button>
             <button class="seg-btn" data-tab="histPane" type="button">История</button>
             <button class="seg-btn" data-tab="profilePane" type="button">Кабинет</button>
+            <button id="openControl" class="seg-btn" data-tab="control" type="button" hidden>Центр управления</button>
             <button id="learnTopBtn" class="seg-btn" data-tab="learnPane" type="button">Гид</button>
             <button id="supportTopBtn" class="seg-btn" data-tab="supportPane" type="button">Поддержка</button>
           </nav>
@@ -2101,7 +2102,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 
 
       <div id="profilePane" class="pane" hidden>
-<button type="button" class="btn-main" id="openControl" hidden>Центр управления</button>
+
         <div class="panel">
           <div class="field-head">
             <span class="profile-section-title">ЛИЧНЫЙ КАБИНЕТ</span>
@@ -2151,6 +2152,27 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <div id="smsCountdown" class="inline-check"></div>
 <p class="entry-meta">Достаточно Google или SMS. За SMS оператор может взять плату.</p></div>
         </div>
+
+        <div class="panel">
+          <div class="field-head"><span class="profile-section-title">ИСТОРИЯ ОБМЕНОВ</span></div>
+          <div id="profileOrders"><div class="empty">Загружаем серверную историю...</div></div>
+        </div>
+        <div class="panel">
+          <div class="field-head"><span class="profile-section-title">СОХРАНЁННЫЕ КОШЕЛЬКИ</span></div>
+          <div id="profileWallets"><div class="empty">Загружаем адреса...</div></div>
+        </div>
+        <div class="panel">
+          <div class="field-head"><span class="profile-section-title">ИЗБРАННЫЕ ПАРЫ</span>
+            <button id="favoriteCurrentPairBtn" class="action-link" type="button">+ Текущая пара</button>
+          </div>
+          <div id="profileFavorites"><div class="empty">Пока нет избранных направлений.</div></div>
+        </div>
+      </div>
+
+      <section id="control" class="pane" hidden aria-label="Центр управления">
+<header><div class="line"><strong>Центр управления</strong><small id="staffRole"></small><button style="margin-left:auto" id="exitControl">Закрыть</button></div>
+<nav id="controlNav"></nav><div role="status" id="controlMsg"></div></header>
+<section id="controlBody"></section><section id="existingTools" hidden>
         <div id="adminToolsPanel" class="panel admin-center-panel" hidden>
           <div class="admin-center-head">
             <div>
@@ -2239,22 +2261,8 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
           <div id="adminBackupVerifyResult" class="entry-meta" role="status" aria-live="polite">Проверка резервной копии ещё не запускалась.</div>
           
         </div>
-        <div class="panel">
-          <div class="field-head"><span class="profile-section-title">ИСТОРИЯ ОБМЕНОВ</span></div>
-          <div id="profileOrders"><div class="empty">Загружаем серверную историю...</div></div>
-        </div>
-        <div class="panel">
-          <div class="field-head"><span class="profile-section-title">СОХРАНЁННЫЕ КОШЕЛЬКИ</span></div>
-          <div id="profileWallets"><div class="empty">Загружаем адреса...</div></div>
-        </div>
-        <div class="panel">
-          <div class="field-head"><span class="profile-section-title">ИЗБРАННЫЕ ПАРЫ</span>
-            <button id="favoriteCurrentPairBtn" class="action-link" type="button">+ Текущая пара</button>
-          </div>
-          <div id="profileFavorites"><div class="empty">Пока нет избранных направлений.</div></div>
-        </div>
-      </div>
-
+</section>
+</section>
       <div id="learnPane" class="pane" hidden>
         <div class="panel">
           <h2 class="learn-section-title">Быстрый гид по терминалу</h2>
@@ -2357,13 +2365,19 @@ body:has(#control[open]){overflow:hidden}
 #decision{width:min(440px,93vw)}
 #decisionText,#control .rows{white-space:pre-wrap;overflow-wrap:anywhere}
 #control [hidden]{display:none!important}
-#openControl{order:-5}
+#control{width:100%;max-width:100%;max-height:none;overflow:visible;box-sizing:border-box}
+#control header{position:static;border-radius:20px 20px 0 0}
+#control section{min-width:0;padding:12px}
+#control .sheet, #control button{max-width:100%;box-sizing:border-box}
+#openControl{color:var(--accent);white-space:normal;line-height:1.15}
+#openControl.active{background:#85ead4;color:#082924}
+.nav-strip > .seg.owner-nav{grid-template-columns:repeat(4,minmax(0,1fr)) 1.65fr .7fr 1.25fr}
+@media(max-width:720px){
+.nav-strip > .seg.owner-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+#openControl{grid-column:span 2}
+}
 </style>
-<dialog id="control" aria-label="Центр управления">
-<header><div class="line"><strong>Центр управления</strong><small id="staffRole"></small><button style="margin-left:auto" id="exitControl">Закрыть</button></div>
-<nav id="controlNav"></nav><div role="status" id="controlMsg"></div></header>
-<section id="controlBody"></section><section id="existingTools" hidden></section>
-</dialog>
+
 <dialog id="decision"><form method="dialog"><h3>Подтвердите действие</h3><div id="decisionText"></div><br><div class="line"><button value="no" autofocus>Назад</button><button value="yes">Подтвердить</button></div></form></dialog>
   <script>
 "use strict";
@@ -2449,7 +2463,8 @@ const text = (id, value) => ($(id).textContent = value);
 const esc = escapeHtml;
 const googlePage = new URL(location.href).searchParams.get("auth") === "google";
 const allowed = () => profileData?.profile?.can_exchange === true;
-const administrator = () => profileData?.profile?.is_admin === true;
+const administrator = () => profileData?.profile?.is_admin === true && profileData.profile.admin_role === "SuperAdmin";
+const controlActive = () => currentTab === "control" && administrator();
 const regWarning = "Для обмена подтвердите Google или номер телефона в «Кабинете».";
 const recovery =
   "Забыли указать Memo/Tag для TON, XRP или XLM? Выбрали другую сеть или отправили сумму ниже минимума либо больше указанной? Не отправляйте деньги повторно. Напишите в поддержку ChangeNOW. Укажите ID обмена, хеш перевода, сеть, сумму, время UTC, адрес депозита и пропущенный тег. Попросите проверить зачисление или возврат. Возврат не гарантирован, возможна комиссия. Никому не сообщайте seed, ключ или SMS-код.";
@@ -2463,7 +2478,7 @@ let currentTab = "",
   orderRun = 0;
 const notify = (msg) => {
   text("notice", msg || "");
-  if ($("control").open && msg) feedback(msg);
+  if (controlActive() && msg) feedback(msg);
 };
 click("toggleRegistration", () => {
   if (!administrator()) return;
@@ -2520,6 +2535,7 @@ async function api(path, body = null, token = null) {
   const headers = { Accept: "application/json" };
   if (body !== null) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = "Bearer " + token;
+  if (ownerSession && path.startsWith("/api/")) headers["X-Owner-Session"]=ownerSession;
   if (path.startsWith("/api/admin/") && staffSession) headers["X-Admin-Session"]=staffSession;
   if (!["/api/auth/config", "/api/auth/proof"].includes(path)) {
     if (!initData) throw new Error("Откройте Mini App через /app в личном чате с ботом.");
@@ -2550,9 +2566,9 @@ async function api(path, body = null, token = null) {
   if (!r.ok || !d.ok) {
     if(d.code==="otp_required" && path.startsWith("/api/admin/")){
       staffSession="";
-      if(panel.open) unlockView();
+      if(controlActive()) unlockView();
     }
-    if(panel.open && path.startsWith("/api/admin/"))feedback(d.error||"Ошибка сервера",true);
+    if(controlActive() && path.startsWith("/api/admin/"))feedback(d.error||"Ошибка сервера",true);
     if (path !== "/api/me" && (accessDenied(d.code) ||
         (!path.startsWith("/api/auth/") && (r.status === 401 || (r.status === 403 && !d.code))))) {
       if (d.code === "registration_required") {
@@ -2585,6 +2601,8 @@ function click(id, fn, feedback = "notice") {
   });
 }
 function openAppTab(id) {
+  if (id === "control" && !administrator()) id = "profilePane";
+  if (currentTab === "control" && id !== currentTab) leaveControl();
   if (!allowed() && ["swapPane", "addrPane"].includes(id)) {
     id = "profilePane";
     notify(profileData?.registration_message || regWarning);
@@ -2597,6 +2615,7 @@ function openAppTab(id) {
     .forEach((el) => show(el.id, el.id === id, id === "profilePane" ? "flex" : "block"));
   document.querySelectorAll(".seg-btn").forEach((el) => el.classList.toggle("active", el.dataset.tab === id));
   window.scrollTo(0, 0);
+  if (id === "control") loadSection("overview");
 }
 document.querySelectorAll(".seg-btn").forEach((el) =>
   el.addEventListener("click", () => {
@@ -2809,11 +2828,13 @@ async function refreshProfile() {
       for (const k of ["orders", "cases", "intents"]) d[k] = profileData[k];
     }
     profileData = d;
-    renderLocalHistory();
+    ownerSession = d.owner_session || "";
     const p = d.profile,
       st = d.stats;
     if(!administrator())clearControl();
     show("openControl",administrator());
+    $("openControl").parentElement.classList.toggle("owner-nav",administrator());
+    renderLocalHistory();
     show("adminToolsPanel",manager());
     show("adminAnalyticsPanel",manager());
     show("toggleRegistration", administrator() && !p.is_registered);
@@ -2850,7 +2871,7 @@ async function refreshProfile() {
     if (p.is_registered && phoneConfirmationResult) cancelAuth();
     renderSaved();
     renderOrders();
-    if (panel.open && !legacy.hidden && section==="tools" && manager()) await refreshAdmin();
+    if (controlActive()) refreshDue();
   } catch (e) {
     if (n !== profileRun) return;
     if (accessDenied(e.code, e.status)) locked();
@@ -3119,7 +3140,10 @@ async function boot() {
   if (profileData && !profileData.profile.is_registered) initFirebaseAuth();
   if (allowed() && !administrator()) openAppTab("swapPane");
   if (profileData && !allowed() && !administrator()) notify(profileData.registration_message);
-  if (administrator()) notify("");
+  if (administrator()) {
+    notify("");
+    if (new URL(location.href).searchParams.get("tynex_control")==="1") openAppTab("control");
+  }
   if (profileData) api("/api/analytics/event", { event: "app_open" }).catch(() => {});
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
@@ -3128,7 +3152,7 @@ async function boot() {
     }
   });
   setInterval(() => {
-    if (!document.hidden) pollOrders();
+    if (!document.hidden && !controlActive()) pollOrders();
   }, 15000);
   setInterval(tick, 1000);
 }
@@ -3774,7 +3798,7 @@ $("adminAmlManualToggle").onchange = async (e) => {
 async function refreshAdmin() {
   if (!administrator()) return;
   const n = ++adminEpoch;
-  const results = await Promise.allSettled([analytics(), loadUsers(), aml(), auditLog()]);
+  const results = await Promise.allSettled([refreshToolsMetrics(), loadUsers(), aml(), auditLog()]);
   if (manager() && adminEpoch === n)
     text("adminToolsFeedback", results.find((r) => r.reason)?.reason?.message || "Данные обновлены.");
 }
@@ -3819,13 +3843,25 @@ click(
   "adminBackupVerifyResult",
 );
 click("adminToolsRefreshBtn", refreshAdmin);
-click("adminAnalyticsRefreshBtn", analytics);
+click("adminAnalyticsRefreshBtn", refreshToolsMetrics);
 click("adminAmlRefreshBtn", aml);
 click("adminAuditRefreshBtn", auditLog);
-setInterval(() => {
-  if (!document.hidden && panel.open && !legacy.hidden && section==="tools" && manager())
-    analytics().catch((e) => notify(e.message));
-}, 30000);
+const REFRESH_MS = 30 * 60 * 1000;
+let lastOverview=0, overviewRequest=null;
+function refreshDue(){
+  if (!controlActive() || document.hidden || busy || overviewRequest || !lastOverview ||
+      Date.now()-lastOverview < REFRESH_MS || $("decision").open) return;
+  if(section==="overview") loadSection("overview",{},0,true);
+  else if(section==="tools") refreshToolsMetrics();
+}
+setInterval(refreshDue, 10000);
+document.addEventListener("visibilitychange",refreshDue);
+async function refreshToolsMetrics(){
+  if(overviewRequest)return overviewRequest;
+  overviewRequest=analytics();
+  try{await overviewRequest;lastOverview=Date.now()}catch(e){feedback(e.message,true)}
+  finally{overviewRequest=null}
+}
 
 const TOUR_STEPS = [
   {
@@ -5122,11 +5158,11 @@ function filterIssues() {
 $("issueFilter").oninput = filterIssues;
 click("refreshOps",analytics,"adminToolsFeedback");
 
-let staffSession = "";
+let staffSession="", ownerSession="";
 const panel = $("control"),
   area = $("controlBody"),
   legacy = $("existingTools");
-legacy.append($("adminToolsPanel"), $("adminAnalyticsPanel"));
+
 let section = "overview",
   serial = 0,
   busy = false,
@@ -5137,8 +5173,8 @@ let section = "overview",
   pendingKey = "",
   fingerprint = "";
 const staffRole = () => profileData?.profile?.admin_role;
-const manager = () => ["SuperAdmin", "Admin"].includes(staffRole());
-const writable = () => manager() || staffRole() === "Operator";
+const manager = administrator;
+const writable = administrator;
 const tabs = {
   overview: "Обзор",
   users: "Люди",
@@ -5298,28 +5334,22 @@ function unlockView() {
   $("ccotp").maxLength = 6;
 }
 function clearControl() {
-  staffSession = "";
-  serial++;
-  panel.close();
-  $("decision").close();
-  area.replaceChildren();
-  filters = {};
-  config = {};
-  show("openControl", false);
+  staffSession = ownerSession = "";
+  leaveControl();
+  show("openControl",false);
+  $("openControl").parentElement.classList.remove("owner-nav");
+  if (currentTab === "control") openAppTab("profilePane");
 }
-$("exitControl").onclick = () => panel.close();
-panel.onclose = () => {
+$("exitControl").onclick = () => openAppTab("profilePane");
+function leaveControl() {
   serial++;
+  if ($("decision").open) $("decision").close();
   area.replaceChildren();
-  legacy.hidden = true;
-  filters = {};
-  config = {};
-};
-$("openControl").onclick = () => {
-  if (!administrator()) return;
-  panel.showModal();
-  loadSection("overview");
-};
+  legacy.hidden=true;
+  filters={};
+  config={};
+  lastOverview=0;
+}
 function ticketView(d) {
   const t = d.ticket;
   return box(
@@ -5350,6 +5380,8 @@ function dashboard(d) {
       option("days", "Период · UTC", { 1: "Сегодня", 7: "7 дней", 30: "30 дней", 0: "Всё время" }, period),
       button("reload", "", "Обновить"),
     ) +
+    row("Обновлено",date(d.updated_at)+" · каждые 30 минут") +
+    "<small>Клиентские показатели без сотрудников и отмеченных тестовых ID. Оперативная очередь включает все обращения.</small>" +
     '<div class="tiles">' +
     Object.entries(tiles)
       .map(([k, v]) => box("<small>" + esc(k) + "</small><b>" + esc(v) + "</b>"))
@@ -5363,7 +5395,7 @@ function dashboard(d) {
           "Статусы за период",
           desc(Object.fromEntries(Object.entries(s.statuses).map(([k, v]) => [statusName(k), v]))),
         ) +
-        row("Сейчас в очереди", desc(d.queue)),
+        row("Сейчас в очереди", desc(Object.fromEntries(Object.entries(d.queue).map(([k,v])=>[statusName(k),v])))),
     ) +
     "<h3>Сейчас требуют внимания</h3>" +
     (d.pending
@@ -5450,12 +5482,14 @@ function users(d) {
           guest: "Без регистрации",
           blocked: "Заблокированы",
           staff: "Сотрудники",
+          customer: "Клиенты",
+          test: "Тестовые аккаунты",
         },
         filters.status,
       ),
       button("filter", "", "Найти", "go"),
     ) +
-    (manager() ? "<small>Точный поиск контактов доступен после подтверждения в новой версии.</small>" : "") +
+    "<small>Поиск по телефону и почте работает для подтверждённых контактов, сохранённых в поисковом индексе. Роль сотрудника не открывает доступ к этому разделу.</small>" +
     (d.items
       .map((u) => {
         const id = u.user_id,
@@ -5644,24 +5678,25 @@ function sendView() {
       "<small>Перед отправкой откроется предпросмотр. Доставка отображается в обзоре.</small>",
   );
 }
-async function loadSection(page, values = {}, skip = 0) {
-  if (!administrator() || !panel.open) return;
+async function loadSection(page, values = {}, skip = 0, automatic = false) {
+  if (!administrator() || !controlActive()) return;
   if (profileData.profile.admin_otp && !staffSession) {
     unlockView();
     return;
   }
+  if (page==="overview" && document.hidden) return;
   const n = ++serial;
   section = page;
   filters = values;
   offset = skip;
   text("staffRole", staffRole());
   feedback("Загрузка…");
-  panel.scrollTop = 0;
+  if(!automatic) panel.scrollTop = 0;
   $("controlNav").innerHTML = Object.entries(tabs)
     .filter(([k]) => manager() || ["overview", "users", "orders"].includes(k) || (k === "send" && writable()))
     .map(([k, t]) => button("tab", k, t, k === page ? "active" : ""))
     .join("");
-  area.replaceChildren();
+  if(!automatic) area.replaceChildren();
   legacy.hidden = page !== "tools";
   area.hidden = !legacy.hidden;
   try {
@@ -5669,8 +5704,17 @@ async function loadSection(page, values = {}, skip = 0) {
       await refreshAdmin();
     } else if (page === "send" && writable()) area.innerHTML = sendView();
     else {
-      const d = await api("/api/admin/console/read", { ...values, page, days: period, offset: skip });
-      if (!panel.open || serial !== n) return;
+      const query = { ...values, page, days: period, offset: skip };
+      if(page==="overview" && overviewRequest){
+        await overviewRequest.catch(()=>{});
+        if(n!==serial || !controlActive() || document.hidden)return;
+      }
+      const result = api("/api/admin/console/read",query);
+      if(page==="overview")overviewRequest=result;
+      let d;
+      try{d=await result}finally{if(overviewRequest===result)overviewRequest=null}
+      if(page==="overview" && n===serial)lastOverview=Date.now();
+      if (!controlActive() || serial !== n) return;
       if (d.role !== staffRole()) {
         clearControl();
         await refreshProfile();
@@ -5697,7 +5741,7 @@ panel.addEventListener("click", async (e) => {
   const { op, value } = el.dataset;
   if (op === "tab") return loadSection(value);
   if (["tools", "orders"].includes(op)) return loadSection(op);
-  if (op === "reload") return loadSection(section, filters, offset);
+  if (op === "reload") { if(!overviewRequest) return loadSection(section, filters, offset); return; }
   if (op === "next" || op === "prev") return loadSection(section, filters, offset + (op === "next" ? 20 : -20));
   if (op === "ticket") return loadSection("ticket", { ticket: value });
   if (op === "user") return loadSection("users", { q: value });
@@ -5729,7 +5773,7 @@ panel.addEventListener("click", async (e) => {
     }
     if (op === "unlock") {
       const d = await api("/api/admin/console/unlock", { code: val("otp") });
-      if (panel.open) {
+      if (controlActive()) {
         staffSession = d.session;
         await loadSection("overview");
       }
