@@ -1,0 +1,9 @@
+Flask
+requests
+pyTelegramBotAPI
+cryptography
+phonenumbers
+waitress
+PyJWT
+qrcode
+Pillow
