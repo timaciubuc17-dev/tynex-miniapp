@@ -7927,6 +7927,24 @@ def invoices(c,uid):
         CASE WHEN status='pending' THEN url END payment_url FROM vip_invoices
         WHERE uid=? ORDER BY status='pending' DESC,created DESC""",(uid,))]
 
+def vip_config_errors(plan=None):
+    # Return setting names only. A missing price must not block other plans.
+    missing = []
+    if not STRIPE:
+        missing.append("STRIPE_SECRET_KEY")
+    if not HOOK:
+        missing.append("STRIPE_WEBHOOK_SECRET")
+    for code, (_, _, price_id) in PLANS.items():
+        if (plan is None or plan == code) and not price_id:
+            missing.append("STRIPE_PRICE_" + code.upper())
+    if not VIP_KEY:
+        missing.append("CHANGENOW_VIP_API_KEY")
+    errors = ["Не заданы " + ", ".join(missing)] if missing else []
+    if VIP_KEY and VIP_KEY == CHANGENOW_API_KEY:
+        errors.append("CHANGENOW_VIP_API_KEY совпадает с CHANGENOW_API_KEY. Нужен отдельный ключ для VIP-курса")
+    return ". ".join(errors)
+
+
 def stripe_call(path,data=None,key=None):
     headers={"Authorization":"Bearer "+STRIPE}
     if key:
@@ -7936,13 +7954,18 @@ def stripe_call(path,data=None,key=None):
             "https://api.stripe.com/v1/checkout/sessions"+path,headers=headers,data=data,
             timeout=(3,9),allow_redirects=False)
         if r.status_code != 200:
+            # Never log the body, Authorization, or the Checkout URL.
+            request_id = r.headers.get("Request-Id", "")
+            logging.error("vip_stripe HTTP=%s request_id=%s", r.status_code,
+                          request_id if re.fullmatch(r"req_[A-Za-z0-9]{1,80}", request_id) else "-")
             if key and r.status_code in (400,401,403,404):
                 with tx() as c:
                     c.execute("UPDATE vip_invoices SET status='failed' WHERE id=? AND sid IS NULL AND status='pending'",(key,))
-            raise ValueError()
+            raise Problem("Stripe отклонил запрос. Проверьте счёт позже.",503,"stripe_http_error")
         return r.json()
-    except (ValueError,requests.RequestException):
-        raise Problem("Stripe недоступен. Проверьте счёт позже.",503) from None
+    except (ValueError,requests.RequestException) as exc:
+        logging.error("vip_stripe %s", type(exc).__name__)
+        raise Problem("Stripe недоступен. Проверьте счёт позже.",503,"stripe_unavailable") from None
 
 def reconcile(i,s):
     if (s.get("client_reference_id")!=i["id"] or s.get("currency")!="eur" or
@@ -7984,8 +8007,13 @@ def vip_invoice():
     days,cents,price=PLANS[plan]
     with tx() as c:
         require_exchange(uid,c)
-        if not STRIPE or not HOOK or not price or not VIP_KEY or VIP_KEY==CHANGENOW_API_KEY:
-            raise Problem("Оплата временно недоступна. Проверьте настройки Stripe и VIP-курса.",503)
+        issue = vip_config_errors(plan)
+        if issue:
+            logging.error("vip_config plan=%s %s", plan, issue)
+            message = "Оплата VIP временно недоступна. Обратитесь в поддержку."
+            if uid == TYNEX_OWNER_ID:
+                message = "Проверьте переменные Render. " + issue + "."
+            raise Problem(message,503,"vip_config")
         expire_invoices(c)
         now=int(time.time())
         c.execute("""INSERT OR IGNORE INTO vip_invoices(id,uid,plan,days,cents,price,status,created,expires)
@@ -8124,6 +8152,10 @@ def tier_limits(limits,active):
     return result
 
 def main():
+    issue = vip_config_errors()
+    if issue:
+        logging.warning("vip_config %s", issue)
+
     def request_shutdown(signum, frame):
         stopping.set()
 
