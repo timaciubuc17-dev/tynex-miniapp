@@ -59,9 +59,6 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ENV_FILE = os.path.join(BASE_DIR, ".env")
 ORDERS_FILE = os.path.join(BASE_DIR, "orders_history.json")
 WALLETS_FILE = os.path.join(BASE_DIR, "saved_wallets.json")
-DB_FILE = os.path.join(BASE_DIR, "tynex.db")
-BACKUPS_DIR = os.path.join(BASE_DIR, "backups")
-PENDING_ORDER_JOURNAL_DIR = os.path.join(BASE_DIR, "pending_order_journal")
 BACKUP_INTERVAL_SECONDS = 6 * 3600
 KEEP_BACKUPS_COUNT = 7
 
@@ -85,11 +82,15 @@ def load_dotenv_file(path):
 
 
 load_dotenv_file(ENV_FILE)
+DB_FILE = os.getenv("TYNEX_DB_FILE") or os.path.join(BASE_DIR,"tynex.db")
+DATA_DIR = os.path.dirname(os.path.abspath(DB_FILE))
+BACKUPS_DIR = os.path.join(DATA_DIR,"backups")
+PENDING_ORDER_JOURNAL_DIR = os.path.join(DATA_DIR,"pending_order_journal")
 
 TOKEN = os.environ.get("TYNEX_BOT_TOKEN", "").strip()
 CHANGENOW_API_KEY = os.environ.get("CHANGENOW_API_KEY", "").strip()
 CN_BASE_URL = "https://api.changenow.io/v2"
-WEBAPP_URL = os.environ.get("TYNEX_WEBAPP_URL", "").strip()
+WEBAPP_URL = os.environ.get("TYNEX_WEBAPP_URL", os.getenv("WEBAPP_URL","")).strip()
 STALE_WAITING_HOURS = 3
 DRAFT_TTL_MINUTES = 45
 DRAFT_SWEEP_INTERVAL_SECONDS = 300
@@ -1529,6 +1530,8 @@ def db_create_ticket(user_id, chat_id, order_id, message_text, photo_id=""):
             ),
         )
         ticket_id = int(cur.lastrowid)
+        if premium(db._conn,user_id):
+            db._conn.execute("UPDATE support_tickets SET priority=1 WHERE ticket_id=?",(ticket_id,))
         if photo_id:
             db._conn.execute("UPDATE support_tickets SET photo_id=? WHERE ticket_id=?",(photo_id,ticket_id))
         db._conn.commit()
@@ -2416,8 +2419,8 @@ def validate_memo_tag(asset_label, memo_text):
     return True, tag
 
 
-def cn_headers():
-    return {"x-changenow-api-key": CHANGENOW_API_KEY, "Content-Type": "application/json"}
+def cn_headers(active=False):
+    return {"x-changenow-api-key": VIP_KEY if active else CHANGENOW_API_KEY, "Content-Type": "application/json"}
 
 
 def invalid_constant(_):
@@ -2436,10 +2439,10 @@ def provider_response(response):
         raise Problem(UNAVAILABLE, 502, "provider") from None
 
 
-def cn_get(path, params):
+def cn_get(path, params, active=False):
     try:
         response = requests.get(
-            CN_BASE_URL + path, params=params, headers=cn_headers(), timeout=(3, 8), allow_redirects=False
+            CN_BASE_URL + path, params=params, headers=cn_headers(active), timeout=(3, 8), allow_redirects=False
         )
         if path in ("/exchange/range", "/exchange/estimated-amount") and response.status_code in (400, 422):
             try:
@@ -2539,9 +2542,9 @@ def check_pair(data, params, required=False):
                 raise Problem("Пара или сеть в ответе ChangeNOW не совпадает.", 502)
 
 
-def cn_range_limits(give_label, get_label, flow="standard"):
+def cn_range_limits(give_label, get_label, flow="standard", active=False):
     p = pair_params(give_label, get_label, flow)
-    data = cn_get("/exchange/range", p)
+    data = cn_get("/exchange/range", p, active)
     check_pair(data, p)
     low = money(data.get("minAmount"), True)
     high = money(data["maxAmount"]) if data.get("maxAmount") is not None else None
@@ -2558,7 +2561,7 @@ def check_limits(value, limits, asset):
         )
 
 
-def cn_estimate_quote(give_label, get_label, amount, flow="standard", calc_mode="direct"):
+def cn_estimate_quote(give_label, get_label, amount, flow="standard", calc_mode="direct", active=False):
     p = pair_params(give_label, get_label, flow)
     if calc_mode not in ("direct", "reverse"):
         raise Problem("Неверное направление расчёта.")
@@ -2567,7 +2570,7 @@ def cn_estimate_quote(give_label, get_label, amount, flow="standard", calc_mode=
     p[field] = fmt_amount(amount)
     if flow == "fixed-rate":
         p["useRateId"] = "true"
-    data = cn_get("/exchange/estimated-amount", p)
+    data = cn_get("/exchange/estimated-amount", p, active)
     check_pair(data, p)
     a, b = money(data.get("fromAmount")), money(data.get("toAmount"))
     if data.get("type", calc_mode) != calc_mode:
@@ -2611,10 +2614,14 @@ def make_quote(uid, give, get, amount, flow, mode):
     except ValueError:
         raise Problem("Введите положительное число без экспоненты, до 18 знаков после запятой.") from None
     try:
-        lim = cn_range_limits(give, get, flow)
+        with db._lock:
+            tier=check_tier(db._conn,uid)
+        active=tier["active"]
+        lim = tier_limits(cn_range_limits(give, get, flow,active),active)
         if mode == "direct":
             check_limits(n, lim, give)
-        q = cn_estimate_quote(give, get, n, flow, mode)
+        q = cn_estimate_quote(give, get, n, flow, mode,active)
+        q.update(partnerVIP=active,feePercent=tier["fee"],feeAmount=q["fromAmount"]*Decimal(tier["fee"])/100)
     except Problem as exc:
         if exc.status >= 500:
             provider_failure(uid, give, get, exc)
@@ -2632,9 +2639,11 @@ def make_quote(uid, give, get, amount, flow, mode):
     return q
 
 
-def _format_limits_line(give_label, get_label, flow="standard"):
+def _format_limits_line(give_label, get_label, flow="standard", uid=None):
     try:
-        lim = cn_range_limits(give_label, get_label, flow=flow)
+        with db._lock:
+            active=check_tier(db._conn,uid)["active"]
+        lim = tier_limits(cn_range_limits(give_label,get_label,flow,active),active)
     except Exception:
         return ""
     min_a = lim.get("minAmount")
@@ -2659,6 +2668,7 @@ def cn_create_exchange(
     rate_id=None,
     calc_mode="direct",
     memo_tag="",
+    active=False,
 ):
     if give_label not in ASSETS or get_label not in ASSETS or give_label == get_label:
         raise ValueError("Некорректная пара активов.")
@@ -2693,7 +2703,7 @@ def cn_create_exchange(
     try:
         # A POST with an ambiguous result MUST NOT be retried automatically.
         response = requests.post(
-            CN_BASE_URL + "/exchange", headers=cn_headers(), json=payload, timeout=(4, 15), allow_redirects=False
+            CN_BASE_URL + "/exchange", headers=cn_headers(active), json=payload, timeout=(4, 15), allow_redirects=False
         )
         if response.status_code in (400, 422):
             try:
@@ -2833,6 +2843,7 @@ def submit(uid, qid, wallet, memo, confirmed, selection=None):
             if other["state"] == "uncertain":
                 raise Problem(UNKNOWN, 409, "uncertain")
             raise Problem("Уже есть аналогичная заявка или идёт создание. Откройте «Кабинет».", 409, "duplicate")
+        check_tier(c,uid,q)
         limit,used=usage(c,uid)
         if limit and used>=limit:
             raise Problem("Достигнут дневной лимит заявок. Обновление в 00:00 UTC.",429,"daily_limit")
@@ -2963,8 +2974,8 @@ def store_created(uid, qid, item):
         c.execute(
             """INSERT INTO orders(order_id,user_id,chat_id,flow,calc_mode,give_asset,get_asset,amount_give,amount_get,
             wallet,memo_tag,payin,status,created_at,last_updated_at,payin_extra_id,rate_expires_at,deposit_until,
-            min_deposit,network_fee,bonus_multiplier,quote_id,verified_deposit,service_fee_asset)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            min_deposit,network_fee,bonus_multiplier,quote_id,verified_deposit,service_fee_asset,service_fee)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 oid,
                 uid,
@@ -2989,7 +3000,7 @@ def store_created(uid, qid, item):
                 row["bonus_multiplier"],
                 qid,
                 "1",
-                q["get"],
+                q["give"],str(q.get("feeAmount",0)),
             ),
         )
         c.execute(
@@ -3039,7 +3050,7 @@ def perform_reserved(uid, qid):
             raise Problem(EXPIRED, 409, "expired")
         if CHAIN_URL and any(a not in CHAIN_RULES for a in (q["give"], q["get"])):
             raise Problem("Сверка этой сети пока не настроена.", 422)
-        limits = cn_range_limits(q["give"], q["get"], q["flow"])
+        limits = tier_limits(cn_range_limits(q["give"], q["get"], q["flow"],q.get("partnerVIP",False)),q.get("partnerVIP",False))
         check_limits(money(q["fromAmount"]), limits, q["give"])
         with tx() as c:
             require_exchange(uid, c)
@@ -3048,6 +3059,7 @@ def perform_reserved(uid, qid):
             if stale(q):
                 raise Problem(EXPIRED, 409, "expired")
             check_module("pause_fixed" if q["flow"]=="fixed-rate" else "pause_exchange")
+            check_tier(c,uid,q)
             current_limits=local_limits(q["give"],q["get"],limits["minAmount"],limits["maxAmount"],c)
             check_limits(money(q["fromAmount"]),current_limits,q["give"])
             q["minAmount"] = fmt_amount(current_limits["minAmount"])
@@ -3067,7 +3079,7 @@ def perform_reserved(uid, qid):
             q["flow"],
             q["rateId"],
             q["calc_mode"],
-            row["memo"],
+            row["memo"], active=q["partnerVIP"],
         )
         item = verify_created(q, row, data)
         path = _write_pending_order_journal({"user_id": uid, "quote_id": qid, "order": item})
@@ -3323,7 +3335,8 @@ def sync_order(uid, oid):
         if last and (utcnow() - last).total_seconds() < 10:
             return item
         try:
-            data = cn_get("/exchange/by-id", {"id": oid})
+            record=one("SELECT q.payload FROM orders o JOIN quotes q ON q.quote_id=o.quote_id WHERE o.order_id=?",(oid,))
+            data = cn_get("/exchange/by-id", {"id": oid},bool(record and json.loads(record[0]).get("partnerVIP")))
             if str(data.get("id")) != oid:
                 raise Problem("Не удалось сверить ID обмена.", 502)
             try:
@@ -3420,7 +3433,9 @@ def can_exchange(uid):
 
 
 def user_orders(uid, allowed):
-    return [public_order(item, allowed) for item in reversed(db.get_user_orders(uid, limit=100))]
+    with db._lock:
+        limit=terms(db._conn,uid)["history"]
+    return [public_order(item, allowed) for item in reversed(db.get_user_orders(uid, limit=limit))]
 
 
 def user_cases(uid):
@@ -3525,7 +3540,7 @@ def guard_api():
             "api_quote": 36,
             "create_order": 10,
             "api_me": 25,
-            "vip_action": 20,
+            "vip_action": 20, "vip_invoice": 8,
         }.get(name, 45),
     )
     if name in {"send_order_draft", "api_quote", "api_min_amount", "api_validate", "api_wallets", "api_favorites", "create_order"}:
@@ -3716,12 +3731,14 @@ _range_lock = threading.Lock()
 def display_limits(give, get, flow):
     # Only for UI hints. Order submission always rechecks live limits.
     pair_params(give, get, flow)
-    key = give, get, flow
+    with db._lock:
+        active=check_tier(db._conn,request.tg_user["id"])["active"] if has_request_context() else False
+    key = give, get, flow, active
     with _range_lock:
         entry = _range_cache.get(key)
         if entry and time.monotonic() - entry[0] < 12:
             return entry[1]
-    result = cn_range_limits(give, get, flow)
+    result = tier_limits(cn_range_limits(give, get, flow,active),active)
     with _range_lock:
         _range_cache[key] = time.monotonic(), result
         if len(_range_cache) > 256:
@@ -3856,7 +3873,7 @@ def api_support():
         return jsonify({"ok": False, "error": "Эта заявка не найдена в вашем аккаунте."}), 403
     ticket_id = db_create_ticket(uid, int(uid), order_id, message_text)
     user_name = str(user.get("first_name") or user.get("username") or uid)[:80]
-    admin_text = (
+    admin_text = ("[VIP] " if one("SELECT priority FROM support_tickets WHERE ticket_id=?",(ticket_id,))[0] else "") + (
         "<b>Новый тикет Tynex</b>\n━━━━━━━━━━━━━━\n"
         f"• Тикет: <code>#{ticket_id}</code>\n• Пользователь: <code>{html.escape(uid)}</code> ({html.escape(user_name)})\n"
         f"• Заявка: <code>{html.escape(order_id or 'не указана')}</code>\n\n"
@@ -4297,6 +4314,8 @@ def admin_analytics():
 def vip_action():
     actor = request.tg_user["id"]
     b = body()
+    if actor not in ADMIN_IDS:
+        raise Problem("Доступ запрещён.",403)
     uid, op, key = b.get("target"), b.get("action"), b.get("action_id")
     days = b.get("days", 0)
     if (
@@ -4326,6 +4345,8 @@ def vip_action():
             return jsonify(ok=True, vip=old, replay=True)
         if row["revision"] != b["revision"] or (op == "grant") == old["is_vip"]:
             raise Problem("Статус изменился. Обновите список пользователей.", 409)
+        if op!="revoke":
+            require_exchange(uid,c)
         start = provider_date(old["vip_until"]) if op == "extend" else utcnow()
         end = (start + timedelta(days=days)).isoformat() if op != "revoke" else None
         c.execute("INSERT INTO vip_actions VALUES(?,?,?)", (key, actor, sig))
@@ -4334,6 +4355,7 @@ def vip_action():
                      WHERE user_id=?""",
             (end, int(bool(end)), "2" if end else "1", uid),
         )
+        queue(c,uid,"vip:web:"+key,"system",data={"text":"VIP до "+end if end else "VIP отключена."})
         new = vip(account(c, uid))
         db._insert_admin_audit_locked(actor, "Admin", "vip." + op, "user", uid, old, new)
     return jsonify(ok=True, vip=new)
@@ -4737,11 +4759,11 @@ def _network_checklist_line(give_label, get_label):
     return f"\n\n⚠️ <b>Проверка сети и тегов:</b>\n{joined}{memo_hint}"
 
 
-def render_get_step_text(give_label, get_label, calc_mode="direct"):
+def render_get_step_text(give_label, get_label, calc_mode="direct",uid=None):
     src_net = ASSETS[give_label]["net_name"]
     dst_net = ASSETS[get_label]["net_name"]
     pair_eta = format_pair_eta(give_label, get_label)
-    min_hint = _format_limits_line(give_label, get_label, flow="standard")
+    min_hint = _format_limits_line(give_label, get_label, uid=uid)
     note_block = _network_checklist_line(give_label, get_label)
 
     if calc_mode == "reverse":
@@ -4771,7 +4793,7 @@ def render_get_step_text(give_label, get_label, calc_mode="direct"):
 
 
 def _format_fee_line(fee_amount, calc_mode, give_label, get_label):
-    return "• Итог по котировке ChangeNOW. Комиссию отправляющего кошелька оплачиваете отдельно."
+    return f"• Комиссия сервиса в курсе ≈ {fee_amount} {give_label}. Комиссию отправляющего кошелька оплачиваете отдельно."
 
 
 def _approx_flags(flow, calc_mode):
@@ -5130,9 +5152,9 @@ def process_amount_value(chat_id, user_id, amount, reply_to_msg=None):
     return True
 
 
-def registration_prompt(uid):
+def registration_prompt(uid,section="register"):
     kb = types.InlineKeyboardMarkup()
-    kb.add(types.InlineKeyboardButton("Зарегистрироваться в Mini App", web_app=types.WebAppInfo(url=WEBAPP_URL)))
+    kb.add(types.InlineKeyboardButton("Зарегистрироваться в Mini App", web_app=types.WebAppInfo(url=section_link(section))))
     bot.send_message(int(uid), REGISTER + "\nПодтвердить свой номер в чате — /phone", reply_markup=kb)
 
 
@@ -5228,6 +5250,8 @@ def private_gate(message):
         return start_phone_check(uid)
     if message.content_type == "contact":
         return finish_phone_check(message)
+    if text.strip() and text.split()[0].split("@")[0] in ("/vip","/vip_grant","/vip_info","/vip_approve","/vip_revoke"):
+        return vip_command(message)
     if text == "/admin":
         set_user_state(uid, dict(step="admin_id", until=time.monotonic()+120))
         return bot.send_message(uid, "Введите свой Telegram ID в течение 2 минут. Отмена — /cancel.")
@@ -5789,7 +5813,9 @@ def on_delete_wallet(call):
 def _render_orders_list_payload(uid, filter_key="all", refresh_live=False):
     fkey = filter_key if filter_key in ORDER_FILTERS else "all"
     filter_title, predicate = ORDER_FILTERS[fkey]
-    all_orders = db.get_user_orders(uid)
+    with db._lock:
+        depth=terms(db._conn,uid)["history"]
+    all_orders = db.get_user_orders(uid,limit=depth)
     filtered = (
         [o for o in all_orders if predicate(str(o.get("status") or "").lower())] if predicate else all_orders
     )
@@ -5812,7 +5838,7 @@ def _render_orders_list_payload(uid, filter_key="all", refresh_live=False):
                 except Exception:
                     pass
         if predicate:
-            filtered = [o for o in db.get_user_orders(uid) if predicate(str(o.get("status") or "").lower())]
+            filtered = [o for o in db.get_user_orders(uid,limit=depth) if predicate(str(o.get("status") or "").lower())]
             recent = filtered[-5:]
 
     if not recent:
@@ -5947,7 +5973,7 @@ def on_support_message_entered(message):
     if order_id and not db.get_order(message.from_user.id,order_id):
         return bot.send_message(message.chat.id,"Проверьте номер заявки.")
     ticket_id = db_create_ticket(str(message.from_user.id), message.chat.id, order_id, text,photo_id)
-    admin_text = (
+    admin_text = ("[VIP] " if one("SELECT priority FROM support_tickets WHERE ticket_id=?",(ticket_id,))[0] else "") + (
         "<b>Новый тикет Tynex</b>\n━━━━━━━━━━━━━━\n"
         f"• Тикет: <code>#{ticket_id}</code>\n• Пользователь: <code>{message.from_user.id}</code>\n"
         f"• Заявка: <code>{html.escape(order_id or 'не указана')}</code>\n\n{html.escape(text)}\n\n"
@@ -6028,7 +6054,7 @@ def on_quick_last_pair(call):
     safe_edit_message(
         chat_id=call.message.chat.id,
         message_id=call.message.message_id,
-        text=render_get_step_text(give_label, get_label, calc_mode),
+        text=render_get_step_text(give_label, get_label, calc_mode,uid=call.from_user.id),
         parse_mode="HTML",
         reply_markup=amount_step_keyboard(give_label, get_label, calc_mode),
     )
@@ -6142,7 +6168,7 @@ def on_back_to_amount(call):
     safe_edit_message(
         chat_id=call.message.chat.id,
         message_id=call.message.message_id,
-        text=render_get_step_text(state["give"], state["get"], calc_mode),
+        text=render_get_step_text(state["give"], state["get"], calc_mode,uid=call.from_user.id),
         parse_mode="HTML",
         reply_markup=amount_step_keyboard(state["give"], state["get"], calc_mode),
     )
@@ -6162,7 +6188,7 @@ def on_toggle_calc_mode(call):
     safe_edit_message(
         chat_id=call.message.chat.id,
         message_id=call.message.message_id,
-        text=render_get_step_text(state["give"], state["get"], new_mode),
+        text=render_get_step_text(state["give"], state["get"], new_mode,uid=call.from_user.id),
         parse_mode="HTML",
         reply_markup=amount_step_keyboard(state["give"], state["get"], new_mode),
     )
@@ -6195,7 +6221,7 @@ def on_reverse_pair(call):
     safe_edit_message(
         chat_id=call.message.chat.id,
         message_id=call.message.message_id,
-        text=render_get_step_text(new_give, new_get, calc_mode),
+        text=render_get_step_text(new_give, new_get, calc_mode,uid=call.from_user.id),
         parse_mode="HTML",
         reply_markup=amount_step_keyboard(new_give, new_get, calc_mode),
     )
@@ -6241,7 +6267,7 @@ def on_choose_flow(call):
         set_user_state(call.from_user.id, dict(state, step="enter_amount"))
         bot.answer_callback_query(call.id, EXPIRED)
         return safe_edit_message(call.from_user.id, call.message.message_id,
-                                 render_get_step_text(state["give"], state["get"], state.get("calc_mode", "direct")),
+                                 render_get_step_text(state["give"], state["get"], state.get("calc_mode", "direct"),uid=call.from_user.id),
                                  reply_markup=amount_step_keyboard(state["give"], state["get"], state.get("calc_mode", "direct")))
     state["flow"] = chosen_flow
     state["amount_give"] = quote["fromAmount"]
@@ -6430,7 +6456,7 @@ def on_get_selected(call):
     safe_edit_message(
         chat_id=call.message.chat.id,
         message_id=call.message.message_id,
-        text=render_get_step_text(give_label, get_label, calc_mode),
+        text=render_get_step_text(give_label, get_label, calc_mode,uid=call.from_user.id),
         parse_mode="HTML",
         reply_markup=amount_step_keyboard(give_label, get_label, calc_mode),
     )
@@ -6641,7 +6667,8 @@ def on_search_asset_query(message):
 @bot.callback_query_handler(func=lambda call: call.data == "export_orders_json")
 def on_export_orders_json(call):
     uid = str(call.from_user.id)
-    orders = db.get_user_orders(uid)
+    with db._lock:
+        orders = db.get_user_orders(uid,limit=terms(db._conn,uid)["history"])
     if not orders:
         bot.answer_callback_query(call.id, "История заявок пуста.")
         return
@@ -6788,6 +6815,10 @@ def status_watcher_loop():
 def deliver(item):
     uid = str(item["user_id"]).strip()
     kind = item["event_type"]
+    if kind in ("status","issue","stale","created"):
+        with db._lock:
+            if premium(db._conn,uid) and not account(db._conn,uid)["vip_alerts"]:
+                return "skipped"
     # Only private chats are authorized. SQLite may return either integer or text IDs.
     chat = str(item["chat_id"]).strip()
     if not re.fullmatch(r"[1-9][0-9]{0,15}", uid) or chat != uid:
@@ -7165,7 +7196,7 @@ def summary(c, since):
     tickets = [
         dict(t)
         for t in c.execute("""SELECT ticket_id,order_id,user_id,status,created_at FROM support_tickets
-        WHERE status IN ('open','delivery_failed') ORDER BY ticket_id LIMIT 40""")
+        WHERE status IN ('open','delivery_failed') ORDER BY priority DESC,ticket_id LIMIT 40""")
     ]
     return dict(
         updated_at=now_str(),
@@ -7202,7 +7233,7 @@ def usage(c, uid):
         "SELECT count(*) FROM intents WHERE user_id=? AND created_at>=? AND state NOT IN ('declined','expired','cancelled','rejected')",
         (str(uid), utcnow().date().isoformat()),
     ).fetchone()[0]
-    return (row[0] if row else 0), used
+    return (row[0] if row and row[0] else (100 if premium(c,uid) else 20)), used
 
 
 def console_users(c, b, role, offset):
@@ -7708,6 +7739,275 @@ def console_health():
         return jsonify(ok=True, checks=dict(zip(names, pool.map(probe, names))))
 
 
+# VIP: one-time Stripe Checkout, UTC, persistent reconciliation and notification outbox.
+STANDARD = Decimal(os.getenv("STANDARD_FEE_PERCENT","0.8"))
+HALF = STANDARD / 2
+if not 0 < STANDARD < 100 or Decimal(os.getenv("VIP_FEE_PERCENT",str(HALF))) != HALF:
+    raise RuntimeError("VIP_FEE_PERCENT должен составлять половину STANDARD_FEE_PERCENT")
+VIP_KEY = os.getenv("CHANGENOW_VIP_API_KEY","").strip()
+STRIPE = os.getenv("STRIPE_SECRET_KEY","").strip()
+HOOK = os.getenv("STRIPE_WEBHOOK_SECRET","").strip()
+PLANS = {}
+for code, days, price in (("1m",30,9),("6m",180,45),("1y",365,79)):
+    cents = Decimal(os.getenv("VIP_PRICE_"+code.upper()+"_EUR",str(price))) * 100
+    if cents <= 0 or cents != int(cents):
+        raise RuntimeError("Проверьте цены VIP")
+    PLANS[code] = (days,int(cents),os.getenv("STRIPE_PRICE_"+code.upper(),"").strip())
+
+with tx() as c:
+    db._ensure_columns("accounts", {"vip_alerts":"INTEGER NOT NULL DEFAULT 1"})
+    db._ensure_columns("support_tickets", {"priority":"INTEGER NOT NULL DEFAULT 0"})
+    c.execute("""CREATE TABLE IF NOT EXISTS vip_invoices(
+        id TEXT PRIMARY KEY, uid TEXT NOT NULL, plan TEXT NOT NULL, days INTEGER NOT NULL,
+        cents INTEGER NOT NULL, price TEXT NOT NULL, status TEXT NOT NULL,
+        created INTEGER NOT NULL, expires INTEGER NOT NULL, sid TEXT UNIQUE, url TEXT,
+        checked INTEGER DEFAULT 0, paid_at INTEGER)""")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS vip_pending ON vip_invoices(uid,plan) WHERE status='pending'")
+    c.execute("CREATE INDEX IF NOT EXISTS vip_recent ON vip_invoices(uid,created)")
+    c.execute("CREATE TABLE IF NOT EXISTS vip_commands(k TEXT PRIMARY KEY)")
+
+def premium(c,uid):
+    return flags(c,uid)["is_registered"] and vip(account(c,uid))["is_vip"]
+
+def terms(c,uid):
+    active = premium(c,uid)
+    return dict(active=active, fee=str(HALF if active else STANDARD),
+                daily=usage(c,uid)[0], history=500 if active else 100)
+
+def check_tier(c,uid,q=None):
+    t = terms(c,uid)
+    if t["active"] and (not VIP_KEY or VIP_KEY == CHANGENOW_API_KEY):
+        raise Problem("VIP-курс недоступен. Обратитесь в поддержку.",503)
+    if q is not None and (q.get("partnerVIP") != t["active"] or q.get("feePercent") != t["fee"]):
+        raise Problem("Условия изменились. Пересчитайте обмен.",409)
+    return t
+
+def subscription_change(c,uid,actor,action,days,ref):
+    if actor != "stripe" and actor not in ADMIN_IDS:
+        raise Problem("Нет доступа.",403)
+    if days:
+        require_exchange(uid,c)
+    row = account(c,uid)
+    if not row:
+        raise Problem("Профиль не найден.")
+    old = row["vip_until"]
+    try:
+        until = (max(utcnow(),parse_created_at(old) or utcnow())+timedelta(days=days)) if days else None
+    except OverflowError:
+        raise Problem("Слишком большой срок.") from None
+    end = until.isoformat() if until else None
+    c.execute("UPDATE accounts SET vip_until=?,revision=revision+1 WHERE user_id=?",(end,uid))
+    db._insert_admin_audit_locked(actor,"Provider" if actor=="stripe" else "Admin","vip."+action,
+        "user",uid,dict(vip_until=old),dict(vip_until=end,reference=ref))
+    msg = "VIP активна до "+until.strftime("%d.%m.%Y %H:%M UTC") if until else "VIP отключена. Действуют стандартные условия."
+    queue(c,uid,"vip:"+ref,"system",data={"text":msg})
+    return msg
+
+def expire_invoices(c):
+    c.execute("UPDATE vip_invoices SET status='expired' WHERE status='pending' AND expires<=?",(int(time.time()),))
+
+def invoices(c,uid):
+    expire_invoices(c)
+    return [dict(r) for r in c.execute("""SELECT id,plan,cents,status,created,expires,
+        CASE WHEN status='pending' THEN url END payment_url FROM vip_invoices
+        WHERE uid=? ORDER BY status='pending' DESC,created DESC""",(uid,))]
+
+def stripe_call(path,data=None,key=None):
+    headers={"Authorization":"Bearer "+STRIPE}
+    if key:
+        headers["Idempotency-Key"]=key
+    try:
+        r=requests.request("GET" if data is None else "POST",
+            "https://api.stripe.com/v1/checkout/sessions"+path,headers=headers,data=data,
+            timeout=(3,9),allow_redirects=False)
+        if r.status_code != 200:
+            if key and r.status_code in (400,401,403,404):
+                with tx() as c:
+                    c.execute("UPDATE vip_invoices SET status='failed' WHERE id=? AND sid IS NULL AND status='pending'",(key,))
+            raise ValueError()
+        return r.json()
+    except (ValueError,requests.RequestException):
+        raise Problem("Stripe недоступен. Проверьте счёт позже.",503) from None
+
+def reconcile(i,s):
+    if (s.get("client_reference_id")!=i["id"] or s.get("currency")!="eur" or
+        s.get("amount_total")!=i["cents"] or s.get("mode")!="payment" or
+        s.get("metadata",{}).get("uid")!=i["uid"] or not re.fullmatch("cs_[a-zA-Z0-9_]+",s.get("id",""))):
+        raise Problem("Данные счёта Stripe не совпали. Оплата остановлена.",409)
+    url=s.get("url") or ""
+    if url and not url.startswith("https://checkout.stripe.com/"):
+        raise Problem("Неверная ссылка Stripe.",502)
+    with tx() as c:
+        row=c.execute("SELECT * FROM vip_invoices WHERE id=?",(i["id"],)).fetchone()
+        if row["sid"] and row["sid"]!=s["id"]:
+            raise Problem("Сессия не совпала.",409)
+        if row["status"]=="paid":
+            return
+        c.execute("UPDATE vip_invoices SET sid=?,url=?,checked=? WHERE id=?",
+                  (s["id"],url,int(time.time()),i["id"]))
+        if s.get("payment_status")=="paid" and s.get("status")=="complete":
+            approve(c,row,"stripe")
+        elif s.get("status") in ("expired","complete"):
+            c.execute("UPDATE vip_invoices SET status=? WHERE id=?",
+                      ("expired" if s["status"]=="expired" else "failed",i["id"]))
+
+def approve(c,i,actor):
+    if not i or i["status"]=="paid":
+        raise Problem("Счёт отсутствует или уже подтверждён.")
+    if actor!="stripe" and (actor not in ADMIN_IDS or i["status"]!="pending" or not i["sid"] or i["expires"]<=time.time()):
+        raise Problem("Подтверждать можно только действующий счёт.")
+    msg=subscription_change(c,i["uid"],actor,"approve",i["days"],i["id"])
+    c.execute("UPDATE vip_invoices SET status='paid',paid_at=? WHERE id=?",(int(time.time()),i["id"]))
+    return msg
+
+@api_app.post("/api/vip/invoice")
+def vip_invoice():
+    uid=request.tg_user["id"]
+    plan=body().get("plan")
+    if not isinstance(plan,str) or plan not in PLANS:
+        raise Problem("Выберите тариф.")
+    days,cents,price=PLANS[plan]
+    with tx() as c:
+        require_exchange(uid,c)
+        if not STRIPE or not HOOK or not price or not VIP_KEY or VIP_KEY==CHANGENOW_API_KEY:
+            raise Problem("Оплата временно недоступна. Проверьте настройки Stripe и VIP-курса.",503)
+        expire_invoices(c)
+        now=int(time.time())
+        c.execute("""INSERT OR IGNORE INTO vip_invoices(id,uid,plan,days,cents,price,status,created,expires)
+            VALUES(?,?,?,?,?,?,'pending',?,?)""",(secrets.token_hex(16),uid,plan,days,cents,price,now,now+2100))
+        i=c.execute("SELECT * FROM vip_invoices WHERE uid=? AND plan=? AND status='pending'",(uid,plan)).fetchone()
+    if not i["sid"]:
+        redirect=WEBAPP_URL+("&" if "?" in WEBAPP_URL else "?")+"open=vip"
+        data={"mode":"payment","payment_method_types[0]":"card","line_items[0][price]":i["price"],
+              "line_items[0][quantity]":1,"client_reference_id":i["id"],"metadata[uid]":uid,
+              "expires_at":i["expires"],"success_url":redirect,"cancel_url":redirect}
+        reconcile(i,stripe_call("",data,i["id"]))
+    with tx() as c:
+        require_exchange(uid,c)
+        expire_invoices(c)
+        result=c.execute("""SELECT id,plan,cents,status,expires AS expires_at,
+            CASE WHEN status='pending' THEN url END AS payment_url FROM vip_invoices
+            WHERE uid=? AND id=?""",(uid,i["id"])).fetchone()
+    return jsonify(ok=True,**dict(result))
+
+def check_payment(uid,iid):
+    with tx() as c:
+        i=c.execute("SELECT * FROM vip_invoices WHERE uid=? AND id=?",(uid,iid)).fetchone()
+        if not i:
+            raise Problem("Счёт не найден.",404)
+        if not i["sid"] or i["status"] in ("paid","failed") or time.time()-i["checked"]<10:
+            return
+        c.execute("UPDATE vip_invoices SET checked=? WHERE id=?",(int(time.time()),iid))
+    reconcile(i,stripe_call("/"+i["sid"]))
+
+@api_app.get("/api/vip")
+def vip_status():
+    uid=request.tg_user["id"]
+    require_exchange(uid)
+    if request.args.get("check"):
+        check_payment(uid,request.args["check"])
+    with tx() as c:
+        a=account(c,uid)
+        return jsonify(ok=True,**terms(c,uid),until=vip(a)["vip_until"],alerts=bool(a["vip_alerts"]),
+            standard=str(STANDARD),discounted=str(HALF),now=int(time.time()),invoices=invoices(c,uid),
+            plans=[dict(code=k,days=v[0],cents=v[1]) for k,v in PLANS.items()])
+
+@api_app.post("/api/vip/alerts")
+def vip_alerts():
+    uid=request.tg_user["id"]
+    with tx() as c:
+        require_exchange(uid,c)
+        enabled=body().get("enabled")
+        if not premium(c,uid) or type(enabled)!=bool:
+            raise Problem("Нужна активная подписка.",403)
+        c.execute("UPDATE accounts SET vip_alerts=? WHERE user_id=?",(enabled,uid))
+    return jsonify(ok=True)
+
+@api_app.post("/stripe/webhook")
+def stripe_webhook():
+    raw=request.get_data()
+    pairs=[p.split("=",1) for p in request.headers.get("Stripe-Signature","").split(",") if "=" in p]
+    stamp=dict(pairs).get("t","")
+    expected=hmac.new(HOOK.encode(),stamp.encode()+b"."+raw,hashlib.sha256).hexdigest()
+    if not HOOK or not re.fullmatch("[0-9]{10}",stamp) or abs(time.time()-int(stamp))>300 or not any(
+            k=="v1" and hmac.compare_digest(v.encode(),expected.encode()) for k,v in pairs):
+        return "",400
+    e=json.loads(raw)
+    if "livemode" in e and e["livemode"] != ("_live_" in STRIPE):
+        return "",400
+    if e["type"] in ("checkout.session.completed","checkout.session.expired"):
+        s=e["data"]["object"]
+        i=one("SELECT * FROM vip_invoices WHERE id=?",(s.get("client_reference_id"),))
+        if i:
+            reconcile(i,s)
+    return "",200
+
+def vip_watch():
+    while not stopping.wait(25):
+        try:
+            with tx() as c:
+                expire_invoices(c)
+                batch=c.execute("""SELECT uid,id FROM vip_invoices WHERE sid IS NOT NULL AND
+                  (status='pending' OR (status='expired' AND checked<=expires))
+                  AND checked<? ORDER BY checked LIMIT 8""",(int(time.time())-55,)).fetchall()
+            for item in batch:
+                check_payment(*item)
+        except Exception as exc:
+            monitor("vip_check_error","",type(exc).__name__)
+
+
+def vip_command(message):
+    actor=str(message.from_user.id)
+    parts=message.text.split()
+    cmd=parts[0].split("@")[0]
+    try:
+        if cmd=="/vip":
+            if not can_exchange(actor):
+                return registration_prompt(actor,"vip")
+            with db._lock:
+                v=vip(account(db._conn,actor))
+            status=("Активна до "+parse_created_at(v["vip_until"]).strftime("%d.%m.%Y %H:%M UTC")) if v["is_vip"] else "Не активна"
+            kb=types.InlineKeyboardMarkup()
+            kb.add(types.InlineKeyboardButton("VIP · Тарифы",web_app=types.WebAppInfo(url=section_link("vip"))))
+            return bot.send_message(int(actor),f"VIP · {status}\nВаша комиссия {HALF if v['is_vip'] else STANDARD}%. Обмен доступен без VIP. VIP снижает комиссию вдвое — с {STANDARD}% до {HALF}%.",reply_markup=kb)
+        if actor not in ADMIN_IDS:
+            raise Problem("Доступ запрещён.")
+        if len(parts)!=(3 if cmd=="/vip_grant" else 2):
+            raise Problem("Формат: /vip_grant ID дни, /vip_revoke ID, /vip_info ID, /vip_approve счёт")
+        target=parts[1]
+        ref=f"chat:{actor}:{message.message_id}"
+        with tx() as c:
+            if cmd=="/vip_info":
+                a=account(c,target)
+                if not a:
+                    raise Problem("Профиль не найден.")
+                history=invoices(c,target)[:6]
+                msg=f"Регистрация: {flags(c,target)['is_registered']} · VIP до {a['vip_until'] or '—'}\n"+("\n".join(
+                    f"{r['id']} · €{r['cents']/100:.2f} · {r['status']}" for r in history) or "Счетов нет")
+                db._insert_admin_audit_locked(actor,"Admin","vip.info","user",target)
+            elif cmd=="/vip_approve":
+                msg=approve(c,c.execute("SELECT * FROM vip_invoices WHERE id=?",(target,)).fetchone(),actor)
+            else:
+                if not re.fullmatch("[1-9][0-9]{0,15}",target):
+                    raise Problem("Неверный ID.")
+                if cmd=="/vip_grant" and not re.fullmatch("[1-9][0-9]{0,6}",parts[2]):
+                    raise Problem("Укажите положительное число дней.")
+                if not c.execute("INSERT OR IGNORE INTO vip_commands VALUES(?)",(ref,)).rowcount:
+                    raise Problem("Уже выполнено.")
+                msg=subscription_change(c,target,actor,cmd[5:],int(parts[2]) if cmd=="/vip_grant" else 0,ref)
+    except Problem as exc:
+        msg=str(exc)
+    return bot.send_message(int(actor),msg)
+
+def section_link(section):
+    return WEBAPP_URL+("&" if "?" in WEBAPP_URL else "?")+"open="+section
+
+def tier_limits(limits,active):
+    result=dict(limits)
+    if not active and result["maxAmount"] is not None:
+        result["maxAmount"]=max(result["minAmount"],result["maxAmount"]/2)
+    return result
+
 def main():
     def request_shutdown(signum, frame):
         stopping.set()
@@ -7719,6 +8019,7 @@ def main():
     try:
         server = create_api_server()
         for target in (
+            vip_watch,
             status_watcher_loop,
             notification_dispatcher_loop,
             draft_cleanup_loop,
