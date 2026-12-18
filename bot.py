@@ -3595,12 +3595,41 @@ def health():
     return jsonify(ok=True)
 
 
+def google_mac(value):
+    return hmac.new(TOKEN.encode(), ("tynex-google-v1:"+value).encode(), hashlib.sha256).hexdigest()
+
+
+def google_ticket(ticket, session=None):
+    if not isinstance(ticket, str) or not re.fullmatch(
+        r"[1-9][0-9]{0,15}\.[0-9]{10}\.[0-9a-f]{32}\.[0-9a-f]{64}\.[0-9a-f]{64}", ticket
+    ):
+        raise Problem("Запустите вход заново из Telegram.", 400)
+    uid, expires, nonce, binding, signature = ticket.split(".")
+    if (not hmac.compare_digest(signature, google_mac(ticket.rsplit(".",1)[0]))
+            or int(expires) <= time.time()
+            or (session is not None and (uid != request.tg_user["id"] or
+                not hmac.compare_digest(binding, google_mac(nonce+":"+session))))):
+        raise Problem("Ссылка устарела. Начните вход заново в Telegram.", 409)
+    return int(expires)
+
+
 @api_app.post("/api/auth/proof")
 def google_proof():
     # External browser does not receive Telegram initData or any account permissions.
     fid, p, exp, key = verified_proof()
     if p != "google.com":
         raise Problem("Подтвердите Google.", 403)
+    ticket = body().get("browser_ticket")
+    if ticket is not None:
+        until = min(exp, google_ticket(ticket))
+        with tx() as c:
+            consume_token(c, key, exp)
+            consume_token(c, digest("used:"+ticket), until)
+            c.execute("DELETE FROM proofs WHERE expires<=?", (int(time.time()),))
+            if not c.execute("INSERT OR IGNORE INTO proofs VALUES(?,?,?)",
+                             (digest("browser:"+ticket), fid, until)).rowcount:
+                raise Problem("Вход уже начат. Вернитесь в Telegram или дождитесь истечения ссылки.", 409)
+        return jsonify(ok=True, ready=True)
     code = secrets.token_urlsafe(18)
     with tx() as c:
         consume_token(c, key, exp)
@@ -3653,14 +3682,34 @@ def end_account_session():
 @api_app.post("/api/auth/link")
 def api_auth_link():
     uid = request.tg_user["id"]
-    code = body().get("code")
-    if code is None:
+    data = body()
+    if data.get("begin_google") is True:
+        nonce = secrets.token_hex(16)
+        expires = int(time.time()) + 300
+        binding = google_mac(nonce+":"+request.login_key)
+        payload = f"{uid}.{expires}.{nonce}.{binding}"
+        return jsonify(ok=True, browser_ticket=payload+"."+google_mac(payload))
+    ticket = data.get("browser_ticket")
+    code = data.get("code")
+    if ticket is not None:
+        google_ticket(ticket, request.login_key)
+    elif code is None:
         fid, p, exp, key = verified_proof()
     elif not isinstance(code, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{24}", code):
         raise Problem("Проверьте код привязки Google.")
     with tx() as c:
         check_login(c, uid, allow_link=True)
-        if code is not None:
+        if ticket is not None:
+            proof_key = digest("browser:"+ticket)
+            row = c.execute("SELECT uid FROM proofs WHERE digest=? AND expires>?",
+                            (proof_key, int(time.time()))).fetchone()
+            if not row:
+                if c.execute("SELECT 1 FROM used_tokens WHERE digest=?", (digest("used:"+ticket),)).fetchone():
+                    raise Problem("Вход уже завершён. Обновите кабинет.", 409)
+                return jsonify(ok=True, pending=True)
+            c.execute("DELETE FROM proofs WHERE digest=?", (proof_key,))
+            fid, p = row[0], "google.com"
+        elif code is not None:
             row = c.execute(
                 "SELECT uid FROM proofs WHERE digest=? AND expires>?", (digest(code), int(time.time()))
             ).fetchone()
