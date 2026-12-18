@@ -1605,6 +1605,9 @@ def migrate():
         c.execute("""CREATE TABLE IF NOT EXISTS accounts(user_id TEXT PRIMARY KEY, created_at TEXT NOT NULL,
             vip_until TEXT, hide_bot_ads INTEGER NOT NULL DEFAULT 0, bonus_multiplier TEXT NOT NULL DEFAULT '1',
             promo_opt_in INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 0)""")
+        db._ensure_columns("accounts", {"deleted_at": "TEXT"})
+        c.execute("""CREATE TABLE IF NOT EXISTS signed_out_sessions(
+            session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires INTEGER NOT NULL)""")
         c.execute("""CREATE TABLE IF NOT EXISTS quotes(quote_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,
             payload TEXT NOT NULL, rate_expires_at TEXT NOT NULL, created_at TEXT NOT NULL)""")
         c.execute("""CREATE TABLE IF NOT EXISTS intents(quote_id TEXT PRIMARY KEY REFERENCES quotes(quote_id),
@@ -1684,7 +1687,14 @@ def touch(uid, username=None):
             (str(uid),str(username or "")[:64],now_str(),username))
 
 
+def account_deleted(c, uid):
+    return c.execute("SELECT 1 FROM accounts WHERE user_id=? AND deleted_at IS NOT NULL",
+                     (str(uid),)).fetchone() is not None
+
+
 def flags(c, uid):
+    if account_deleted(c, uid):
+        return dict(google_verified=False, phone_verified=False, is_registered=False)
     r = c.execute(
         "SELECT google_verified,phone_verified FROM firebase_links WHERE telegram_user_id=?", (str(uid),)
     ).fetchone()
@@ -3522,6 +3532,11 @@ def guard_api():
         return
     request.tg_user = u = _extract_verified_tg_user(request)
     uid = u["id"]
+    # Key revocation by the verified Telegram signature, independent of URL encoding.
+    signature = dict(parse_qsl(request.headers["X-Telegram-Init-Data"].strip()))["hash"]
+    request.login_key = digest(signature.strip().lower())
+    with db._lock:
+        check_login(db._conn, uid, allow_link=name == "api_auth_link")
     admin = _is_tynex_admin(u)
     if (
         request.path.startswith("/api/admin/")
@@ -3595,6 +3610,46 @@ def google_proof():
     return jsonify(ok=True, code=code)
 
 
+def check_login(c, uid, allow_link=False):
+    if account_deleted(c, uid):
+        raise Problem("Аккаунт деактивирован.", 403, "account_deleted")
+    if not allow_link and c.execute(
+        "SELECT 1 FROM signed_out_sessions WHERE session_id=? AND user_id=?",
+        (request.login_key, uid)
+    ).fetchone():
+        raise Problem("Вы вышли. Войдите снова через Google или телефон.", 401, "signed_out")
+
+
+@api_app.post("/api/auth/logout")
+@api_app.post("/api/auth/delete")
+def end_account_session():
+    uid = request.tg_user["id"]
+    deleting = request.path == "/api/auth/delete"
+    if deleting and body().get("confirm") is not True:
+        raise Problem("Подтвердите удаление аккаунта.", 400)
+    with tx() as c:
+        check_login(c, uid)
+        if not flags(c, uid)["is_registered"]:
+            raise Problem(REGISTER, 403, "registration_required")
+        if deleting:
+            changed = c.execute("""UPDATE accounts SET deleted_at=?, revision=revision+1
+                WHERE user_id=? AND deleted_at IS NULL""", (now_str(), uid))
+            if not changed.rowcount:
+                raise Problem("Аккаунт не найден.", 404)
+        else:
+            now = int(time.time())
+            c.execute("DELETE FROM signed_out_sessions WHERE expires<=?", (now,))
+            c.execute("INSERT INTO signed_out_sessions VALUES(?,?,?)",
+                      (request.login_key, uid, now + 4*3600 + 120))
+    if deleting:
+        pop_user_state(int(uid))
+    if uid == TYNEX_OWNER_ID:
+        with _entry_lock:
+            if deleting or _entry.get("raw") == request.headers["X-Telegram-Init-Data"]:
+                _entry.clear()
+    return jsonify(ok=True, deleted=deleting)
+
+
 @api_app.post("/api/auth/link")
 def api_auth_link():
     uid = request.tg_user["id"]
@@ -3604,6 +3659,7 @@ def api_auth_link():
     elif not isinstance(code, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{24}", code):
         raise Problem("Проверьте код привязки Google.")
     with tx() as c:
+        check_login(c, uid, allow_link=True)
         if code is not None:
             row = c.execute(
                 "SELECT uid FROM proofs WHERE digest=? AND expires>?", (digest(code), int(time.time()))
@@ -3615,6 +3671,8 @@ def api_auth_link():
         else:
             consume_token(c, key, exp)
         f = db_link_firebase_account(c, fid, uid, p)
+        c.execute("DELETE FROM signed_out_sessions WHERE session_id=? AND user_id=?",
+                  (request.login_key, uid))
         queue(c, uid, "linked:" + uid + ":" + p, "linked")
     return jsonify(ok=True, linked=True, **f)
 
@@ -5230,6 +5288,10 @@ def private_gate(message):
     uid = message.from_user.id
     if not accept_chat(uid):
         return
+    with db._lock:
+        deleted = account_deleted(db._conn, uid)
+    if deleted:
+        return bot.send_message(uid, "Аккаунт деактивирован.")
     if db_is_blocked(uid) and str(uid) not in ADMIN_IDS:
         pop_user_state(uid)
         return bot.send_message(uid, "Доступ ограничен.")
@@ -5301,6 +5363,10 @@ def private_callback(call):
     if not private(call.from_user, getattr(call.message, "chat", None)) or not isinstance(call.data, str):
         return
     uid = call.from_user.id
+    with db._lock:
+        deleted = account_deleted(db._conn, uid)
+    if deleted:
+        return bot.answer_callback_query(call.id, "Аккаунт деактивирован.")
     if db_is_blocked(uid) and str(uid) not in ADMIN_IDS:
         pop_user_state(uid)
         return bot.answer_callback_query(call.id, "Доступ ограничен.")
