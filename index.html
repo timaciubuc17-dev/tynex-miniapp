@@ -1755,6 +1755,12 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 #localHistory .action-link{display:block;margin-top:8px}
 </style>
 <pre id="paper" hidden></pre>
+<section class="panel" id="googleBrowser" hidden style="max-width:440px;margin:10vh auto;padding:24px;line-height:1.55">
+  <h2>Tynex · Google</h2>
+  <p id="browserTarget"></p>
+  <p id="browserStatus" role="status">Подключаем Google…</p>
+  <button type="button" class="btn-main" id="browserStart" disabled>Войти через Google</button>
+</section>
   <section id="introView" class="view">
     <div class="intro-wrap">
       <div class="intro-card">
@@ -2074,7 +2080,8 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <div id="registration" hidden>
           <div class="field-head"><span>Привязка аккаунта</span><span id="authStatus" class="entry-meta">Telegram</span></div>
           <div class="profile-auth-row">
-            <button id="googleAuthBtn" class="btn-ghost" type="button" disabled>Продолжить с Google</button>
+            <button id="googleAuthBtn" class="btn-ghost" type="button">Продолжить с Google</button>
+            <button type="button" class="action-link" id="checkGoogle" hidden>Проверить вход</button>
           </div>
           <div class="phone-auth-fields">
             <label class="entry-meta" for="phoneNumberInput">Вход по номеру телефона</label>
@@ -2514,7 +2521,7 @@ async function api(path, body = null, token = null) {
   if (token) headers.Authorization = "Bearer " + token;
   if (ownerSession && path.startsWith("/api/")) headers["X-Owner-Session"]=ownerSession;
   if (path.startsWith("/api/admin/") && staffSession) headers["X-Admin-Session"]=staffSession;
-  if (path !== "/api/auth/config") {
+  if (path !== "/api/auth/config" && path !== "/api/auth/proof") {
     if (!initData) throw new Error("Откройте Mini App через /app в личном чате с ботом.");
     headers["X-Telegram-Init-Data"] = initData;
   }
@@ -2655,16 +2662,19 @@ async function initFirebaseAuth() {
     await firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);
     firebaseAuth.languageCode = "ru";
     firebaseEnabled = true;
-    $("googleAuthBtn").disabled = false;
+    $("browserStart").disabled = false;
+    if(browserTicket) text("browserStatus","Вход привяжет Google к указанному Telegram ID. Если ссылку прислал другой человек, закройте страницу.");
   } catch (e) {
     if(initData)api("/api/analytics/event",{event:"firebase_error"}).catch(()=>{});
     $("retryFirebase").hidden = false;
-    text("authFeedback", "Firebase недоступен. Повторите позже.");
+    if(browserTicket) $("googleBrowser").append($("retryFirebase"));
+    text(browserTicket?"browserStatus":"authFeedback", "Firebase недоступен. Повторите позже.");
   } finally {
     firebaseLoading = false;
   }
 }
-function cancelAuth() {
+function cancelAuth(keepBrowserLogin=false) {
+  if(!keepBrowserLogin)forgetGoogle();
   authAttempt++;
   phoneConfirmationResult = null;
   resetPhoneRecaptcha();
@@ -2679,7 +2689,12 @@ async function link(data, token) {
   linking = true;
   $("cancelAuth").disabled = true;
   try {
-    await api("/api/auth/link", data, token);
+    const response=await api("/api/auth/link", data, token);
+    if(response.pending){
+      setPhoneAuthFeedback("", "Завершите вход в браузере и вернитесь в Telegram.");
+      return;
+    }
+    if(!response.linked) throw new Error("Вход не подтверждён. Повторите попытку.");
     cancelAuth();
     await refreshProfile();
     if (allowed()) {
@@ -2711,6 +2726,7 @@ click(
       tel = phoneTelInput.getNumber() || "+" + country.dialCode + tel;
     }
     if (!/^\+[1-9]\d{7,14}$/.test(tel)) throw new Error("Проверьте номер и код страны. Пример формата +49…");
+    forgetGoogle();
     const n = ++authAttempt;
     phoneConfirmationResult = null;
     resetPhoneRecaptcha();
@@ -3056,6 +3072,18 @@ for (const id of ["histList", "profileOrders"])
     }
   });
 async function boot() {
+  if(browserTicket){
+    $("googleBrowser").hidden=false;
+    const target=browserTicket.split(".")[0];
+    text("browserTarget","Привязка Google к Telegram ID "+target+". Если это чужой ID, закройте страницу.");
+    if(!/^[1-9]\d{0,15}\.\d{10}\.[0-9a-f]{32}\.[0-9a-f]{64}\.[0-9a-f]{64}$/.test(browserTicket)
+        ||Number(browserTicket.split(".")[1])*1000<=Date.now()){
+      text("browserStatus","Ссылка устарела. Начните вход заново из Telegram.");
+      return;
+    }
+    await initFirebaseAuth();
+    return;
+  }
   try {
     localStorage.removeItem("tynex_history");
     localStorage.removeItem("tynex_wallets");
@@ -3068,6 +3096,7 @@ async function boot() {
     return;
   }
   await refreshProfile();
+  if(pendingGoogle) checkBrowserLogin();
   if (profileData && !profileData.profile.is_registered && window.intlTelInput) {
     try {
       phoneTelInput = window.intlTelInput($("phoneNumberInput"), {
@@ -3094,7 +3123,8 @@ async function boot() {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       tick();
-      refreshProfile();
+      if(pendingGoogle) checkBrowserLogin();
+      else refreshProfile();
     }
   });
   setInterval(() => {
@@ -4896,7 +4926,7 @@ click("clearHistBtn", () => {
 });
 let endingSession=false;
 function showSignedOut(deleted){
-  cancelAuth();
+  cancelAuth(!deleted && !!pendingGoogle);
   locked();
   returnTab="";
   for(const id of ["fromAmt","toAmt","payoutAddr","payoutMemo","addrInput","vipFilter"]) $(id).value="";
@@ -4964,22 +4994,75 @@ $("adminOrderSearchInput").addEventListener("keydown", e => {
 });
 let firebaseLoading = false, smsTimer, smsUntil = 0, issueLines = [];
 click("retryFirebase", initFirebaseAuth, "authFeedback");
-click("googleAuthBtn", async () => {
-  if (!initData || !firebaseEnabled || linking) return;
-  const attempt = ++authAttempt;
-  const auth = firebaseAuth;
-  try {
-    const result = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
-    const token = await result.user.getIdToken(true);
-    if (attempt === authAttempt) await link({}, token);
-  } catch (e) {
-    if (attempt === authAttempt) setPhoneAuthFeedback("err", e.code?.startsWith("auth/")
-      ? "Окно Google закрыто или недоступно в Telegram. Повторите вход или используйте телефон."
-      : e.message);
-  } finally {
-    if (attempt === authAttempt) await auth.signOut().catch(() => {});
+// The browser owns the entire Firebase popup lifecycle. Only the original
+// signed Telegram session can redeem the result.
+const browserTicket = new URLSearchParams(location.hash.slice(1)).get("tynex_google");
+const googleStorageKey="tynex_google_pending";
+let pendingGoogle="", lastGoogleCheck=0;
+if(initData && !browserTicket){
+  try{pendingGoogle=sessionStorage.getItem(googleStorageKey)||""}catch{}
+  $("checkGoogle").hidden=!pendingGoogle;
+}
+function forgetGoogle(){
+  pendingGoogle="";
+  $("checkGoogle").hidden=true;
+  try{sessionStorage.removeItem(googleStorageKey)}catch{}
+}
+async function checkBrowserLogin(){
+  if(!pendingGoogle || document.hidden || linking || Date.now()-lastGoogleCheck<1800)return;
+  if(Date.now()>=Number(pendingGoogle.split(".")[1])*1000){
+    forgetGoogle();
+    setPhoneAuthFeedback("err","Время входа истекло. Нажмите «Продолжить с Google» ещё раз.");
+    return;
   }
-}, "authFeedback");
+  lastGoogleCheck=Date.now();
+  try{
+    await link({browser_ticket:pendingGoogle});
+  }catch(e){
+    if([400,401,403,409].includes(e.status))forgetGoogle();
+    if(e.status===409)await refreshProfile();
+    setPhoneAuthFeedback("err",e.message);
+  }
+}
+$("checkGoogle").onclick=checkBrowserLogin;
+setInterval(()=>{if(pendingGoogle&&!document.hidden)checkBrowserLogin()},15000);
+window.addEventListener("focus",checkBrowserLogin);
+click("googleAuthBtn", async () => {
+  if (!initData || linking) return;
+  if(pendingGoogle && Date.now()<Number(pendingGoogle.split(".")[1])*1000){
+    await checkBrowserLogin();
+    if(!pendingGoogle)return;
+  }
+  if(!pendingGoogle || Date.now()>=Number(pendingGoogle.split(".")[1])*1000){
+    const attempt=++authAttempt;
+    const result=await api("/api/auth/link",{begin_google:true});
+    if(attempt!==authAttempt)return;
+    if(!result.browser_ticket)throw new Error("Сервер не поддерживает вход через браузер.");
+    pendingGoogle=result.browser_ticket;
+    try{sessionStorage.setItem(googleStorageKey,pendingGoogle)}catch{}
+  }
+  const url=new URL(location.pathname,location.origin);
+  url.hash="tynex_google="+pendingGoogle;
+  $("checkGoogle").hidden=false;
+  setPhoneAuthFeedback("","Завершите вход в браузере и вернитесь в Telegram. Вводить код не нужно.");
+  try{tg.openLink(url.href,{try_browser:"chrome"})}
+  catch{throw new Error("Не удалось открыть браузер. Повторите попытку или выберите телефон.")}
+},"authFeedback");
+click("browserStart",async()=>{
+  if(!browserTicket||!firebaseEnabled)return;
+  text("browserStatus","Выберите аккаунт Google…");
+  try{
+    const result=await firebaseAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    text("browserStatus","Проверяем вход…");
+    const proof=await api("/api/auth/proof",{browser_ticket:browserTicket},await result.user.getIdToken(true));
+    if(!proof.ready)throw new Error("Сервер не подтвердил вход.");
+    $("browserStart").hidden=true;
+    text("browserStatus","Google подтвердил вход. Закройте эту вкладку и вернитесь в Tynex в Telegram для завершения регистрации.");
+    try{history.replaceState(null,"",location.pathname)}catch{}
+  }catch(e){
+    text("browserStatus",e.code?.startsWith("auth/")?"Окно Google закрыто или заблокировано. Разрешите всплывающие окна в браузере и повторите вход.":e.message);
+  }finally{await firebaseAuth.signOut().catch(()=>{})}
+},"browserStatus");
 function startSmsCooldown() {
   smsUntil = Date.now()+60000;
   clearInterval(smsTimer);
