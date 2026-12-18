@@ -5951,7 +5951,10 @@ function drawVip(){
   $("vipBody").hidden=false;
   const hours=Math.max(0,Math.ceil((Date.parse(d.until)/1000-d.now)/3600));
   text("vipState",d.active?"Активна до "+new Date(d.until).toLocaleString("ru-RU",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})+" · "+Math.floor(hours/24)+" дн. "+hours%24+" ч.":"Не активна");
-  text("vipBenefits","Ваша комиссия "+d.fee+"%. Обмен доступен и без VIP.\n"+(d.active?"✓ ":"")+"С VIP комиссия вдвое ниже — "+d.discounted+"% вместо "+d.standard+"%. Приоритетная поддержка, расширенные лимиты и фильтры, уведомления.\nСейчас до "+d.daily+" заявок в сутки · история до "+d.history+".");
+  const feeInfo=Number(d.discounted)<Number(d.standard)
+    ? "С VIP комиссия вдвое ниже — "+d.discounted+"% вместо "+d.standard+"%."
+    : "Сейчас комиссия с VIP и без него одинаковая.";
+  text("vipBenefits","Ваша комиссия "+d.fee+"%. Обмен доступен и без VIP.\n"+feeInfo+"\n"+(d.active?"✓ ":"")+"Приоритетная поддержка, расширенные лимиты и фильтры, уведомления.\nСейчас до "+d.daily+" заявок в сутки · история до "+d.history+".");
   $("vipPlans").replaceChildren(...d.plans.map((p,n)=>{
     const b=document.createElement("button"), saving=100*(1-p.cents/(d.plans[0].cents*[1,6,12][n]));
     b.innerHTML=planNames[p.code]+"<strong>"+euros(p.cents)+"</strong>"+p.days+" дн."+(saving>0?"<br>−"+Math.round(saving)+"%":"");
