@@ -2610,8 +2610,8 @@ def cn_estimate_quote(give_label, get_label, amount, flow="standard", calc_mode=
     )
 
 
-def cn_estimate(give, get, amt, flow="standard"):
-    return cn_estimate_quote(give, get, amt, flow)["toAmount"]
+def cn_estimate(give, get, amt, flow="standard", active=False):
+    return cn_estimate_quote(give, get, amt, flow, active=active)["toAmount"]
 
 
 def make_quote(uid, give, get, amount, flow, mode):
@@ -2640,9 +2640,11 @@ def make_quote(uid, give, get, amount, flow, mode):
     q.update(quote_id=secrets.token_urlsafe(20), give=give, get=get, flow=flow, calc_mode=mode, **lim)
     with tx() as c:
         require_exchange(uid, c)
+        # Keep the original key selection for polling if VIP pricing is enabled later.
+        stored = dict(q, usesVipKey=active and VIP_DISCOUNT_ENABLED)
         c.execute(
             "INSERT INTO quotes VALUES(?,?,?,?,?)",
-            (q["quote_id"], str(uid), json.dumps(q, default=fmt_amount), q["rate_expires_at"], now_str()),
+            (q["quote_id"], str(uid), json.dumps(stored, default=fmt_amount), q["rate_expires_at"], now_str()),
         )
         record_event(c, "quote_success", uid, give, get, n, flow)
     q.pop("rateId")
@@ -3346,7 +3348,8 @@ def sync_order(uid, oid):
             return item
         try:
             record=one("SELECT q.payload FROM orders o JOIN quotes q ON q.quote_id=o.quote_id WHERE o.order_id=?",(oid,))
-            data = cn_get("/exchange/by-id", {"id": oid},bool(record and json.loads(record[0]).get("partnerVIP")))
+            quote = json.loads(record[0]) if record else {}
+            data = cn_get("/exchange/by-id", {"id": oid}, quote.get("usesVipKey", quote.get("partnerVIP", False)))
             if str(data.get("id")) != oid:
                 raise Problem("Не удалось сверить ID обмена.", 502)
             try:
@@ -4928,6 +4931,7 @@ def _build_network_comparison_block(state):
                 base_input,
                 flow="standard",
                 calc_mode=calc_mode,
+                active=std_q.get("partnerVIP", False),
             )
             alt_q = raw_alt
             diff_get = std_q["toAmount"] - alt_q["toAmount"]
@@ -4953,6 +4957,7 @@ def _build_network_comparison_block(state):
                 state["target_amount"],
                 flow="standard",
                 calc_mode="reverse",
+                active=std_q.get("partnerVIP", False),
             )
             alt_q = raw_alt
             diff_give = alt_q["fromAmount"] - std_q["fromAmount"]
@@ -5728,9 +5733,11 @@ def cmd_rates(message):
         "<b>Свежий срез курсов по популярным парам</b>\n━━━━━━━━━━━━━━\n",
     ]
     lines = [random.choice(headers)]
+    with db._lock:
+        active = premium(db._conn, str(message.from_user.id))
     for src, dst, amt in samples:
         try:
-            est = cn_estimate(src, dst, amt, flow="standard")
+            est = cn_estimate(src, dst, amt, flow="standard", active=active)
             eta_txt = format_pair_eta(src, dst)
             lines.append(f"• <b>{amt} {src}</b> → <b>{fmt_amount(est)} {dst}</b> <i>(⏱ {eta_txt})</i>")
         except Exception:
@@ -7855,11 +7862,14 @@ def console_health():
 
 
 # VIP: one-time Stripe Checkout, UTC, persistent reconciliation and notification outbox.
-STANDARD = Decimal(os.getenv("STANDARD_FEE_PERCENT","0.8"))
+STANDARD = Decimal(os.getenv("STANDARD_FEE_PERCENT","0.4"))
 HALF = STANDARD / 2
 if not 0 < STANDARD < 100 or Decimal(os.getenv("VIP_FEE_PERCENT",str(HALF))) != HALF:
     raise RuntimeError("VIP_FEE_PERCENT должен составлять половину STANDARD_FEE_PERCENT")
-VIP_KEY = os.getenv("CHANGENOW_VIP_API_KEY","").strip()
+# ChangeNOW includes the partner fee in its quote. Never deduct it a second time.
+VIP_KEY = os.getenv("CHANGENOW_VIP_API_KEY","").strip() or CHANGENOW_API_KEY
+VIP_DISCOUNT_ENABLED = VIP_KEY != CHANGENOW_API_KEY
+VIP_FEE = HALF if VIP_DISCOUNT_ENABLED else STANDARD
 STRIPE = os.getenv("STRIPE_SECRET_KEY","").strip()
 HOOK = os.getenv("STRIPE_WEBHOOK_SECRET","").strip()
 PLANS = {}
@@ -7886,14 +7896,13 @@ def premium(c,uid):
 
 def terms(c,uid):
     active = premium(c,uid)
-    return dict(active=active, fee=str(HALF if active else STANDARD),
+    return dict(active=active, fee=str(VIP_FEE if active else STANDARD),
                 daily=usage(c,uid)[0], history=500 if active else 100)
 
 def check_tier(c,uid,q=None):
     t = terms(c,uid)
-    if t["active"] and (not VIP_KEY or VIP_KEY == CHANGENOW_API_KEY):
-        raise Problem("VIP-курс недоступен. Обратитесь в поддержку.",503)
-    if q is not None and (q.get("partnerVIP") != t["active"] or q.get("feePercent") != t["fee"]):
+    if q is not None and (q.get("partnerVIP") != t["active"] or q.get("feePercent") != t["fee"]
+                          or q.get("usesVipKey", q.get("partnerVIP")) != (t["active"] and VIP_DISCOUNT_ENABLED)):
         raise Problem("Условия изменились. Пересчитайте обмен.",409)
     return t
 
@@ -7937,12 +7946,7 @@ def vip_config_errors(plan=None):
     for code, (_, _, price_id) in PLANS.items():
         if (plan is None or plan == code) and not price_id:
             missing.append("STRIPE_PRICE_" + code.upper())
-    if not VIP_KEY:
-        missing.append("CHANGENOW_VIP_API_KEY")
-    errors = ["Не заданы " + ", ".join(missing)] if missing else []
-    if VIP_KEY and VIP_KEY == CHANGENOW_API_KEY:
-        errors.append("CHANGENOW_VIP_API_KEY совпадает с CHANGENOW_API_KEY. Нужен отдельный ключ для VIP-курса")
-    return ". ".join(errors)
+    return "Не заданы " + ", ".join(missing) if missing else ""
 
 
 def stripe_call(path,data=None,key=None):
@@ -8052,7 +8056,7 @@ def vip_status():
     with tx() as c:
         a=account(c,uid)
         return jsonify(ok=True,**terms(c,uid),until=vip(a)["vip_until"],alerts=bool(a["vip_alerts"]),
-            standard=str(STANDARD),discounted=str(HALF),now=int(time.time()),invoices=invoices(c,uid),
+            standard=str(STANDARD),discounted=str(VIP_FEE),now=int(time.time()),invoices=invoices(c,uid),
             plans=[dict(code=k,days=v[0],cents=v[1]) for k,v in PLANS.items()])
 
 @api_app.post("/api/vip/alerts")
@@ -8112,7 +8116,9 @@ def vip_command(message):
             status=("Активна до "+parse_created_at(v["vip_until"]).strftime("%d.%m.%Y %H:%M UTC")) if v["is_vip"] else "Не активна"
             kb=types.InlineKeyboardMarkup()
             kb.add(types.InlineKeyboardButton("VIP · Тарифы",web_app=types.WebAppInfo(url=section_link("vip"))))
-            return bot.send_message(int(actor),f"VIP · {status}\nВаша комиссия {HALF if v['is_vip'] else STANDARD}%. Обмен доступен без VIP. VIP снижает комиссию вдвое — с {STANDARD}% до {HALF}%.",reply_markup=kb)
+            fee_text = (f"VIP снижает комиссию вдвое — с {STANDARD}% до {VIP_FEE}%."
+                        if VIP_DISCOUNT_ENABLED else "Сейчас комиссия с VIP и без него одинаковая.")
+            return bot.send_message(int(actor),f"VIP · {status}\nВаша комиссия {VIP_FEE if v['is_vip'] else STANDARD}%. Обмен доступен без VIP. {fee_text}",reply_markup=kb)
         if actor not in ADMIN_IDS:
             raise Problem("Доступ запрещён.")
         if len(parts)!=(3 if cmd=="/vip_grant" else 2):
