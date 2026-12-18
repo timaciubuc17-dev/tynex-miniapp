@@ -1714,13 +1714,15 @@
 
 <style>
 [hidden]{display:none!important}
-#adminToolsPanel,#adminAnalyticsPanel,.entry,.entry-meta,.flow-amt,.kv span,#adminUsers,#googleResult{overflow-wrap:anywhere;min-width:0}
-#googlePage{margin:8vh auto;max-width:470px;padding:24px}
-#googleResult,.readout,.recovery{white-space:pre-wrap;line-height:1.55;font-size:13px;margin:10px 0}
-#googleResult{user-select:text}
+#adminToolsPanel,#adminAnalyticsPanel,.entry,.entry-meta,.flow-amt,.kv span,#adminUsers{overflow-wrap:anywhere;min-width:0}
+.readout,.recovery{white-space:pre-wrap;line-height:1.55;font-size:13px;margin:10px 0}
 .recovery{color:var(--warn);border-left:2px solid currentColor;padding-left:12px}
 a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
-#linkCode,#googleLinkBtn,#cancelAuth,#adminDays{margin:6px 0}
+#cancelAuth,#adminDays{margin:6px 0}
+#accountActions:not([hidden]){display:flex;gap:10px;width:100%;align-items:stretch}
+#accountActions[hidden]{display:none}
+#accountActions button{flex:1 1 0;min-width:0;width:auto;white-space:normal;overflow-wrap:anywhere;padding:12px 6px}
+#accountActions #deleteAccountBtn{flex-grow:1.55;color:#ff9999;border-color:#ff888844}
 #adminUsers .entry,#profileOrders .entry{padding:14px 10px}
 #adminUsers button,#profileOrders button,.pager button{padding:10px 8px}button:disabled{opacity:.55}
 #adminUsers .entry{margin:8px 0}#adminTotals{font-size:14px}
@@ -1730,7 +1732,6 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 #adminToolsPanel .entry-meta{margin-top:6px;line-height:1.5}
 #profileStatsExtra{line-height:1.55}
 #adminToolsDisclosure{margin-top:12px}
-#googlePage[hidden]{display:none!important}
 
 #notice:not(:empty){border-left:2px solid currentColor;padding:8px;font-size:14px}
 
@@ -1754,12 +1755,6 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 #localHistory .action-link{display:block;margin-top:8px}
 </style>
 <pre id="paper" hidden></pre>
-<section class="panel" id="googlePage" hidden>
-<h2>Tynex · Google</h2><p>Войдите в Google в браузере. Вставьте полученный код в «Кабинет» своего Mini App в Telegram. Не передавайте код другим людям.</p>
-<button type="button" class="btn-main" id="browserGoogle" disabled>Войти через Google</button>
-<div id="googleResult" role="status"></div>
-<button type="button" class="btn-ghost" id="copyGoogle" hidden>Скопировать код</button>
-</section>
   <section id="introView" class="view">
     <div class="intro-wrap">
       <div class="intro-card">
@@ -2079,13 +2074,8 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <div id="registration" hidden>
           <div class="field-head"><span>Привязка аккаунта</span><span id="authStatus" class="entry-meta">Telegram</span></div>
           <div class="profile-auth-row">
-            <button id="googleAuthBtn" class="btn-ghost" type="button">Продолжить с Google</button>
-            <button id="popupGoogle" class="btn-ghost" type="button" hidden>Google в этом окне</button>
+            <button id="googleAuthBtn" class="btn-ghost" type="button" disabled>Продолжить с Google</button>
           </div>
-
-<div class="entry-meta">После входа в браузере вставьте свой одноразовый код в течение трёх минут. Не вводите чужой код.</div>
-<input id="linkCode" autocomplete="off" placeholder="Код привязки Google" maxlength="24"/>
-<button id="googleLinkBtn" type="button" class="btn-ghost">Подтвердить Google</button>
           <div class="phone-auth-fields">
             <label class="entry-meta" for="phoneNumberInput">Вход по номеру телефона</label>
             <input id="phoneNumberInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="Введите номер телефона" aria-label="Номер телефона с кодом страны" />
@@ -2103,7 +2093,6 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             </div>
           </div>
 
-<button type="button" id="signOutAuthBtn" class="action-link" hidden>Выйти из Firebase</button>
 <button id="cancelAuth" type="button" class="action-link">Отмена</button>
 <div id="authFeedback" class="feedback" role="status"></div>
 <button id="retryFirebase" class="action-link" type="button" hidden>Повторить подключение Firebase</button>
@@ -2124,6 +2113,10 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             <button id="favoriteCurrentPairBtn" class="action-link" type="button">+ Текущая пара</button>
           </div>
           <div id="profileFavorites"><div class="empty">Пока нет избранных направлений.</div></div>
+        </div>
+        <div id="accountActions" hidden>
+          <button type="button" class="btn-ghost" id="signOutAuthBtn">Выйти</button>
+          <button type="button" class="btn-ghost" id="deleteAccountBtn">Удалить аккаунт</button>
         </div>
       </div>
 
@@ -2444,7 +2437,6 @@ function show(id, on, display = "block") {
 }
 const text = (id, value) => ($(id).textContent = value);
 const esc = escapeHtml;
-const googlePage = new URL(location.href).searchParams.get("auth") === "google";
 const allowed = () => profileData?.profile?.can_exchange === true;
 const administrator = () => profileData?.profile?.is_admin === true && profileData.profile.admin_role === "SuperAdmin";
 const controlActive = () => currentTab === "control" && administrator();
@@ -2470,6 +2462,7 @@ click("toggleRegistration", () => {
   $("toggleRegistration").setAttribute("aria-expanded", String(!panel.hidden));
 });
 function locked() {
+  $("accountActions").hidden=true;
   vipData=null;billId="";$("vipBody").hidden=true;vipBadge(false);
   clearControl();
   show("toggleRegistration", false);
@@ -2521,7 +2514,7 @@ async function api(path, body = null, token = null) {
   if (token) headers.Authorization = "Bearer " + token;
   if (ownerSession && path.startsWith("/api/")) headers["X-Owner-Session"]=ownerSession;
   if (path.startsWith("/api/admin/") && staffSession) headers["X-Admin-Session"]=staffSession;
-  if (!["/api/auth/config", "/api/auth/proof"].includes(path)) {
+  if (path !== "/api/auth/config") {
     if (!initData) throw new Error("Откройте Mini App через /app в личном чате с ботом.");
     headers["X-Telegram-Init-Data"] = initData;
   }
@@ -2548,6 +2541,10 @@ async function api(path, body = null, token = null) {
     clearTimeout(timer);
   }
   if (!r.ok || !d.ok) {
+    if(d.code==="signed_out" || d.code==="account_deleted"){
+      showSignedOut(d.code==="account_deleted");
+      throw Object.assign(new Error(d.error),{code:d.code,status:r.status});
+    }
     if(d.code==="otp_required" && path.startsWith("/api/admin/")){
       staffSession="";
       if(controlActive()) unlockView();
@@ -2658,67 +2655,20 @@ async function initFirebaseAuth() {
     await firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);
     firebaseAuth.languageCode = "ru";
     firebaseEnabled = true;
-    $("popupGoogle").hidden = !initData || googlePage;
-    firebaseAuth.onAuthStateChanged(user => { $("signOutAuthBtn").hidden = !user; });
-    $("browserGoogle").disabled = false;
+    $("googleAuthBtn").disabled = false;
   } catch (e) {
     if(initData)api("/api/analytics/event",{event:"firebase_error"}).catch(()=>{});
     $("retryFirebase").hidden = false;
-    if (googlePage) $("googlePage").append($("retryFirebase"));
-    text(googlePage ? "googleResult" : "authFeedback", "Firebase недоступен. Повторите позже.");
+    text("authFeedback", "Firebase недоступен. Повторите позже.");
   } finally {
     firebaseLoading = false;
   }
 }
-click(
-  "googleAuthBtn",
-  () => {
-    if (!initData) throw new Error("Откройте Mini App через /app.");
-    const url = new URL(location.pathname, location.origin);
-    url.searchParams.set("auth", "google");
-    try {
-      tg.openLink(url.href);
-    } catch {
-      throw new Error("Не удалось открыть браузер. Обновите Telegram или выберите вход по телефону.");
-    }
-    setPhoneAuthFeedback("", "Завершите вход в браузере и вернитесь с кодом. Можно отменить вход.");
-  },
-  "authFeedback",
-);
-click(
-  "browserGoogle",
-  async () => {
-    $("copyGoogle").hidden = true;
-    text("googleResult", "Ожидаем подтверждение…");
-    try {
-      const result = await firebaseAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
-      const proof = await api("/api/auth/proof", {}, await result.user.getIdToken(true));
-      text("googleResult", proof.code);
-      $("copyGoogle").hidden = false;
-      setTimeout(() => {
-        if ($("googleResult").textContent !== proof.code) return;
-        text("googleResult", "Код истёк.");
-        $("copyGoogle").hidden = true;
-      }, 180000);
-    } catch (e) {
-      text(
-        "googleResult",
-        e.code === "auth/popup-closed-by-user"
-          ? "Вход отменён."
-          : "Вход не подтверждён. Разрешите всплывающие окна и повторите.",
-      );
-    } finally {
-      await firebaseAuth.signOut();
-    }
-  },
-  "googleResult",
-);
-click("copyGoogle", async () => navigator.clipboard.writeText($("googleResult").textContent), "googleResult");
 function cancelAuth() {
   authAttempt++;
   phoneConfirmationResult = null;
   resetPhoneRecaptcha();
-  for (const id of ["phoneCodeInput", "phoneNumberInput", "linkCode"]) $(id).value = "";
+  for (const id of ["phoneCodeInput", "phoneNumberInput"]) $(id).value = "";
   $("phoneDataConsent").checked = false;
   show("phoneCodeGroup", false);
   if (firebaseAuth) firebaseAuth.signOut().catch(() => {});
@@ -2742,7 +2692,6 @@ async function link(data, token) {
     $("cancelAuth").disabled = false;
   }
 }
-click("googleLinkBtn", () => link({ code: $("linkCode").value.trim() }), "authFeedback");
 click("cancelAuth", () => {
   cancelAuth();
   setPhoneAuthFeedback("", "Вход отменён. Статус регистрации не изменился.");
@@ -2826,6 +2775,7 @@ async function refreshProfile() {
     const p = d.profile,
       st = d.stats;
     if(!administrator())clearControl();
+    $("accountActions").hidden=!p.is_registered;
     vipBadge(p.is_registered&&p.is_vip);
     if(!p.is_registered){vipData=null;$("vipBody").hidden=true;if(currentTab==="vipPane")openAppTab("profilePane")}
     show("openControl",administrator());
@@ -3110,11 +3060,6 @@ async function boot() {
     localStorage.removeItem("tynex_history");
     localStorage.removeItem("tynex_wallets");
   } catch {}
-  if (googlePage) {
-    $("googlePage").hidden = false;
-    await initFirebaseAuth();
-    return;
-  }
   openAppTab("profilePane");
   notify("");
   if (!initData) {
@@ -4949,12 +4894,31 @@ click("clearHistBtn", () => {
     renderLocalHistory();
   }
 });
-click("signOutAuthBtn", async () => {
-  if (linking) return;
+let endingSession=false;
+function showSignedOut(deleted){
   cancelAuth();
-  await firebaseAuth?.signOut();
-  setPhoneAuthFeedback("", "Сеанс Firebase завершён. Привязка Telegram сохранена.");
-}, "authFeedback");
+  locked();
+  returnTab="";
+  for(const id of ["fromAmt","toAmt","payoutAddr","payoutMemo","addrInput","vipFilter"]) $(id).value="";
+  for(const id of ["vipHistory","vipState","vipTotal","vipTime"])text(id,"");
+  $("registration").hidden=deleted;
+  if(!deleted)initFirebaseAuth();
+  notify(deleted?"Аккаунт деактивирован.":"Вы вышли. Для входа выберите Google или телефон.");
+}
+async function endAccountSession(deleting){
+  if(endingSession||linking||!profileData?.profile?.is_registered)return;
+  endingSession=true;
+  const buttons=[$("signOutAuthBtn"),$("deleteAccountBtn")];
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    if(deleting&&!await decision("Удалить аккаунт Tynex? Доступ к боту, VIP и истории будет закрыт на всех устройствах. Данные останутся в базе. Самостоятельно восстановить доступ нельзя."))return;
+    const result=await api(deleting?"/api/auth/delete":"/api/auth/logout",deleting?{confirm:true}:{});
+    showSignedOut(result.deleted);
+  }catch(e){notify(e.message)}
+  finally{endingSession=false;buttons.forEach(b=>b.disabled=false)}
+}
+$("signOutAuthBtn").onclick=()=>endAccountSession(false);
+$("deleteAccountBtn").onclick=()=>endAccountSession(true);
 
 function renderCommission(config) {
   $("adminDefaultCommission").value = config.default_rate_percent;
@@ -5000,7 +4964,7 @@ $("adminOrderSearchInput").addEventListener("keydown", e => {
 });
 let firebaseLoading = false, smsTimer, smsUntil = 0, issueLines = [];
 click("retryFirebase", initFirebaseAuth, "authFeedback");
-click("popupGoogle", async () => {
+click("googleAuthBtn", async () => {
   if (!initData || !firebaseEnabled || linking) return;
   const attempt = ++authAttempt;
   const auth = firebaseAuth;
@@ -5010,7 +4974,7 @@ click("popupGoogle", async () => {
     if (attempt === authAttempt) await link({}, token);
   } catch (e) {
     if (attempt === authAttempt) setPhoneAuthFeedback("err", e.code?.startsWith("auth/")
-      ? "Окно Google недоступно или закрыто. Используйте вход через браузер и одноразовый код."
+      ? "Окно Google закрыто или недоступно в Telegram. Повторите вход или используйте телефон."
       : e.message);
   } finally {
     if (attempt === authAttempt) await auth.signOut().catch(() => {});
@@ -5033,7 +4997,7 @@ function startSmsCooldown() {
 $("sendPhoneCodeBtn").addEventListener("click", event => {
   if (Date.now() < smsUntil) event.stopImmediatePropagation();
 }, true);
-for (const [field,button] of [["phoneCodeInput","verifyPhoneCodeBtn"],["linkCode","googleLinkBtn"],
+for (const [field,button] of [["phoneCodeInput","verifyPhoneCodeBtn"],
                              ["addrInput","saveAddrBtn"],["fromAmt","quoteBtn"],["toAmt","quoteBtn"]]) {
   $(field).addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.repeat && !event.isComposing && !event.target.readOnly) {
