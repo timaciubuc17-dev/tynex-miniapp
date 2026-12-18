@@ -251,64 +251,6 @@
       width: 100%;
     }
 
-    .fresh-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--muted);
-      background: var(--glass-1);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 5px 9px;
-      min-width: 0;
-      transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
-    }
-
-    .fresh-bar.stale {
-      border-color: rgba(255, 190, 85, 0.52);
-      color: var(--warn);
-    }
-
-    .fresh-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .refresh-btn {
-      border: 1px solid var(--line);
-      background: var(--glass-2);
-      color: var(--ink);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 7px;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
-    }
-
-    .refresh-btn:hover,
-    .refresh-btn.urgent {
-      border-color: var(--accent);
-      background: var(--accent-dim);
-      color: var(--ink);
-      box-shadow: 0 0 14px rgba(255, 106, 0, 0.22);
-    }
-
-    .refresh-btn.spinning {
-      animation: spin360 0.75s linear infinite;
-    }
-
-    @keyframes spin360 {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
     .nav-strip {
       display: flex;
       align-items: center;
@@ -1523,8 +1465,8 @@
       .brand-cluster { gap: 5px; }
       .language-trigger { min-width: 50px; min-height: 33px; padding: 5px 6px; }
       .language-menu { left: 0; width: 148px; }
-      .fresh-bar { min-width: 0; flex: 1 1 auto; gap: 5px; }
-      .fresh-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
 
       .logo {
         padding: 8px 10px;
@@ -1655,8 +1597,8 @@
       .app-wrap { width: 100%; }
       .logo { font-size: 13px; padding: 7px 8px; }
       .language-trigger { min-width: 47px; font-size: 9px; gap: 3px; }
-      .fresh-text { font-size: 9px; }
-      .refresh-btn { width: 30px; min-width: 30px; height: 30px; }
+
+
       .nav-strip { align-items: stretch; }
       .nav-strip > .seg { min-width: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .nav-strip > .seg .seg-btn { min-width: 0; padding: 7px 3px; font-size: 10px; }
@@ -1701,7 +1643,7 @@
       .nav-strip > .seg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .nav-strip > .seg .seg-btn { font-size: 10.5px; padding: 7px 3px; }
       .top-bar-row { gap: 5px; }
-      .fresh-bar { padding: 5px 7px; }
+
       .panel { padding: 11px 10px; }
       .leg-main { gap: 7px; }
     }
@@ -1789,7 +1731,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 #profileStatsExtra{line-height:1.55}
 #adminToolsDisclosure{margin-top:12px}
 #googlePage[hidden]{display:none!important}
-#freshText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 #notice:not(:empty){border-left:2px solid currentColor;padding:8px;font-size:14px}
 
 #notice{color:var(--warn);margin:8px 0;white-space:pre-line}
@@ -1863,10 +1805,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
                 <button class="language-option" type="button" data-language="de" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇩🇪</span><span class="language-option-code">DE</span><span>Deutsch</span><span class="language-check">✓</span></button>
               </div>
             </div>
-          </div>
-          <div id="freshBar" class="fresh-bar">
-            <span id="freshText" class="fresh-text">ChangeNOW: ожидание</span>
-            <button id="refreshRateBtn" class="refresh-btn" type="button" title="Обновить курс принудительно" aria-label="Обновить курс принудительно">↻</button>
+            <button type="button" class="seg-btn" id="cabinetIcon" data-tab="profilePane" title="Кабинет" aria-label="Кабинет"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></button>
           </div>
         </div>
         <div class="nav-strip">
@@ -1874,14 +1813,33 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             <button class="seg-btn active" data-tab="swapPane" type="button">Обмен</button>
             <button class="seg-btn" data-tab="addrPane" type="button">Адреса</button>
             <button class="seg-btn" data-tab="histPane" type="button">История</button>
-            <button class="seg-btn" data-tab="profilePane" type="button">Кабинет</button>
+            <button id="burger" aria-controls="moreMenu" aria-expanded="false" aria-label="Меню">☰</button>
+          </nav><div id="moreMenu" hidden>
             <button id="openControl" class="seg-btn" data-tab="control" type="button" hidden>Центр управления</button>
             <button id="learnTopBtn" class="seg-btn" data-tab="learnPane" type="button">Гид</button>
             <button id="supportTopBtn" class="seg-btn" data-tab="supportPane" type="button">Поддержка</button>
-          </nav>
+            <button class="seg-btn" data-tab="vipPane">★ VIP <small id="vipBadge">—</small></button>
+          </div>
         </div>
       </header>
 
+<dialog id="regGate"><h3>Требуется регистрация</h3><p>Для обмена и VIP подтвердите аккаунт.</p>
+<button class="btn-ghost" id="regGoogle">Google</button>
+<button class="btn-ghost" id="regPhone">Телефон</button>
+<button class="action-link" id="regBack">Отмена</button></dialog>
+<section id="vipPane" class="pane" hidden>
+<div class="panel vip-box"><div class="field-head"><strong>✦ TYNEX VIP</strong><button class="action-link" id="vipReload">Обновить</button></div>
+<div role="status" id="vipMsg"></div>
+<div id="vipBody" hidden>
+<h3 id="vipState"></h3><p id="vipBenefits"></p>
+<div id="vipPlans"></div>
+<button class="btn-ghost" id="vipBuy">Оплатить картой</button>
+<div id="vipBill" hidden><strong id="vipTotal"></strong><p id="vipTime"></p>
+<button class="btn-ghost" id="vipPay">Перейти к оплате</button>
+<button class="action-link" id="vipCheck">Проверить оплату</button></div>
+<div id="vipOptions" hidden><label><input id="vipAlerts" type="checkbox"> Уведомления об обменах в боте</label>
+<button id="vipSupport" class="btn-ghost">[VIP] Поддержка</button></div>
+<h4>История оплат</h4><div id="vipHistory"></div></div></div></section>
 <div role="status" id="notice"></div>
 
       <div id="supportPane" class="pane" hidden>
@@ -2096,7 +2054,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <input type="search" id="historyFilter" placeholder="Поиск по активу, дате или режиму" aria-label="Поиск по расчётам">
 <div id="historyCount" class="inline-check" role="status"></div>
 <div id="localHistory"></div></div>
-<div id="histList"></div>
+<input hidden id="vipFilter" type="search" placeholder="VIP · статус, ID, актив или дата" aria-label="Фильтр обменов"><div id="histList"></div>
         </div>
       </div>
 
@@ -2371,14 +2329,39 @@ body:has(#control[open]){overflow:hidden}
 #control .sheet, #control button{max-width:100%;box-sizing:border-box}
 #openControl{color:var(--accent);white-space:normal;line-height:1.15}
 #openControl.active{background:#85ead4;color:#082924}
-.nav-strip > .seg.owner-nav{grid-template-columns:repeat(4,minmax(0,1fr)) 1.65fr .7fr 1.25fr}
+
 @media(max-width:720px){
-.nav-strip > .seg.owner-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+
 #openControl{grid-column:span 2}
 }
 </style>
 
-<dialog id="decision"><form method="dialog"><h3>Подтвердите действие</h3><div id="decisionText"></div><br><div class="line"><button value="no" autofocus>Назад</button><button value="yes">Подтвердить</button></div></form></dialog>
+<style>
+.top-bar,.nav-strip{overflow:visible;position:relative;z-index:20}
+.nav-strip>.seg{grid-template-columns:repeat(3,minmax(0,1fr)) 42px!important}
+#cabinetIcon,#burger{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:#ffffff09;color:inherit;border:1px solid #ffffff20}
+#burger{font-size:21px;border-radius:13px}
+#moreMenu,#regGate{background:#191c25;color:#f6f7fa;border:1px solid #ffffff16;border-radius:18px;padding:10px;box-shadow:0 12px 35px #0006}
+#moreMenu{position:absolute;right:0;top:calc(100% + 6px);width:min(255px,90vw);z-index:40}
+#moreMenu:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#moreMenu button{width:100%;font-size:13px}
+#learnTopBtn,#openControl{grid-column:span 2}
+#vipBadge,#vipState,#vipTotal{color:#ffb36b}
+#regGate{max-width:90vw;padding:20px}
+#regGate::backdrop{background:#050812aa}
+#vipPane{width:100%}
+.vip-box{line-height:1.55;padding:18px}
+.vip-box p,#vipHistory{color:#bbc3d2;font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
+#vipBody>*{margin:12px 0}
+#vipPlans{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#vipPlans button{background:#ffffff07;color:inherit;font:inherit;font-size:13px;border:1px solid #ffffff18;border-radius:14px;padding:14px 2px}
+#vipPlans strong{display:block;font-size:19px}
+#vipPlans button[aria-pressed=true]{border-color:#ffa361;background:#ff92341a}
+#vipBuy,#vipPay{background:#ff994f;color:#15121a;font-weight:700;width:100%}
+#vipBill{border-radius:16px;background:#ffffff08;padding:14px}
+#vipAlerts{width:auto}
+#vipMsg{font-size:13px;color:#ffbe87}
+</style><dialog id="decision"><form method="dialog"><h3>Подтвердите действие</h3><div id="decisionText"></div><br><div class="line"><button value="no" autofocus>Назад</button><button value="yes">Подтвердить</button></div></form></dialog>
   <script>
 "use strict";
 let firebaseAuth = null;
@@ -2487,6 +2470,7 @@ click("toggleRegistration", () => {
   $("toggleRegistration").setAttribute("aria-expanded", String(!panel.hidden));
 });
 function locked() {
+  vipData=null;billId="";$("vipBody").hidden=true;vipBadge(false);
   clearControl();
   show("toggleRegistration", false);
   show("registration", false);
@@ -2542,7 +2526,7 @@ async function api(path, body = null, token = null) {
     headers["X-Telegram-Init-Data"] = initData;
   }
   const controller = new AbortController(),
-    timer = setTimeout(() => controller.abort(), 35000);
+    timer = setTimeout(() => controller.abort(), path==="/api/me"||path==="/api/auth/config"?10000:35000);
   let r, d;
   try {
     r = await fetch(path, {
@@ -2578,7 +2562,9 @@ async function api(path, body = null, token = null) {
           profileData.orders.forEach(o => { o.can_pay = false; o.payin = o.payin_extra_id = ""; });
           renderOrders();
         }
+        const pendingTab=currentTab;
         openAppTab("profilePane");
+        gate(pendingTab);
         refreshProfile();
       } else locked();
     }
@@ -2601,6 +2587,11 @@ function click(id, fn, feedback = "notice") {
   });
 }
 function openAppTab(id) {
+  toggleMenu(false);
+  if(!allowed()&&["vipPane","swapPane","addrPane"].includes(id)){
+    if(!profileData){notify("Проверьте соединение и обновите кабинет.");return}
+    gate(id);return;
+  }
   if (id === "control" && !administrator()) id = "profilePane";
   if (currentTab === "control" && id !== currentTab) leaveControl();
   if (!allowed() && ["swapPane", "addrPane"].includes(id)) {
@@ -2615,6 +2606,7 @@ function openAppTab(id) {
     .forEach((el) => show(el.id, el.id === id, id === "profilePane" ? "flex" : "block"));
   document.querySelectorAll(".seg-btn").forEach((el) => el.classList.toggle("active", el.dataset.tab === id));
   window.scrollTo(0, 0);
+  if(id==="vipPane")loadVip();
   if (id === "control") loadSection("overview");
 }
 document.querySelectorAll(".seg-btn").forEach((el) =>
@@ -2654,8 +2646,9 @@ async function initFirebaseAuth() {
       await new Promise((ok, fail) => {
         const tag = document.createElement("script");
         tag.src = "https://www.gstatic.com/firebasejs/10.14.1/firebase-" + name + "-compat.js";
-        tag.onload = ok;
-        tag.onerror = fail;
+        const timeout=setTimeout(fail,10000);
+        tag.onload=()=>{clearTimeout(timeout);ok()};
+        tag.onerror=()=>{clearTimeout(timeout);fail()};
         document.head.appendChild(tag);
       });
     }
@@ -2740,7 +2733,8 @@ async function link(data, token) {
     cancelAuth();
     await refreshProfile();
     if (allowed()) {
-      openAppTab(administrator() ? "profilePane" : "swapPane");
+      openAppTab(returnTab||(administrator() ? "profilePane" : "swapPane"));
+      returnTab="";
       notify("Регистрация подтверждена. Обмен доступен и в чате.");
     }
   } finally {
@@ -2832,8 +2826,10 @@ async function refreshProfile() {
     const p = d.profile,
       st = d.stats;
     if(!administrator())clearControl();
+    vipBadge(p.is_registered&&p.is_vip);
+    if(!p.is_registered){vipData=null;$("vipBody").hidden=true;if(currentTab==="vipPane")openAppTab("profilePane")}
     show("openControl",administrator());
-    $("openControl").parentElement.classList.toggle("owner-nav",administrator());
+
     renderLocalHistory();
     show("adminToolsPanel",manager());
     show("adminAnalyticsPanel",manager());
@@ -3021,7 +3017,7 @@ function renderOrders() {
           "</div>",
       )
       .join("") +
-    orders.map(orderHTML).join("");
+    orders.filter(o=>!profileData.profile.is_vip||[o.id,o.status,o.give,o.get,o.give_asset,o.get_asset,date(o.created_at)].join(" ").toLowerCase().includes($("vipFilter").value.trim().toLowerCase())).map(orderHTML).join("");
   for (const id of ["profileOrders", "histList"]) {
     const box = $(id);
     if (box._rendered === html && box.childElementCount) continue;
@@ -3138,7 +3134,10 @@ async function boot() {
     } catch {}
   }
   if (profileData && !profileData.profile.is_registered) initFirebaseAuth();
-  if (allowed() && !administrator()) openAppTab("swapPane");
+  const intent=new URL(location.href).searchParams.get("open");
+  if(intent==="vip")openAppTab("vipPane");
+  else if(intent==="register"&&profileData&&!allowed())gate("swapPane");
+  else if (allowed() && !administrator()) openAppTab("swapPane");
   if (profileData && !allowed() && !administrator()) notify(profileData.registration_message);
   if (administrator()) {
     notify("");
@@ -3191,7 +3190,7 @@ function clearSwapDraft() {
 function resetQuote() {
   $("sendDraftBtn").disabled = true;
   clearTimeout(quoteTimer);
-  $("refreshRateBtn").classList.remove("spinning");
+
   generation++;
   quotes = {};
   resetChecks();
@@ -3199,7 +3198,7 @@ function resetQuote() {
   $("sendOrderBtn").disabled = true;
   $(mode === "direct" ? "toAmt" : "fromAmt").value = "";
   text("rateLabel", "Курс —");
-  text("freshText", "Нужен расчёт");
+
   text("quoteMsg", "");
   text("orderMsg", "");
   text("minLabel", "Мин. —");
@@ -3313,7 +3312,7 @@ function tick() {
   $("sendDraftBtn").hidden = !q?.draft_supported;
   $("sendDraftBtn").disabled = $("sendOrderBtn").disabled = orderSubmitting || !live(q);
   if (q && !live(q)) {
-    text("freshText", "Котировка истекла");
+
     text("orderMsg", "Срок истёк. Обновите курс и проверьте суммы.");
   }
 }
@@ -3332,11 +3331,11 @@ function selectFlow(f) {
   text("rateLabel", "1 " + q.give + " ≈ " + q.unit_rate + " " + q.get);
   text("feeVal", q.networkFee === null ? "Нет разбивки" : q.networkFee + " " + q.get);
   text("rateIdVal", date(q.rate_expires_at));
-  text("freshText", f + " · до " + date(q.rate_expires_at));
+
   text("minLabel", "Мин. " + q.minAmount + " · макс. " + (q.maxAmount ?? "—"));
   currentLimits = q;
   showMinimum();
-  text("quoteMsg", q.warning || "");
+  text("quoteMsg", "Комиссия в курсе "+q.feePercent+"% · ≈ "+q.serviceFee+" "+q.give+" "+(q.warning||""));
   tick();
 }
 async function calculate() {
@@ -3356,12 +3355,12 @@ async function calculate() {
     throw new Error("Проверьте сумму. Разрешено до 18 знаков после запятой.");
   text("quoteMsg", "Проверяем лимиты и курсы…");
   const modes = ["standard", "fixed-rate"];
-  $("refreshRateBtn").classList.add("spinning");
+
   const responses = await Promise.allSettled(
     modes.map((f) => api("/api/quote", { give: give(), get: get(), flow: f, calc_mode: mode, amount })),
   );
   if (n !== generation) return;
-  $("refreshRateBtn").classList.remove("spinning");
+
   responses.forEach((result, i) => {
     const f = modes[i],
       prefix = i ? "fix" : "std",
@@ -3378,7 +3377,7 @@ async function calculate() {
   rememberQuote(quotes[flow]);
 }
 click("quoteBtn", calculate, "quoteMsg");
-click("refreshRateBtn", calculate);
+
 $("stdCard").onclick = () => selectFlow("standard");
 $("fixCard").onclick = () => selectFlow("fixed-rate");
 $("sendOrderBtn").onclick = () => submitExchange(false);
@@ -4375,7 +4374,7 @@ const TYNEX_TRANSLATIONS = {
     "Сверяйте курсы обмена ChangeNOW в режимах Standard и Fixed-rate, рассчитывайте сумму от отдачи или получения и создавайте заявки в Mini App.":
       "Compare ChangeNOW rates in Standard and Fixed-rate modes, calculate by amount sent or received, and submit your order to the bot.",
     "Перейти к обмену": "Start exchange",
-    "ChangeNOW: ожидание": "ChangeNOW: waiting",
+
     Обмен: "Swap",
     Адреса: "Addresses",
     История: "History",
@@ -4463,7 +4462,7 @@ const TYNEX_TRANSLATIONS = {
     "Сверяйте курсы обмена ChangeNOW в режимах Standard и Fixed-rate, рассчитывайте сумму от отдачи или получения и создавайте заявки в Mini App.":
       "Vergleichen Sie ChangeNOW-Kurse im Standard- und Fixed-Rate-Modus, berechnen Sie nach Sende- oder Empfangsbetrag und übermitteln Sie den Auftrag an den Bot.",
     "Перейти к обмену": "Zum Tausch",
-    "ChangeNOW: ожидание": "ChangeNOW: wartet",
+
     Обмен: "Tausch",
     Адреса: "Adressen",
     История: "Verlauf",
@@ -4565,12 +4564,6 @@ function translateInterfaceText(root = document) {
     else if (activeInterfaceLanguage === "ru") node.nodeValue = original;
   }
   const attrMap = {
-    "Обновить курс принудительно":
-      activeInterfaceLanguage === "en"
-        ? "Force refresh rate"
-        : activeInterfaceLanguage === "de"
-          ? "Kurs erzwingen"
-          : "Обновить курс принудительно",
     "Выбрать язык":
       activeInterfaceLanguage === "en"
         ? "Choose language"
@@ -5345,7 +5338,7 @@ function clearControl() {
   staffSession = ownerSession = "";
   leaveControl();
   show("openControl",false);
-  $("openControl").parentElement.classList.remove("owner-nav");
+
   if (currentTab === "control") openAppTab("profilePane");
 }
 $("exitControl").onclick = () => openAppTab("profilePane");
@@ -5863,5 +5856,109 @@ panel.addEventListener("click", async (e) => {
   }
 });
 
-boot();
+
+let returnTab="", vipData=null, selectedPlan="1m", billId="", vipBusy=false, vipOffset=0, nextCheck=0;
+function toggleMenu(on){
+  $("moreMenu").hidden=!on;
+  $("burger").setAttribute("aria-expanded",String(on));
+}
+$("burger").onclick=()=>toggleMenu($("moreMenu").hidden);
+document.addEventListener("click",e=>{if(!e.target.closest("#burger,#moreMenu"))toggleMenu(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")toggleMenu(false)});
+function gate(tab){
+  returnTab=tab;
+  if(!$("regGate").open)$("regGate").showModal();
+}
+$("regBack").onclick=()=>{$("regGate").close();returnTab=""};
+$("regGate").oncancel=()=>{returnTab=""};
+for(const [id,target] of [["regGoogle","googleAuthBtn"],["regPhone","phoneNumberInput"]]){
+  $(id).onclick=()=>{
+    $("regGate").close();
+    openAppTab("profilePane");
+    $("registration").hidden=false;
+    $(target).scrollIntoView({block:"center"});
+    $(target).focus();
+    if(id==="regGoogle")$(target).click();
+  }
+}
+function vipBadge(active){
+  text("vipBadge",active?"VIP":"OFF");
+  $("vipSupport").hidden=!active;
+  $("vipFilter").hidden=!active;
+  if(!active)$("vipFilter").value="";
+}
+const planNames={"1m":"Месяц","6m":"Полгода","1y":"Год"};
+const euros=n=>new Intl.NumberFormat("ru-RU",{style:"currency",currency:"EUR",minimumFractionDigits:0}).format(n/100);
+const bill=()=>vipData?.invoices.find(i=>i.id===billId&&i.status==="pending");
+function vipClock(){
+  const i=bill();
+  if(!i)return;
+  const left=Math.max(0,Math.ceil(i.expires-Date.now()/1000-vipOffset));
+  text("vipTime",left?"До окончания счёта "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):"Срок истёк. Обновите статус.");
+  $("vipPay").disabled=!left||!i.payment_url;
+  $("vipCheck").disabled=vipBusy||Date.now()<nextCheck;
+}
+function drawVip(){
+  const d=vipData;
+  vipBadge(d.active);
+  $("vipBody").hidden=false;
+  const hours=Math.max(0,Math.ceil((Date.parse(d.until)/1000-d.now)/3600));
+  text("vipState",d.active?"Активна до "+new Date(d.until).toLocaleString("ru-RU",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})+" · "+Math.floor(hours/24)+" дн. "+hours%24+" ч.":"Не активна");
+  text("vipBenefits","Ваша комиссия "+d.fee+"%. Обмен доступен и без VIP.\n"+(d.active?"✓ ":"")+"С VIP комиссия вдвое ниже — "+d.discounted+"% вместо "+d.standard+"%. Приоритетная поддержка, расширенные лимиты и фильтры, уведомления.\nСейчас до "+d.daily+" заявок в сутки · история до "+d.history+".");
+  $("vipPlans").replaceChildren(...d.plans.map((p,n)=>{
+    const b=document.createElement("button"), saving=100*(1-p.cents/(d.plans[0].cents*[1,6,12][n]));
+    b.innerHTML=planNames[p.code]+"<strong>"+euros(p.cents)+"</strong>"+p.days+" дн."+(saving>0?"<br>−"+Math.round(saving)+"%":"");
+    b.setAttribute("aria-pressed",String(p.code===selectedPlan));
+    b.onclick=()=>{if(!vipBusy){selectedPlan=p.code;billId="";drawVip()}};
+    return b;
+  }));
+  billId=d.invoices.find(i=>i.plan===selectedPlan&&i.status==="pending")?.id||"";
+  const i=bill();
+  $("vipBuy").hidden=!!i?.payment_url;
+  $("vipBill").hidden=!i;
+  if(i)text("vipTotal",planNames[i.plan]+" · "+euros(i.cents));
+  vipClock();
+  $("vipOptions").hidden=!d.active;
+  $("vipAlerts").checked=d.alerts;
+  text("vipHistory",d.invoices.map(i=>date(i.created*1000)+" · "+planNames[i.plan]+" · "+euros(i.cents)+" · "+i.status+"\n"+i.id).join("\n\n")||"Оплат пока нет.");
+}
+async function loadVip(action="read"){
+  if(vipBusy||!allowed()||currentTab!=="vipPane")return;
+  vipBusy=true;
+  $("vipBuy").disabled=$("vipCheck").disabled=$("vipAlerts").disabled=true;
+  text("vipMsg",action==="buy"?"Создаём счёт…":"Проверяем подписку…");
+  try{
+    if(action==="buy")await api("/api/vip/invoice",{plan:selectedPlan});
+    if(action==="alerts")await api("/api/vip/alerts",{enabled:$("vipAlerts").checked});
+    const check=action==="check"&&billId;
+    if(check)nextCheck=Date.now()+10000;
+    const d=await api("/api/vip"+(check?"?check="+encodeURIComponent(check):""));
+    if(!allowed()||currentTab!=="vipPane")return;
+    if(!vipData&&d.invoices[0]?.status==="pending")selectedPlan=d.invoices[0].plan;
+    vipData=d;vipOffset=d.now-Date.now()/1000;
+    drawVip();text("vipMsg","");
+    if(profileData.profile.is_vip!==d.active)refreshProfile();
+  }catch(e){
+    text("vipMsg",e.message+" Нажмите «Обновить».");
+    if(vipData)$("vipAlerts").checked=vipData.alerts;
+    if(e.code==="registration_required")gate("vipPane");
+  }finally{vipBusy=false;$("vipBuy").disabled=$("vipAlerts").disabled=false;vipClock()}
+}
+$("vipBuy").onclick=()=>loadVip("buy");
+$("vipReload").onclick=()=>loadVip();
+$("vipCheck").onclick=()=>loadVip("check");
+$("vipSupport").onclick=()=>openAppTab("supportPane");
+$("vipAlerts").onchange=()=>{if(vipBusy)$("vipAlerts").checked=vipData.alerts;else loadVip("alerts")};
+$("vipPay").onclick=()=>{
+  const url=bill()?.payment_url;
+  if(!url||!url.startsWith("https://checkout.stripe.com/"))return;
+  if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);
+  else window.open(url,"_blank","noopener");
+};
+$("vipFilter").oninput=renderOrders;
+setInterval(()=>{if(!document.hidden&&currentTab==="vipPane")vipClock()},1000);
+setInterval(()=>{if(!document.hidden&&currentTab==="vipPane")loadVip(bill()?"check":"read")},25000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadVip("check")});
+
+boot().catch(()=>{switchView("appView");notify("Не удалось загрузить данные. Обновите кабинет.")});
 </script></body></html>
