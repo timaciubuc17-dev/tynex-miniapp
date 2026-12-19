@@ -4188,12 +4188,37 @@ for (const m of ["direct", "reverse"])
     updatePair();
     scheduleQuoteCalculation();
   });
+let pairMotion = [];
+function animatePairFlip() {
+  for (const effect of pairMotion) effect.cancel();
+  pairMotion = [];
+  if (!Element.prototype.animate ||
+      !matchMedia("(any-pointer: coarse) and (prefers-reduced-motion: no-preference)").matches) return;
+  const lite = navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2 ||
+    navigator.connection?.saveData || !window.CSS?.supports?.("(backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))");
+  const timing = {duration: lite ? 210 : 340, easing: "cubic-bezier(.22,.72,.24,1)"};
+  const button = $("flipBtn");
+  const turn = [{transform:"rotate(0deg)"}];
+  if (!lite) turn.push({transform:"rotate(95deg) scale(.94)", color:"#ff9133", borderColor:"#ff7a00", offset:.48});
+  turn.push({transform:"rotate(180deg)"});
+  pairMotion.push(button.animate(turn, timing));
+  for (const [id, direction] of [["fromAsset",1], ["toAsset",-1]]) {
+    const row = $(id).closest(".leg-main");
+    if (!row) continue;
+    const dy = direction * (lite ? 8 : Math.min(32, row.offsetHeight * .65));
+    pairMotion.push(row.animate([
+      {transform:"translateY(" + dy + "px)", opacity:.18},
+      {transform:"translateY(0)", opacity:1}
+    ], timing));
+  }
+}
 click("flipBtn", () => {
   const a = give();
   $("fromAsset").value = get();
   $("toAsset").value = a;
   updatePair();
   scheduleQuoteCalculation();
+  animatePairFlip();
 });
 function live(q) {
   return !!q && Date.parse(q.rate_expires_at) > Date.now() + 3000;
