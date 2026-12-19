@@ -2365,6 +2365,7 @@ body:has(#control[open]){overflow:hidden}
   <script>
 "use strict";
 let firebaseAuth = null;
+let clearFirebaseOnReady = false;
 let firebaseEnabled = false;
 let phoneRecaptchaVerifier = null;
 let phoneRecaptchaWidgetId = null;
@@ -2659,7 +2660,19 @@ async function initFirebaseAuth() {
     if (!window.firebase?.auth) throw new Error();
     if (!firebase.apps?.length) firebase.initializeApp(cfg.firebase);
     firebaseAuth = firebase.auth();
-    await firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+    // Firebase compat equivalent of browserLocalPersistence.
+    const persistence = firebase.auth.Auth.Persistence;
+    try {
+      await firebaseAuth.setPersistence(browserTicket ? persistence.NONE : persistence.LOCAL);
+    } catch (error) {
+      if (browserTicket) throw error;
+      await firebaseAuth.setPersistence(persistence.NONE);
+      notify("Хранилище недоступно. Вход Firebase сохранится только до закрытия окна.");
+    }
+    if (clearFirebaseOnReady) {
+      await firebaseAuth.signOut();
+      clearFirebaseOnReady = false;
+    }
     firebaseAuth.languageCode = "ru";
     firebaseEnabled = true;
     $("browserStart").disabled = false;
@@ -2673,7 +2686,7 @@ async function initFirebaseAuth() {
     firebaseLoading = false;
   }
 }
-function cancelAuth(keepBrowserLogin=false) {
+function cancelAuth(keepBrowserLogin=false, preserveSession=false) {
   if(!keepBrowserLogin)forgetGoogle();
   authAttempt++;
   phoneConfirmationResult = null;
@@ -2681,7 +2694,7 @@ function cancelAuth(keepBrowserLogin=false) {
   for (const id of ["phoneCodeInput", "phoneNumberInput"]) $(id).value = "";
   $("phoneDataConsent").checked = false;
   show("phoneCodeGroup", false);
-  if (firebaseAuth) firebaseAuth.signOut().catch(() => {});
+  if (!preserveSession && firebaseAuth) firebaseAuth.signOut().catch(() => {});
 }
 let linking = false;
 async function link(data, token) {
@@ -2695,7 +2708,7 @@ async function link(data, token) {
       return;
     }
     if(!response.linked) throw new Error("Вход не подтверждён. Повторите попытку.");
-    cancelAuth();
+    cancelAuth(false, true);
     await refreshProfile();
     if (allowed()) {
       openAppTab(returnTab||(administrator() ? "profilePane" : "swapPane"));
@@ -2830,7 +2843,7 @@ async function refreshProfile() {
     if (!allowed() && tourIndex >= 0) stopTour();
     if (!allowed() && ["swapPane","addrPane"].includes(currentTab)) openAppTab("profilePane");
     if (allowed() && !$("fromAsset").options.length) initAssets(d.assets);
-    if (p.is_registered && phoneConfirmationResult) cancelAuth();
+    if (p.is_registered && phoneConfirmationResult) cancelAuth(false, true);
     renderSaved();
     renderOrders();
     if (controlActive()) refreshDue();
@@ -3107,7 +3120,8 @@ async function boot() {
       phoneTelInput.promise?.catch(() => {});
     } catch {}
   }
-  if (profileData && !profileData.profile.is_registered) initFirebaseAuth();
+  // Restore Firebase in the background. Only /api/me grants account access.
+  if (profileData) initFirebaseAuth();
   const intent=new URL(location.href).searchParams.get("open");
   if(intent==="vip")openAppTab("vipPane");
   else if(intent==="register"&&profileData&&!allowed())gate("swapPane");
@@ -4926,13 +4940,14 @@ click("clearHistBtn", () => {
 });
 let endingSession=false;
 function showSignedOut(deleted){
+  if (!firebaseAuth) clearFirebaseOnReady = true;
   cancelAuth(!deleted && !!pendingGoogle);
   locked();
   returnTab="";
   for(const id of ["fromAmt","toAmt","payoutAddr","payoutMemo","addrInput","vipFilter"]) $(id).value="";
   for(const id of ["vipHistory","vipState","vipTotal","vipTime"])text(id,"");
   $("registration").hidden=deleted;
-  if(!deleted)initFirebaseAuth();
+  if(!deleted || clearFirebaseOnReady)initFirebaseAuth();
   notify(deleted?"Аккаунт деактивирован.":"Вы вышли. Для входа выберите Google или телефон.");
 }
 async function endAccountSession(deleting){
