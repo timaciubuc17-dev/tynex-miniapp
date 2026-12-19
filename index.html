@@ -6442,4 +6442,113 @@ boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify("Не уд�
    resize.observe(bar);align();
  }
 })();
+</script>
+<style>
+.coinField{position:relative;min-width:0}
+.coinField>button{position:absolute;inset:0;width:100%;border:none;border-radius:12px;background:transparent;cursor:pointer}
+.coinField>button:focus-visible,#coinSheet button:focus-visible{outline:2px solid #ff9842;outline-offset:-2px}
+html:has(#coinSheet[open]){overflow:hidden}
+#coinSheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,480px);max-width:100%;max-height:80vh;max-height:80dvh;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;border:1px solid #ffffff36;color:#fff;background:#131923;box-shadow:inset 0 1px #ffffff38,0 -10px 60px #0005;overflow:hidden}
+#coinSheet[open]{display:flex;flex-direction:column;animation:coinRise .35s cubic-bezier(.2,.8,.2,1) both}
+#coinSheet::before{content:"";width:38px;height:4px;flex:none;margin:0 auto 6px;background:#ffffff45;border-radius:10px}
+#coinSheet::backdrop{background:#04071188;animation:coinDim .25s both}
+@supports ((backdrop-filter:blur(24px)) or (-webkit-backdrop-filter:blur(24px))){
+#coinSheet{background:radial-gradient(ellipse at 0 0,#ff790036,transparent 55%),radial-gradient(ellipse at 100% 30%,#148faf25,transparent 60%),#101522df;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}}
+#coinSheet.leaving{animation:coinRise .23s ease-in reverse both}
+#coinSheet.leaving::backdrop{animation:coinDim .23s reverse both}
+@keyframes coinRise{from{transform:translateY(103%)}to{transform:translateY(0)}}
+@keyframes coinDim{from{opacity:0}to{opacity:1}}
+#coinSheet header{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px 5px}
+#coinSheet h2{font-size:20px;margin:3px 0}
+#coinSide{font-size:11px;color:#ffaf69;letter-spacing:.1em;text-transform:uppercase}
+#coinSheet button{color:inherit;cursor:pointer;background:#ffffff08;border:1px solid #ffffff14}
+#coinClose{width:44px;height:44px;border-radius:50%;font-size:24px}
+#coinSearch{flex:none;font:inherit;font-size:16px;padding:12px 14px;margin-bottom:10px}
+#coinList{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+#coinList button{width:100%;display:flex;align-items:center;gap:12px;padding:11px;border-radius:16px;margin-bottom:5px;text-align:left;overflow-wrap:anywhere;font-weight:650;font-size:15px}
+#coinList button[aria-pressed=true]{background:linear-gradient(110deg,#ff790031,#ff79000c);border-color:#ff982e96}
+#coinList button[aria-pressed=true]::after{content:"✓";margin-left:auto;color:#ffac59;font-size:19px}
+#coinList i{display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:50%;font:700 16px var(--font-sans);background:linear-gradient(145deg,#ffffff26,#ffffff04);box-shadow:inset 0 1px #fff4;color:#ffbd81}
+#coinList button:disabled{opacity:.45}
+@media(prefers-reduced-motion:reduce){#coinSheet[open],#coinSheet::backdrop{animation:none}}
+</style>
+<dialog id="coinSheet" aria-labelledby="coinSide coinTitle">
+ <header><div><strong id="coinSide"></strong><h2 id="coinTitle"></h2></div><button id="coinClose" type="button" autofocus>×</button></header>
+ <input id="coinSearch" type="search" autocomplete="off" spellcheck="false">
+ <div id="coinList"></div>
+ <p id="coinEmpty" role="status" hidden></p>
+</dialog>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id),sheet=el("coinSheet"),list=el("coinList"),search=el("coinSearch");
+ if(!sheet.showModal)return;
+ let source,trigger,timer;
+ const labels={
+   ru:["Отдаёте","Получаете","Выберите актив","Поиск по монете или сети","Актив не найден","Закрыть"],
+   en:["You send","You receive","Choose an asset","Search coin or network","No assets found","Close"],
+   de:["Du sendest","Du erhältst","Asset wählen","Coin oder Netzwerk suchen","Kein Treffer","Schließen"]
+ };
+ function finish(){
+   clearTimeout(timer);
+   sheet.close();sheet.classList.remove("leaving");
+   trigger.setAttribute("aria-expanded","false");
+   trigger.focus({preventScroll:true});
+ }
+ function dismiss(){
+   if(!sheet.open||sheet.classList.contains("leaving"))return;
+   if(matchMedia("(prefers-reduced-motion:reduce)").matches)return finish();
+   sheet.classList.add("leaving");
+   timer=setTimeout(finish,240);
+ }
+ function draw(){
+   const query=search.value.trim().toLowerCase(),rows=document.createDocumentFragment();
+   for(const option of source.options){
+     if(!option.label.toLowerCase().includes(query))continue;
+     const row=document.createElement("button"),mark=document.createElement("i");
+     row.type="button";row.disabled=option.disabled;
+     row.setAttribute("aria-pressed",String(option.selected));
+     mark.setAttribute("aria-hidden","true");mark.textContent=option.label.slice(0,1);
+     row.append(mark,option.label);
+     row.onclick=()=>{
+       if(sheet.classList.contains("leaving")||source.disabled||option.disabled||!source.contains(option))return;
+       if(!option.selected){
+         source.selectedIndex=option.index;
+         source.dispatchEvent(new Event("change",{bubbles:true}));
+       }
+       dismiss();
+     };
+     rows.append(row);
+   }
+   list.replaceChildren(rows);list.scrollTop=0;el("coinEmpty").hidden=!!list.childElementCount;
+ }
+ search.oninput=draw;
+ el("coinClose").onclick=dismiss;
+ sheet.oncancel=e=>{e.preventDefault();dismiss()};
+ sheet.onclick=e=>{
+   const r=sheet.getBoundingClientRect();
+   if(e.target===sheet&&(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right))dismiss();
+ };
+ ["fromAsset","toAsset"].forEach((id,index)=>{
+   const select=el(id),wrap=document.createElement("div"),button=document.createElement("button");
+   wrap.className="coinField";button.type="button";
+   button.setAttribute("aria-haspopup","dialog");button.setAttribute("aria-controls","coinSheet");
+   button.setAttribute("aria-expanded","false");
+   select.before(wrap);wrap.append(select,button);
+   select.tabIndex=-1;select.setAttribute("aria-hidden","true");
+   const copy=()=>labels[document.documentElement.lang]||labels.ru;
+   const sync=()=>button.setAttribute("aria-label",copy()[index]+" · "+select.value);
+   sync();button.onfocus=sync;select.addEventListener("change",sync);
+   new MutationObserver(sync).observe(select,{childList:true});
+   button.onclick=()=>{
+     if(select.disabled||sheet.open)return;
+     source=select;trigger=button;
+     const t=copy();
+     el("coinSide").textContent=t[index];el("coinTitle").textContent=t[2];
+     search.value="";search.placeholder=t[3];search.setAttribute("aria-label",t[3]);
+     el("coinEmpty").textContent=t[4];el("coinClose").setAttribute("aria-label",t[5]);
+     draw();sheet.showModal();button.setAttribute("aria-expanded","true");
+     list.querySelector("[aria-pressed=true]")?.scrollIntoView({block:"nearest"});
+   };
+ });
+})();
 </script></body></html>
