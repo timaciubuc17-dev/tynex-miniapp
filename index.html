@@ -3076,9 +3076,9 @@ async function refreshProfile() {
     renderLocalHistory();
     show("adminToolsPanel",manager());
     show("adminAnalyticsPanel",manager());
-    show("toggleRegistration", administrator() && !p.is_registered);
+    show("toggleRegistration", false);
     $("registration").hidden = p.is_registered ||
-      (administrator() && $("toggleRegistration").getAttribute("aria-expanded") !== "true");
+      false;
     paintMember(p,st);
     text(
       "profileStatsExtra",
