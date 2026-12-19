@@ -6,10 +6,6 @@
   <title>Tynex — Терминал обмена</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css" />
-  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
   <style>
     :root {
       --bg: #07090d;
@@ -1703,8 +1699,162 @@
     .admin-pair-row button { border:0; background:transparent; color:var(--danger); padding:4px 5px; cursor:pointer; }
     @media (max-width:380px) { .admin-tool-hint { display:none; } .admin-pair-form { grid-template-columns:1fr; } .admin-pair-form input,.admin-pair-form button { grid-column:1; } }
   </style>
+  <style>
+    /* Tynex launch screen */
+    #tyLaunch {
+      position:fixed; inset:0; z-index:2147483646; display:grid; overflow:auto;
+      padding:16px; padding-block:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-bottom));
+      overscroll-behavior:contain; isolation:isolate; color:#fff; text-align:center;
+      background:#0b0d12; font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+      transition:opacity .28s ease;
+    }
+    #tyLaunch[hidden]{display:none}
+    #tyLaunch.leaving{opacity:0;pointer-events:none}
+    #tyLaunch .ty-scene {
+      position:absolute; inset:0; overflow:hidden; z-index:-1;
+      background:radial-gradient(ellipse at 2% 28%,#ac390e57,transparent 46%),
+        radial-gradient(ellipse at 98% 73%,#125edc50,transparent 48%),#0b0d12;
+    }
+    #tyLaunch .ty-scene::before,#tyLaunch .ty-scene::after {
+      content:""; position:absolute; width:clamp(390px,78vmin,880px); aspect-ratio:1.55;
+      border-radius:50%; transform:rotate(-39deg); filter:blur(4px);
+    }
+    #tyLaunch .ty-scene::before {
+      right:51%; bottom:48%;
+      background:radial-gradient(ellipse at 46% 52%,transparent 34%,#ff4c003d 52%,#ff7a00 62%,#ffca91 64%,#ff540033 66%,transparent 70%);
+      box-shadow:0 12px 72px #ff50004a;
+    }
+    #tyLaunch .ty-scene::after {
+      left:52%;top:49%;
+      background:radial-gradient(ellipse at 59% 54%,#081221 27%,#0b3474 54%,#397aff 67%,#89dfff 70%,#102b5b 74%);
+      box-shadow:-14px -10px 68px #156dff66;
+    }
+    #tyLaunch .ty-card {
+      position:relative; margin:auto; width:min(312px,100%); min-width:0;
+      padding:42px 14px 36px; border-radius:28px; border:1px solid #ffffff47;
+      background:linear-gradient(145deg,#663a21,#25252e 50%,#182c4d);
+      box-shadow:0 28px 64px #0007,0 0 24px #ffffff08,inset 0 1px 2px #ffffff65,inset 0 -2px 6px #ffffff1a;
+      animation:tyEnter .44s cubic-bezier(.16,.85,.32,1) both;
+    }
+    @supports ((backdrop-filter:blur(24px)) or (-webkit-backdrop-filter:blur(24px))) {
+      #tyLaunch .ty-card {
+        -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+        background:linear-gradient(145deg,#ff8b353d,transparent 50%),linear-gradient(155deg,#ffffff1c,#17182261 56%,#aecfff18);
+      }
+    }
+    @supports (mask-composite:exclude) or (-webkit-mask-composite:xor) {
+      #tyLaunch .ty-card::before,#tyLaunch .ty-lens::after {
+        content:"";position:absolute;inset:-1px; border-radius:inherit;pointer-events:none;
+        padding:1px;background:linear-gradient(133deg,#fff,transparent 29%,#ffffff12 59%,#e0f3ffb5 84%,transparent);
+        -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+        -webkit-mask-composite:xor; mask-composite:exclude;
+      }
+    }
+    #tyLaunch .ty-orbit{position:relative;width:124px;height:124px;margin:auto;display:grid;place-items:center}
+    #tyLaunch .ty-track{position:absolute;inset:0;border:1px solid #ffffff28;border-radius:50%}
+    #tyLaunch .ty-arc{position:absolute;inset:-1px;width:126px;height:126px;overflow:visible;
+      animation:tySpin 1.18s linear infinite;filter:drop-shadow(0 0 5px #ff7a00b5)}
+    #tyLaunch .ty-lens{
+      position:relative;width:104px;height:104px;display:grid;place-items:center;border-radius:50%;
+      background:radial-gradient(ellipse at 50% 105%,#ff7a008c,transparent 55%),
+        linear-gradient(154deg,#ffffff62 0%,#ffac5645 24%,#52240045 50%,#ff7a0030);
+      border:1px solid #ffffff42; box-shadow:0 8px 26px #0004,0 0 38px #ff70002b,
+        inset 0 2px 5px #ffffff59,inset 0 -3px 8px #ffb26761,inset 0 0 14px #ffffff17;
+    }
+    #tyLaunch .ty-symbol{width:65px;height:65px;filter:drop-shadow(0 3px 6px #44180066)}
+    #tyLaunch .ty-name{font:700 36px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-1.6px;margin:21px 0 9px}
+    #tyMessage{color:#f2f4ffeb;text-shadow:0 1px 5px #0006;min-height:21px;text-wrap:balance}
+    #tyRetry{display:block;margin:20px auto 0;padding:12px 26px;width:auto;min-height:44px;
+      border:1px solid #ffca88;border-radius:24px;color:#250e00;background:linear-gradient(#ffa443,#ff7a00);
+      box-shadow:inset 0 1px #ffffff60,0 6px 22px #ff730033;font:600 15px/1.25 var(--font-sans);cursor:pointer}
+    #tyRetry[hidden]{display:none}
+    #tyLaunch.failed .ty-arc{animation-play-state:paused}
+    @keyframes tySpin{to{transform:rotate(360deg)}}
+    @keyframes tyEnter{from{opacity:0;transform:translateY(9px) scale(.96)}to{opacity:1;transform:none}}
+    @media(max-height:460px){
+      #tyLaunch .ty-card{padding:16px 12px}
+      #tyLaunch .ty-name{font-size:26px;margin:10px 0 4px}
+      #tyRetry{margin-top:10px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      #tyLaunch .ty-card,#tyLaunch .ty-arc{animation:none}
+      #tyLaunch{transition:none}
+    }
+  </style>
 </head>
 <body>
+  <div id="tyLaunch" hidden>
+    <div class="ty-scene" aria-hidden="true"></div>
+    <div class="ty-card">
+      <div class="ty-orbit" aria-hidden="true">
+        <div class="ty-track"></div>
+        <div class="ty-lens">
+          <svg class="ty-symbol" viewBox="0 0 72 72" fill="none">
+            <defs><linearGradient id="tyMetal" x2="0" y2="1">
+              <stop stop-color="#fff"/><stop offset="1" stop-color="#ffdfb6"/>
+            </linearGradient></defs>
+            <path fill="url(#tyMetal)" d="M12 12H68L54 25H5Z M30 29H45L37 53L19 65Z"/>
+            <path fill="#ff8b1f" d="M46 28L60 23L42 41Z"/>
+          </svg>
+        </div>
+        <svg class="ty-arc" viewBox="0 0 126 126" fill="none">
+          <defs><linearGradient id="tyFlare" x1="0" y1="0" x2="1" y2="0">
+            <stop stop-color="#ff7a00" stop-opacity="0"/><stop offset=".76" stop-color="#ff7a00"/><stop offset="1" stop-color="#ffbf64"/>
+          </linearGradient></defs>
+          <path d="M6 38.6A62 62 0 0 1 124.8 68" stroke="url(#tyFlare)" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="124.8" cy="68" r="2" fill="#ffeac8"/>
+        </svg>
+      </div>
+      <div class="ty-name">Tynex</div>
+      <div id="tyMessage" role="status" aria-live="polite"></div>
+      <button id="tyRetry" type="button" hidden>Повторить</button>
+    </div>
+  </div>
+  <script>
+  const tyLaunchScreen = (() => {
+    const root=document.getElementById("tyLaunch"), status=document.getElementById("tyMessage"),
+      retry=document.getElementById("tyRetry");
+    const skip=!!new URLSearchParams(location.hash.slice(1)).get("tynex_google");
+    let lang="ru";
+    try {lang=localStorage.getItem("tynex_language")||lang} catch {}
+    const copy=lang==="en" ? ["Connecting securely…","Checking your profile…","Loading Tynex…","The server is taking longer than usual.","Couldn’t load your profile. Check your connection.","Retry"] :
+      lang==="de" ? ["Sichere Verbindung wird aufgebaut…","Profil wird geprüft…","Tynex wird geladen…","Der Server braucht etwas länger.","Profil konnte nicht geladen werden. Prüfe deine Verbindung.","Erneut versuchen"] :
+      ["Подключаем защищённое соединение…","Проверяем профиль…","Загружаем обменник…","Сервер отвечает дольше обычного.","Не удалось загрузить профиль. Проверьте соединение.","Повторить"];
+    const start=performance.now(), timers=[];
+    let finished=skip, failed=false;
+    function later(fn,ms){timers.push(setTimeout(fn,Math.max(0,ms-(performance.now()-start))))}
+    function clear(){timers.forEach(clearTimeout);timers.length=0}
+    function finish(immediate=false){
+      if(finished)return;
+      finished=true;clear();
+      const hide=()=>{
+        root.classList.add("leaving");
+        setTimeout(()=>root.remove(),300);
+      };
+      if(immediate){root.remove();return}
+      retry.hidden=true;
+      later(()=>{status.textContent=copy[2]},750);
+      later(hide,1200);
+    }
+    function fail(){
+      if(finished||failed)return;
+      failed=true;clear();
+      status.textContent=copy[4];retry.hidden=false;root.classList.add("failed");
+    }
+    if(skip)root.remove();
+    else {
+      status.textContent=copy[0];retry.textContent=copy[5];root.hidden=false;
+      retry.onclick=()=>{retry.disabled=true;location.reload()};
+      later(()=>{status.textContent=copy[1]},380);
+      later(()=>{status.textContent=copy[3];retry.hidden=false},5000);
+    }
+    return {finish,fail};
+  })();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css" />
+  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
   <div class="liquid-bg" aria-hidden="true">
     <div class="orb orb-lime"></div>
     <div class="orb orb-cyan"></div>
@@ -2875,8 +3025,12 @@ async function refreshProfile() {
     renderSaved();
     renderOrders();
     if (controlActive()) refreshDue();
+    tyLaunchScreen.finish();
   } catch (e) {
+    if (e.code==="signed_out" || e.code==="account_deleted") tyLaunchScreen.finish(true);
     if (n !== profileRun) return;
+    if (accessDenied(e.code,e.status)) tyLaunchScreen.finish(true);
+    else tyLaunchScreen.fail();
     if (accessDenied(e.code, e.status)) locked();
     notify(e.message);
   }
@@ -3175,6 +3329,7 @@ async function boot() {
   openAppTab("profilePane");
   notify("");
   if (!initData) {
+    tyLaunchScreen.finish(true);
     notify("Для доступа откройте /app в Telegram и нажмите инлайн-кнопку.");
     $("registration").hidden = true;
     return;
@@ -6134,5 +6289,5 @@ setInterval(()=>{if(!document.hidden&&currentTab==="vipPane")vipClock()},1000);
 setInterval(()=>{if(!document.hidden&&currentTab==="vipPane")loadVip(bill()?"check":"read")},25000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadVip("check")});
 
-boot().catch(()=>{switchView("appView");notify("Не удалось загрузить данные. Обновите кабинет.")});
+boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify("Не удалось загрузить данные. Обновите кабинет.")});
 </script></body></html>
