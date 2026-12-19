@@ -8025,7 +8025,7 @@ def vip_invoice():
         i=c.execute("SELECT * FROM vip_invoices WHERE uid=? AND plan=? AND status='pending'",(uid,plan)).fetchone()
     if not i["sid"]:
         redirect=WEBAPP_URL+("&" if "?" in WEBAPP_URL else "?")+"open=vip"
-        data={"mode":"payment","automatic_tax[enabled]":"false","line_items[0][price]":i["price"],
+        data={"mode":"payment","line_items[0][price]":i["price"],
               "line_items[0][quantity]":1,"client_reference_id":i["id"],"metadata[uid]":uid,
               "expires_at":i["expires"],"success_url":redirect,"cancel_url":redirect}
         reconcile(i,stripe_call("",data,i["id"]))
