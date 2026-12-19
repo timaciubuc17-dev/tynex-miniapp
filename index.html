@@ -6270,4 +6270,80 @@ setInterval(()=>{if(!document.hidden&&currentTab==="vipPane")loadVip(bill()?"che
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadVip("check")});
 
 boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify("Не удалось загрузить данные. Обновите кабинет.")});
+</script>
+<style>
+@media (hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference){
+ .motion-track{position:relative;isolation:isolate}
+ .motion-track::before{
+   content:"";position:absolute;pointer-events:none;z-index:-1;left:0;top:0;
+   box-sizing:border-box;width:var(--mw);height:var(--mh);transform:translate3d(var(--mx),var(--my),0);
+   border-radius:var(--mr);border:1px solid #ffbf895c;
+   background:linear-gradient(155deg,#ffffff32,transparent 52%,#ff8b2829),#ff78001c;
+   box-shadow:inset 0 1px 1px #ffffff59,inset 0 -1px 2px #ffae6133,0 3px 12px #ff74001c;
+   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+   opacity:var(--mo,1);transition:transform .36s cubic-bezier(.22,.85,.25,1.05),width .32s,height .32s,opacity .18s
+ }
+ .motion-track>button.active{background:transparent;border-color:transparent;box-shadow:none}
+ #learnPane details.folding summary:after{transform:rotate(0)}
+ #learnPane details{overflow:hidden}
+}
+</style>
+<script>
+(()=>{
+ const mobile=matchMedia("(hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference)");
+ if(!mobile.matches || !Element.prototype.animate)return;
+ const timing={duration:310,easing:"cubic-bezier(.22,.75,.22,1)"};
+ for(const item of document.querySelectorAll("#learnPane details")){
+   const head=item.querySelector("summary"),answer=item.querySelector("p");
+   let size,fade;
+   head.addEventListener("click",event=>{
+     if(!mobile.matches)return;
+     event.preventDefault();
+     if(size){
+       size.reverse();fade.reverse();
+       item.classList.toggle("folding");
+       return;
+     }
+     const closing=item.open;
+     const before=item.offsetHeight;
+     item.open=true;
+     item.classList.toggle("folding",closing);
+     const after=closing?head.offsetHeight+item.clientTop:item.offsetHeight;
+     size=item.animate([{height:before+"px"},{height:after+"px"}],timing);
+     const frames=[{opacity:0,transform:"translateY(-7px)"},{opacity:1,transform:"none"}];
+     fade=answer.animate(closing?frames.reverse():frames,{...timing,fill:"both"});
+     size.onfinish=()=>{
+       item.open=!item.classList.contains("folding");
+       item.classList.remove("folding");
+       fade.cancel();size=fade=null;
+     };
+   });
+ }
+ for(const bar of document.querySelectorAll(".nav-strip>.seg,.mode-toggle")){
+   const buttons=[...bar.querySelectorAll("button[data-tab],.mode-pill")];
+   let previous=buttons.findIndex(b=>b.classList.contains("active")),slide;
+   function align(){
+     const index=buttons.findIndex(b=>b.classList.contains("active"));
+     const button=buttons[index],from=previous;
+     previous=index;
+     bar.style.setProperty("--mo",button?"1":"0");
+     if(!button || !button.offsetWidth || !mobile.matches)return;
+     bar.classList.add("motion-track");
+     const values={x:button.offsetLeft+"px",y:button.offsetTop+"px",w:button.offsetWidth+"px",h:button.offsetHeight+"px",r:getComputedStyle(button).borderRadius};
+     for(const [key,value] of Object.entries(values))bar.style.setProperty("--m"+key,value);
+     if(button.dataset.tab && from>=0 && from!==index){
+       const pane=document.getElementById(button.dataset.tab);
+       slide?.cancel();
+       slide=pane.animate([{opacity:0.15,transform:"translateX("+(index>from?24:-24)+"px)"},{opacity:1,transform:"none"}],timing);
+     }
+   }
+   const observer=new MutationObserver(align);
+   const resize=new ResizeObserver(align);
+   for(const button of buttons){
+     observer.observe(button,{attributes:true,attributeFilter:["class"]});
+     resize.observe(button);
+   }
+   resize.observe(bar);align();
+ }
+})();
 </script></body></html>
