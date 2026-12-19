@@ -98,13 +98,13 @@ DRAFT_SWEEP_INTERVAL_SECONDS = 300
 INIT_DATA_MAX_AGE_SECONDS = min(3600, max(60, int(os.getenv("TYNEX_INIT_DATA_MAX_AGE", "900"))))
 TYNEX_OWNER_ID = os.getenv("TYNEX_OWNER_ID", "").strip()
 if not TYNEX_OWNER_ID:
-    raise RuntimeError("Укажите TYNEX_OWNER_ID в окружении или .env")
+    raise RuntimeError("Set TYNEX_OWNER_ID in the environment or .env")
 ADMIN_IDS = frozenset(
     {TYNEX_OWNER_ID}
     | {s.strip() for s in os.getenv("TYNEX_ADMIN_IDS", os.getenv("ADMIN_IDS", "")).split(",") if s.strip()}
 )
 if any(not re.fullmatch(r"[1-9][0-9]{0,15}", uid) for uid in ADMIN_IDS):
-    raise RuntimeError("Некорректный список администраторов")
+    raise RuntimeError("Invalid administrator list")
 
 
 def webapp_origin(url):
@@ -131,16 +131,16 @@ def webapp_origin(url):
                 ipaddress.IPv4Address(host)
         return "https://" + host + (f":{port}" if port and port != 443 else "")
     except ValueError as exc:
-        raise RuntimeError("Проверьте HTTPS-адрес TYNEX_WEBAPP_URL, порт и отсутствие логина и фрагмента") from exc
+        raise RuntimeError("Check the TYNEX_WEBAPP_URL HTTPS address and port. Remove any credentials or URL fragment") from exc
 
 
 ORIGIN = webapp_origin(WEBAPP_URL)
-# Если отдельный чат поддержки не указан, обращения отправляются владельцу в личку.
-# TYNEX_SUPPORT_CHAT_ID в .env может переопределить адрес (например, на закрытую группу).
+# If no support chat is configured, tickets go to the owner in a private chat.
+# Set TYNEX_SUPPORT_CHAT_ID in .env to use another chat, such as a private group.
 TYNEX_SUPPORT_CHAT_ID = os.environ.get("TYNEX_SUPPORT_CHAT_ID", "").strip() or TYNEX_OWNER_ID
-# Публичная Web-конфигурация Firebase. Значения можно переопределить через .env.
-# Firebase Web API key не является секретом; реальные секреты (Bot/ChangeNOW keys)
-# не передавайте в браузер и храните только на сервере.
+# Public Firebase Web configuration. Values can be overridden in .env.
+# The Firebase Web API key is public. Keep secret credentials (bot and ChangeNOW keys)
+# on the server and never send them to the browser.
 FIREBASE_API_KEY = os.environ.get("TYNEX_FIREBASE_API_KEY", "").strip()
 FIREBASE_AUTH_DOMAIN = os.environ.get("TYNEX_FIREBASE_AUTH_DOMAIN", "").strip()
 FIREBASE_PROJECT_ID = os.environ.get("TYNEX_FIREBASE_PROJECT_ID", "").strip()
@@ -151,47 +151,47 @@ FIREBASE_MEASUREMENT_ID = os.environ.get("TYNEX_FIREBASE_MEASUREMENT_ID", "").st
 
 if not TOKEN or not CHANGENOW_API_KEY:
     raise RuntimeError(
-        "Не заданы TYNEX_BOT_TOKEN или CHANGENOW_API_KEY. "
-        f"Добавьте их в переменные окружения или в файл {ENV_FILE}."
+        "Missing TYNEX_BOT_TOKEN or CHANGENOW_API_KEY. "
+        f"Set them in the environment or in {ENV_FILE}."
     )
 
 bot = telebot.TeleBot(TOKEN, threaded=True, num_threads=8)
 state_lock = threading.Lock()
 ASSETS = {
-    "BTC": {"ticker": "btc", "network": "btc", "net_name": "Bitcoin", "eta": "~15–40 мин"},
-    "ETH": {"ticker": "eth", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 мин"},
-    "USDT (TRC20)": {"ticker": "usdt", "network": "trx", "net_name": "TRON (TRC20)", "eta": "~1–3 мин"},
-    "USDT (ERC20)": {"ticker": "usdt", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 мин"},
-    "USDC (ERC20)": {"ticker": "usdc", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 мин"},
-    "USDC (TRC20)": {"ticker": "usdc", "network": "trx", "net_name": "TRON (TRC20)", "eta": "~1–3 мин"},
-    "SOL": {"ticker": "sol", "network": "sol", "net_name": "Solana", "eta": "~1–2 мин"},
-    "TON": {"ticker": "ton", "network": "ton", "net_name": "TON", "eta": "~1–3 мин"},
-    "LTC": {"ticker": "ltc", "network": "ltc", "net_name": "Litecoin", "eta": "~5–15 мин"},
-    "TRX": {"ticker": "trx", "network": "trx", "net_name": "TRON", "eta": "~1–3 мин"},
-    "BNB": {"ticker": "bnb", "network": "bsc", "net_name": "BNB Smart Chain (BEP20)", "eta": "~2–4 мин"},
-    "XRP": {"ticker": "xrp", "network": "xrp", "net_name": "XRP Ledger", "eta": "~1–3 мин"},
-    "ADA": {"ticker": "ada", "network": "ada", "net_name": "Cardano", "eta": "~3–8 мин"},
-    "DOGE": {"ticker": "doge", "network": "doge", "net_name": "Dogecoin", "eta": "~5–15 мин"},
-    "POL (Polygon)": {"ticker": "pol", "network": "polygon", "net_name": "Polygon", "eta": "~2–5 мин"},
-    "DAI": {"ticker": "dai", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 мин"},
-    "LINK": {"ticker": "link", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 мин"},
-    "DOT": {"ticker": "dot", "network": "dot", "net_name": "Polkadot", "eta": "~3–7 мин"},
-    "AVAX": {"ticker": "avax", "network": "cchain", "net_name": "Avalanche C-Chain", "eta": "~2–4 мин"},
-    "SHIB": {"ticker": "shib", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 мин"},
-    "XLM": {"ticker": "xlm", "network": "xlm", "net_name": "Stellar", "eta": "~1–5 мин"},
+    "BTC": {"ticker": "btc", "network": "btc", "net_name": "Bitcoin", "eta": "~15–40 min"},
+    "ETH": {"ticker": "eth", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 min"},
+    "USDT (TRC20)": {"ticker": "usdt", "network": "trx", "net_name": "TRON (TRC20)", "eta": "~1–3 min"},
+    "USDT (ERC20)": {"ticker": "usdt", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 min"},
+    "USDC (ERC20)": {"ticker": "usdc", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 min"},
+    "USDC (TRC20)": {"ticker": "usdc", "network": "trx", "net_name": "TRON (TRC20)", "eta": "~1–3 min"},
+    "SOL": {"ticker": "sol", "network": "sol", "net_name": "Solana", "eta": "~1–2 min"},
+    "TON": {"ticker": "ton", "network": "ton", "net_name": "TON", "eta": "~1–3 min"},
+    "LTC": {"ticker": "ltc", "network": "ltc", "net_name": "Litecoin", "eta": "~5–15 min"},
+    "TRX": {"ticker": "trx", "network": "trx", "net_name": "TRON", "eta": "~1–3 min"},
+    "BNB": {"ticker": "bnb", "network": "bsc", "net_name": "BNB Smart Chain (BEP20)", "eta": "~2–4 min"},
+    "XRP": {"ticker": "xrp", "network": "xrp", "net_name": "XRP Ledger", "eta": "~1–3 min"},
+    "ADA": {"ticker": "ada", "network": "ada", "net_name": "Cardano", "eta": "~3–8 min"},
+    "DOGE": {"ticker": "doge", "network": "doge", "net_name": "Dogecoin", "eta": "~5–15 min"},
+    "POL (Polygon)": {"ticker": "pol", "network": "polygon", "net_name": "Polygon", "eta": "~2–5 min"},
+    "DAI": {"ticker": "dai", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 min"},
+    "LINK": {"ticker": "link", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 min"},
+    "DOT": {"ticker": "dot", "network": "dot", "net_name": "Polkadot", "eta": "~3–7 min"},
+    "AVAX": {"ticker": "avax", "network": "cchain", "net_name": "Avalanche C-Chain", "eta": "~2–4 min"},
+    "SHIB": {"ticker": "shib", "network": "eth", "net_name": "Ethereum (ERC20)", "eta": "~2–5 min"},
+    "XLM": {"ticker": "xlm", "network": "xlm", "net_name": "Stellar", "eta": "~1–5 min"},
 }
 
 ASSET_CATEGORIES = {
     "popular": (
-        "Популярные",
+        "Popular",
         ["BTC", "ETH", "USDT (TRC20)", "SOL", "TON", "BNB", "XRP", "DOGE"],
     ),
     "stables": (
-        "Стейблкоины",
+        "Stablecoins",
         ["USDT (TRC20)", "USDT (ERC20)", "USDC (ERC20)", "USDC (TRC20)", "DAI"],
     ),
     "evm": (
-        "Сети EVM",
+        "EVM networks",
         [
             "ETH",
             "USDT (ERC20)",
@@ -204,32 +204,32 @@ ASSET_CATEGORIES = {
             "SHIB",
         ],
     ),
-    "all": ("Все", list(ASSETS.keys())),
+    "all": ("All", list(ASSETS.keys())),
 }
 
 NETWORK_NOTES = {
-    "USDT (TRC20)": "Сеть TRON (TRC20) — адрес начинается с <b>T</b>. Для списания перевода на балансе должен быть <b>TRX</b> на сетевую комиссию.",
-    "USDC (TRC20)": "Сеть TRON (TRC20) — адрес начинается с <b>T</b>. Убедитесь, что кошелёк поддерживает USDC TRC20 и имеет запас <b>TRX</b>.",
-    "USDT (ERC20)": "Сеть Ethereum (ERC20) — адрес формата <b>0x...</b>. Сетевая комиссия оплачивается в <b>ETH</b>.",
-    "USDC (ERC20)": "Сеть Ethereum (ERC20) — адрес формата <b>0x...</b>. Сетевая комиссия оплачивается в <b>ETH</b>.",
-    "DAI": "Сеть Ethereum (ERC20) — адрес формата <b>0x...</b>. Сетевая комиссия оплачивается в <b>ETH</b>.",
-    "LINK": "Сеть Ethereum (ERC20) — адрес формата <b>0x...</b>. Сетевая комиссия оплачивается в <b>ETH</b>.",
-    "SHIB": "Сеть Ethereum (ERC20) — адрес формата <b>0x...</b>. Сетевая комиссия оплачивается в <b>ETH</b>.",
-    "POL (Polygon)": "Сеть Polygon — адрес формата <b>0x...</b>. Выберите именно сеть Polygon в кошельке получателя.",
-    "BNB": "Сеть BNB Smart Chain (BEP20) — адрес формата <b>0x...</b>. Комиссия сети оплачивается в <b>BNB</b>.",
-    "TRX": "Сеть TRON — адрес начинается с <b>T</b>.",
-    "SOL": "Сеть Solana — base58-адрес без префикса 0x. Переводы обычно проходят быстро.",
-    "TON": "Сеть TON — проверьте, нужен ли <b>Memo / Comment</b> при выводе на биржу или аккаунт.",
-    "XRP": "Сеть XRP Ledger — адрес начинается с <b>r</b>. При отправке на биржу обязательно укажите <b>Destination Tag</b>, если его требует площадка.",
-    "AVAX": "Сеть Avalanche C-Chain — адрес формата <b>0x...</b>.",
+    "USDT (TRC20)": "TRON (TRC20) addresses start with <b>T</b>. Keep enough <b>TRX</b> in your wallet to cover the network fee.",
+    "USDC (TRC20)": "TRON (TRC20) addresses start with <b>T</b>. Make sure the wallet supports USDC TRC20 and holds enough <b>TRX</b>.",
+    "USDT (ERC20)": "Ethereum (ERC20) addresses start with <b>0x...</b>. Network fees are paid in <b>ETH</b>.",
+    "USDC (ERC20)": "Ethereum (ERC20) addresses start with <b>0x...</b>. Network fees are paid in <b>ETH</b>.",
+    "DAI": "Ethereum (ERC20) addresses start with <b>0x...</b>. Network fees are paid in <b>ETH</b>.",
+    "LINK": "Ethereum (ERC20) addresses start with <b>0x...</b>. Network fees are paid in <b>ETH</b>.",
+    "SHIB": "Ethereum (ERC20) addresses start with <b>0x...</b>. Network fees are paid in <b>ETH</b>.",
+    "POL (Polygon)": "Polygon addresses start with <b>0x...</b>. Select Polygon in the receiving wallet.",
+    "BNB": "BNB Smart Chain (BEP20) addresses start with <b>0x...</b>. Network fees are paid in <b>BNB</b>.",
+    "TRX": "TRON addresses start with <b>T</b>.",
+    "SOL": "Solana uses base58 addresses without a 0x prefix. Transfers are usually fast.",
+    "TON": "On TON, check whether you need a <b>Memo / Comment</b> when sending to an exchange or account.",
+    "XRP": "XRP Ledger addresses start with <b>r</b>. When sending to an exchange, include a <b>Destination Tag</b>, if the platform requires one.",
+    "AVAX": "Avalanche C-Chain addresses start with <b>0x...</b>.",
 }
 
 
 MEMO_REQUIRED_ASSETS = {"TON", "XRP", "XLM"}
-NETWORK_NOTES["XLM"] = "Stellar: проверьте Memo для зачисления у получателя."
+NETWORK_NOTES["XLM"] = "Stellar: check whether the recipient requires a memo."
 FLOW_LABELS = {
-    "standard": "Standard (плавающий курс)",
-    "fixed-rate": "Fixed-rate (фиксированный курс)",
+    "standard": "Standard (floating rate)",
+    "fixed-rate": "Fixed-rate (locked rate)",
 }
 
 STATUS_ICONS = {
@@ -249,49 +249,49 @@ STATUS_ICONS = {
 }
 
 STATUS_DESCRIPTIONS = {
-    "new": "заявка создана у провайдера",
-    "waiting": "ожидаем поступление депозита от вас",
-    "confirming": "транзакция депозита в сети, ждём подтверждений",
-    "chain_check": "проверяем переводы в сети, не отправляйте средства повторно",
-    "verifying": "провайдер запросил дополнительную проверку пользователя",
-    "exchanging": "депозит подтверждён, выполняется обмен",
-    "sending": "отправляем итоговые монеты на ваш адрес",
-    "refunding": "провайдер обрабатывает возврат средств",
-    "finished": "обмен успешно завершён",
-    "failed": "ошибка при обработке заявки",
-    "rejected": "провайдер отклонил заявку",
-    "refunded": "средства возвращены",
-    "expired": "время ожидания депозита или фиксации курса истекло",
+    "new": "the provider created your order",
+    "waiting": "waiting for your deposit",
+    "confirming": "deposit detected, awaiting network confirmations",
+    "chain_check": "checking on-chain transfers. Do not send funds again",
+    "verifying": "the provider requested additional verification",
+    "exchanging": "deposit confirmed, exchange in progress",
+    "sending": "sending the funds to your address",
+    "refunding": "the provider is processing your refund",
+    "finished": "exchange completed",
+    "failed": "order processing failed",
+    "rejected": "the provider rejected the order",
+    "refunded": "funds refunded",
+    "expired": "the deposit window or rate lock expired",
 }
 
 
 STATUS_DESCRIPTIONS.update(
-    cancelled="заявка отменена", hold="нужно решение поддержки", confirming="ChangeNOW ожидает подтверждений сети"
+    cancelled="order cancelled", hold="support review required", confirming="ChangeNOW is waiting for network confirmations"
 )
 STATUS_ICONS.update(cancelled="⛔", hold="🔎")
 FINAL_STATUSES = {"finished", "refunded", "failed", "expired", "rejected", "cancelled"}
 ORDER_FILTERS = {
-    "all": ("Все", None),
-    "active": ("Активные", lambda st: st not in FINAL_STATUSES),
-    "completed": ("Завершённые", lambda st: st in FINAL_STATUSES),
+    "all": ("All", None),
+    "active": ("Active", lambda st: st not in FINAL_STATUSES),
+    "completed": ("Completed", lambda st: st in FINAL_STATUSES),
 }
 
 UNKNOWN_INPUT_WARNING_TEXT = (
-    "⚠️ <b>Не распознал команду или сообщение</b>\n"
+    "⚠️ <b>Unrecognized command or message</b>\n"
     "━━━━━━━━━━━━━━\n"
-    "Сообщение написано вне активного шага или не похоже на команду.\n\n"
-    "<b>Что умеет Tynex:</b>\n"
-    "• <b>🔄 Обменять</b> — пошаговый обмен (21 актив, режимы <i>Standard</i> и <i>Fixed-rate</i>, расчёт <i>«Отдам ровно X»</i> и <i>«Получу ровно X»</i>, QR-код депозита)\n"
-    "• <b>📊 Курсы</b> — быстрый срез курсов и примерного времени перевода по популярным парам\n"
-    "• <b>🧾 Мои заявки</b> — история, фильтр по статусам, авто-обновление и быстрый повтор обмена\n"
-    "• <b>👛 Кошельки</b> — адресная книга с проверкой формата адресов и метками\n"
-    "• <b>💬 Поддержка</b> и <b>ℹ️ О Tynex</b> — обращение к оператору и информация о сервисе\n"
-    "• <b>Личный кабинет</b> — история, кошельки, избранное и статистика в Mini App\n\n"
-    "<b>Команды:</b>\n"
-    "• <code>/start</code> — перезапустить бот и сбросить текущий шаг\n"
-    "• <code>/order &lt;ID&gt;</code> — проверить статус заявки по ID\n"
-    "• <code>/app</code> — открыть Tynex Mini App\n"
-    "• <code>/help</code> — подробная памятка по функциям и сетям"
+    "This message does not match the current step or a known command.\n\n"
+    "<b>What you can do with Tynex:</b>\n"
+    "• <b>🔄 Swap</b> — guided exchange (21 assets, <i>Standard</i> and <i>Fixed-rate</i>, choose <i>“Send exactly X”</i> and <i>“Receive exactly X”</i>, QR code for your deposit)\n"
+    "• <b>📊 Rates</b> — current rates and estimated transfer times for popular pairs\n"
+    "• <b>🧾 My orders</b> — history, status filters, automatic updates and repeat exchanges\n"
+    "• <b>👛 Wallets</b> — address book with format checks and labels\n"
+    "• <b>💬 Support</b> and <b>ℹ️ About Tynex</b> — contact an agent and learn about the service\n"
+    "• <b>Account</b> — history, wallets, favorites and statistics in the Mini App\n\n"
+    "<b>Commands:</b>\n"
+    "• <code>/start</code> — restart the bot and reset the current step\n"
+    "• <code>/order &lt;ID&gt;</code> — check an order by ID\n"
+    "• <code>/app</code> — open the Tynex Mini App\n"
+    "• <code>/help</code> — a guide to features and networks"
 )
 
 user_state = {}
@@ -386,14 +386,14 @@ def cleanup_expired_user_states(ttl_minutes=DRAFT_TTL_MINUTES):
 LEGACY_TZ = ZoneInfo(os.getenv("TYNEX_LEGACY_TZ", "UTC"))
 SUPPORT_URL = "https://support.changenow.io/hc/en-us/requests/new"
 HELP = (
-    "Если уже отправили без нужного Memo/Tag (TON, XRP, XLM), меньше минимума, больше суммы или не в той сети, не доплачивайте повторно. "
-    "Откройте заявку в поддержке ChangeNOW, укажите ID обмена, хеш перевода, сеть, сумму, время UTC, адрес депозита и пропущенный тег. "
-    "Попросите проверить зачисление или возврат. Возврат и его сроки не гарантированы, возможна комиссия. Никому не передавайте seed, ключ или SMS-код."
+    "If you sent funds without a required Memo/Tag (TON, XRP, XLM), sent less than the minimum or more than requested, or used the wrong network, do not send more funds. "
+    "Contact ChangeNOW Support with the exchange ID, transaction hash, network, amount, time in UTC, deposit address and any missing tag. "
+    "Ask whether the transfer can be credited or refunded. Refunds and processing times are not guaranteed. Fees may apply. Never share your seed phrase, private key or SMS code."
 )
-REGISTER = "Для обмена нужна регистрация. Откройте «Кабинет» и подтвердите Google или номер телефона. Достаточно одного способа."
-EXPIRED = "Котировка истекла. Рассчитайте курс заново и проверьте суммы."
-UNKNOWN = "Результат создания требует сверки. Не повторяйте обмен и не отправляйте средства. Обратитесь в поддержку Tynex."
-UNAVAILABLE = "ChangeNOW не подтвердил данные. Повторите расчёт позже."
+REGISTER = "Registration is required to swap. Open Account and verify your Google account or phone number. Either method is sufficient."
+EXPIRED = "Quote expired. Refresh the rate and check the amounts."
+UNKNOWN = "We could not confirm whether your order was created. Do not retry or send funds. Contact Tynex."
+UNAVAILABLE = "ChangeNOW could not confirm the details. Try getting a new quote later."
 
 
 class Problem(Exception):
@@ -445,7 +445,7 @@ def fmt_amount(value):
         return "—"
     n = Decimal(str(value))
     if not n.is_finite() or abs(n.adjusted()) > 100:
-        raise ValueError("Недопустимое число")
+        raise ValueError("Invalid number")
     s = format(n, "f")
     return s.rstrip("0").rstrip(".") if "." in s else s
 
@@ -456,7 +456,7 @@ def amount_input(value):
         or not re.fullmatch(r"[0-9]{1,24}(?:[.,][0-9]{1,18})?", value)
         or Decimal(value.replace(",", ".")) <= 0
     ):
-        raise ValueError("Некорректная сумма")
+        raise ValueError("Invalid amount")
     return Decimal(value.replace(",", "."))
 
 
@@ -523,16 +523,16 @@ def describe_status(status):
 def _sqlite_file_is_valid(path):
     """Read-only integrity check used before restoring or advertising a backup."""
     if not path or not os.path.isfile(path) or os.path.getsize(path) < 100:
-        return False, "Файл базы отсутствует или слишком мал."
+        return False, "Database file missing or too small."
     conn = None
     try:
         conn = sqlite3.connect(f"file:{os.path.abspath(path)}?mode=ro", uri=True, timeout=5)
         result = conn.execute("PRAGMA integrity_check").fetchone()
         if not result or str(result[0]).lower() != "ok":
-            return False, str(result[0] if result else "integrity_check не вернул результат")
+            return False, str(result[0] if result else "integrity_check returned no result")
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if "orders" not in tables:
-            return False, "В базе отсутствует таблица orders."
+            return False, "Missing database table orders."
         return True, "ok"
     except Exception as exc:
         return False, str(exc)
@@ -542,7 +542,7 @@ def _sqlite_file_is_valid(path):
 
 
 def get_asset_eta(asset_label):
-    return ASSETS.get(asset_label, {}).get("eta") or "~2–10 мин"
+    return ASSETS.get(asset_label, {}).get("eta") or "~2–10 min"
 
 
 def format_pair_eta(give_label, get_label):
@@ -550,7 +550,7 @@ def format_pair_eta(give_label, get_label):
     dst_eta = get_asset_eta(get_label)
     if src_eta == dst_eta:
         return src_eta
-    return f"вход {src_eta} / вывод {dst_eta}"
+    return f"deposit {src_eta} / payout {dst_eta}"
 
 
 def sibling_networks_for_asset(asset_label):
@@ -576,14 +576,14 @@ def is_stale_waiting_order(item, max_hours=STALE_WAITING_HOURS):
 
 
 class TynexDatabase:
-    """Потокобезопасное хранилище заявок и адресной книги Tynex на базе SQLite."""
+    """Thread-safe storage for Tynex orders and wallets using SQLite."""
 
     def __init__(self, db_path="tynex.db"):
         self.db_path = os.path.abspath(db_path)
         self._lock = threading.RLock()
 
         if os.path.exists(self.db_path) and not _sqlite_file_is_valid(self.db_path)[0]:
-            raise RuntimeError("БД повреждена. Сверьте резервную копию и открытые заявки до восстановления.")
+            raise RuntimeError("Database corruption detected. Check the backup and open orders before restoring.")
         self._conn = sqlite3.connect(self.db_path, check_same_thread=False, timeout=30)
         self._conn.row_factory = sqlite3.Row
         with self._lock, self._conn:
@@ -683,13 +683,13 @@ class TynexDatabase:
                VALUES(?,?,?,?,?,?,?,?,?)""",
             (
                 str(actor_id or "system")[:128],
-                str(actor_name or "Система")[:120],
+                str(actor_name or "System")[:120],
                 str(action or "unknown")[:80],
                 str(entity_type or "")[:40],
                 str(entity_id or "")[:160],
                 json.dumps(before, ensure_ascii=False, default=str) if before is not None else "",
                 json.dumps(after, ensure_ascii=False, default=str) if after is not None else "",
-                (("Mini App · " if has_request_context() else "Telegram · " if str(actor_id).isdigit() else "Система · ") + str(details or ""))[:500],
+                (("Mini App · " if has_request_context() else "Telegram · " if str(actor_id).isdigit() else "System · ") + str(details or ""))[:500],
                 now_iso_str(),
             ),
         )
@@ -720,8 +720,8 @@ class TynexDatabase:
         ts = updated_at or now_str()
         if not uid or not asset or not addr:
             return
-        # Последний защитный барьер: в SQLite нельзя записать адрес,
-        # который не прошёл сетевую проверку, даже если вызывающий код ошибся.
+        # Enforce network validation before writing an address to SQLite,
+        # even if a caller skipped its own checks.
         valid, validation_error = validate_wallet_format(asset, addr)
         if not valid:
             raise ValueError(re.sub(r"<[^>]+>", "", validation_error))
@@ -807,7 +807,7 @@ class TynexDatabase:
         uid = str(user_id).strip()
         with tx() as c:
             if expected is not None and wallet_revision(c, uid, asset_label) != expected:
-                raise Problem("Адреса изменились. Обновите список.", 409)
+                raise Problem("Addresses have changed. Refresh the list.", 409)
             if asset_label is None:
                 c.execute("DELETE FROM wallet_extras WHERE user_id=?", (uid,))
                 self._conn.execute("DELETE FROM saved_wallets WHERE user_id = ?", (uid,))
@@ -896,7 +896,7 @@ class TynexDatabase:
         with self._lock, self._conn:
             existed = self._conn.execute("SELECT user_id FROM orders WHERE order_id=?", (oid,)).fetchone()
             if existed and existed["user_id"] != uid:
-                raise ValueError("Конфликт владельца")
+                raise ValueError("Owner mismatch")
             self._conn.execute(
                 """INSERT INTO orders (
                     order_id,user_id,chat_id,flow,calc_mode,give_asset,get_asset,amount_give,amount_get,
@@ -1110,7 +1110,7 @@ class TynexDatabase:
                 os.remove(backup_path)
             except Exception:
                 pass
-            raise RuntimeError(f"Резервная копия не прошла integrity_check: {reason}")
+            raise RuntimeError(f"Backup failed integrity_check: {reason}")
         if keep_last and keep_last > 0:
             files = sorted(
                 (f for f in os.listdir(backup_dir) if f.startswith("tynex_backup_") and f.endswith(".db")),
@@ -1139,13 +1139,13 @@ class TynexDatabase:
             else []
         )
         if not candidates:
-            return {"ok": False, "message": "Резервные копии ещё не созданы.", "orders": 0}
+            return {"ok": False, "message": "No backups yet.", "orders": 0}
         backup_path = candidates[0]
         valid, reason = _sqlite_file_is_valid(backup_path)
         if not valid:
             return {
                 "ok": False,
-                "message": f"Последняя копия повреждена: {reason}",
+                "message": f"The latest backup is corrupted: {reason}",
                 "file": os.path.basename(backup_path),
             }
         temp_dir = tempfile.mkdtemp(prefix="tynex_restore_test_")
@@ -1162,10 +1162,10 @@ class TynexDatabase:
             order_count = int(dst.execute("SELECT COUNT(*) FROM orders").fetchone()[0])
             tables = {r[0] for r in dst.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             if "orders" not in tables:
-                raise RuntimeError("В тестовом восстановлении отсутствует таблица orders.")
+                raise RuntimeError("Table missing from the test restore orders.")
             return {
                 "ok": True,
-                "message": "Тестовое восстановление прошло успешно.",
+                "message": "Test restore successful.",
                 "file": os.path.basename(backup_path),
                 "orders": order_count,
                 "verified_at": now_iso_str(),
@@ -1174,7 +1174,7 @@ class TynexDatabase:
         except Exception as exc:
             return {
                 "ok": False,
-                "message": f"Тест восстановления не пройден: {exc}",
+                "message": f"Test restore failed: {exc}",
                 "file": os.path.basename(backup_path),
             }
         finally:
@@ -1197,7 +1197,7 @@ class TynexDatabase:
             if not os.path.exists(bak_path):
                 os.replace(json_path, bak_path)
         except Exception:
-            raise RuntimeError("Проверьте старый JSON перед импортом.") from None
+            raise RuntimeError("Check the old JSON file before importing.") from None
         return count
 
     def migrate_from_json(self, orders_file, wallets_file, backup_suffix=".bak"):
@@ -1249,14 +1249,14 @@ def acquire_instance_lock():
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         fd.close()
-        raise RuntimeError("Уже запущен процесс Tynex для этой БД.") from None
+        raise RuntimeError("A Tynex process is already running for this database.") from None
     return fd
 
 
 def restore_database_from_latest_backup(db_path, backups_dir):
     """Explicit offline recovery. Preserve damaged files and never replace a healthy DB."""
     if _sqlite_file_is_valid(db_path)[0]:
-        raise RuntimeError("Рабочая база исправна. Восстановление отменено.")
+        raise RuntimeError("The current database is healthy. Restore cancelled.")
     from pathlib import Path
     files = sorted(Path(backups_dir).glob("tynex_backup_*.db"), key=lambda f: f.stat().st_mtime, reverse=True)
     for source in files:
@@ -1275,12 +1275,12 @@ def restore_database_from_latest_backup(db_path, backups_dir):
                     os.replace(db_path + suffix, quarantine + suffix)
             os.replace(copy, db_path)
             return source.name
-    raise RuntimeError("Исправных резервных копий нет.")
+    raise RuntimeError("No valid backups available.")
 
 
 _instance_lock = acquire_instance_lock()
 if __name__ == "__main__" and sys.argv[1:] == ["--restore-backup"]:
-    print("Восстановлено", restore_database_from_latest_backup(DB_FILE, BACKUPS_DIR))
+    print("Restored", restore_database_from_latest_backup(DB_FILE, BACKUPS_DIR))
     raise SystemExit(0)
 db = TynexDatabase(DB_FILE)
 
@@ -1293,7 +1293,7 @@ def _write_pending_order_journal(record):
     )
     order_id = str((order_record or {}).get("id") or "").strip()
     if not order_id:
-        raise ValueError("Нельзя сохранить журнал заявки без ID провайдера.")
+        raise ValueError("Cannot save an order log without a provider ID.")
     safe_id = re.sub(r"[^A-Za-z0-9_.-]", "_", order_id)[:120]
     target = os.path.join(PENDING_ORDER_JOURNAL_DIR, safe_id + ".json")
     fd, temp_path = tempfile.mkstemp(prefix=".pending_", suffix=".tmp", dir=PENDING_ORDER_JOURNAL_DIR)
@@ -1403,10 +1403,10 @@ def db_is_blocked(user_id):
         return db_blocked_in(db._conn,uid)
 
 
-def db_set_block(user_id, reason="", blocked_by="", actor_name="Администратор"):
+def db_set_block(user_id, reason="", blocked_by="", actor_name="Administrator"):
     uid = str(user_id).strip()
     if not uid:
-        raise ValueError("Не указан Telegram ID пользователя.")
+        raise ValueError("Missing Telegram user ID.")
     with db._lock, db._conn:
         old = db._conn.execute("SELECT reason,blocked_by FROM blocked_users WHERE user_id=?", (uid,)).fetchone()
         db._conn.execute(
@@ -1416,7 +1416,7 @@ def db_set_block(user_id, reason="", blocked_by="", actor_name="Админист
         )
         db._insert_admin_audit_locked(
             str(blocked_by or "unknown"),
-            str(actor_name or "Администратор"),
+            str(actor_name or "Administrator"),
             "user.blocked",
             "user",
             uid,
@@ -1426,7 +1426,7 @@ def db_set_block(user_id, reason="", blocked_by="", actor_name="Админист
         db._conn.commit()
 
 
-def db_unblock(user_id, unblocked_by="", actor_name="Администратор"):
+def db_unblock(user_id, unblocked_by="", actor_name="Administrator"):
     uid = str(user_id).strip()
     with db._lock, db._conn:
         old = db._conn.execute("SELECT reason,blocked_by FROM blocked_users WHERE user_id=?", (uid,)).fetchone()
@@ -1434,7 +1434,7 @@ def db_unblock(user_id, unblocked_by="", actor_name="Администратор"
         if cur.rowcount > 0:
             db._insert_admin_audit_locked(
                 str(unblocked_by or "unknown"),
-                str(actor_name or "Администратор"),
+                str(actor_name or "Administrator"),
                 "user.unblocked",
                 "user",
                 uid,
@@ -1496,7 +1496,7 @@ def provider_failure(uid, give, get, error):
 def db_toggle_favorite(user_id, give_asset, get_asset):
     uid, give, get = str(user_id), str(give_asset), str(get_asset)
     if give not in ASSETS or get not in ASSETS or give == get:
-        raise ValueError("Некорректная пара для избранного.")
+        raise ValueError("Invalid favorite pair.")
     with db._lock, db._conn:
         exists = db._conn.execute(
             "SELECT 1 FROM user_favorites WHERE user_id=? AND give_asset=? AND get_asset=?", (uid, give, get)
@@ -1558,7 +1558,7 @@ def db_update_ticket_status(ticket_id, status):
     allowed = {"open", "answered", "delivery_failed"}
     target = str(status)
     if target not in allowed:
-        raise ValueError("Недопустимый статус тикета.")
+        raise ValueError("Invalid ticket status.")
     with db._lock, db._conn:
         db._conn.execute(
             "UPDATE support_tickets SET status=?, updated_at=? WHERE ticket_id=?",
@@ -1731,7 +1731,7 @@ def require_exchange(uid, c=None):
         with db._lock, db._conn:
             return require_exchange(uid, db._conn)
     if db_blocked_in(c,uid):
-        raise Problem("Доступ ограничен.", 403, "blocked")
+        raise Problem("Access restricted.", 403, "blocked")
     if not flags(c, uid)["is_registered"]:
         raise Problem(REGISTER, 403, "registration_required")
 
@@ -1758,10 +1758,10 @@ def db_link_firebase_account(c, fid, uid, provider):
         (fid, uid, fid, uid),
     ).fetchone()
     if conflict:
-        raise Problem("Один из аккаунтов уже связан с другим профилем. Обратитесь в поддержку.", 409)
+        raise Problem("An account is already linked to another profile. Contact support.", 409)
     legacy = "firebase:" + fid
     if c.execute("SELECT 1 FROM blocked_users WHERE user_id=?", (legacy,)).fetchone():
-        raise Problem("Доступ ограничен.", 403)
+        raise Problem("Access restricted.", 403)
     c.execute(
         """INSERT INTO firebase_links(firebase_uid,telegram_user_id,provider,linked_at,google_verified,phone_verified)
         VALUES(?,?,?,?,?,?) ON CONFLICT(firebase_uid) DO UPDATE SET provider=excluded.provider,linked_at=excluded.linked_at,
@@ -1789,41 +1789,41 @@ migrate()
 def verify_telegram_init_data(
     init_data_raw: str, bot_token: str, max_age_seconds: int = INIT_DATA_MAX_AGE_SECONDS
 ):
-    """Проверяет подпись Telegram Mini App initData по алгоритму HMAC-SHA256."""
+    """Verifies the Telegram Mini App initData signature using HMAC-SHA256."""
     raw = (init_data_raw or "").strip()
     if not raw:
-        return False, None, "Отсутствует Telegram initData."
+        return False, None, "Missing Telegram initData."
 
     try:
         parsed_pairs = parse_qsl(raw, keep_blank_values=True, strict_parsing=True)
         if len({key for key, _ in parsed_pairs}) != len(parsed_pairs):
-            return False, None, "В initData обнаружены повторяющиеся поля."
+            return False, None, "Duplicate fields in initData."
         pairs = dict(parsed_pairs)
     except Exception:
-        return False, None, "Некорректный формат initData."
+        return False, None, "Invalid format for initData."
 
     received_hash = (pairs.pop("hash", "") or "").strip().lower()
     if not re.fullmatch("[0-9a-f]{64}", received_hash):
-        return False, None, "В initData отсутствует hash."
+        return False, None, "Missing hash in initData."
 
     auth_date_raw = pairs.get("auth_date")
     try:
         auth_date = int(auth_date_raw)
     except (TypeError, ValueError):
-        return False, None, "Некорректный auth_date в initData."
+        return False, None, "Invalid auth_date in initData."
 
     now_epoch = int(time.time())
     if auth_date > now_epoch + 60:
-        return False, None, "auth_date из будущего."
+        return False, None, "auth_date is in the future."
     if max_age_seconds > 0 and (now_epoch - auth_date) > max_age_seconds:
-        return False, None, "Срок действия initData истёк."
+        return False, None, "The initData session has expired."
 
     data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(pairs.items()))
     secret_key = hmac.new(b"WebAppData", bot_token.encode("utf-8"), hashlib.sha256).digest()
     computed_hash = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest().lower()
 
     if not hmac.compare_digest(computed_hash, received_hash):
-        return False, None, "Неверная подпись HMAC-SHA256 у initData."
+        return False, None, "Invalid HMAC-SHA256 signature for initData."
 
     user_info = None
     if pairs.get("user"):
@@ -1858,19 +1858,19 @@ def owner_session(raw, token, redeem=False):
 def _extract_verified_tg_user(req):
     raw = req.headers.get("X-Telegram-Init-Data", "")
     if len(raw) > 16384:
-        raise Problem("Слишком большой initData.", 401)
+        raise Problem("Oversized initData.", 401)
     session = req.headers.get("X-Owner-Session", "")
     resumed = bool(owner_session(raw, session))
     ok, user, _ = verify_telegram_init_data(raw, TOKEN, 4 * 3600 if resumed else INIT_DATA_MAX_AGE_SECONDS)
     if resumed and (not user or str(user.get("id")) != TYNEX_OWNER_ID):
-        raise Problem("Откройте приложение заново.",401,"telegram_required")
+        raise Problem("Reopen the app.",401,"telegram_required")
     if not ok or not isinstance(user, dict) or type(user.get("id")) is not int or not 0 < user["id"] < 2**53:
-        raise Problem("Откройте Mini App заново через /app в личном чате с ботом.", 401, "telegram_required")
+        raise Problem("Reopen the Mini App using /app in a private chat with the bot.", 401, "telegram_required")
     revoked=one("SELECT revoked FROM directory WHERE uid=?",(str(user["id"]),))
     if revoked and revoked[0] and int(dict(parse_qsl(raw))["auth_date"]) <= revoked[0]:
-        raise Problem("Сессия сброшена. Откройте Mini App заново.",401,"telegram_required")
+        raise Problem("Session reset. Reopen the Mini App.",401,"telegram_required")
     grant = owner_session(raw, session, req.endpoint == "api_me") if str(user["id"]) == TYNEX_OWNER_ID else ""
-    return {"id": str(user["id"]), "username":user.get("username",""), "telegram_verified": True, "name": clean_text(user.get("first_name"), 100, "Пользователь"), "owner_session": grant}
+    return {"id": str(user["id"]), "username":user.get("username",""), "telegram_verified": True, "name": clean_text(user.get("first_name"), 100, "User"), "owner_session": grant}
 
 
 def _is_tynex_admin(user):
@@ -1883,7 +1883,7 @@ _cert_lock = threading.Lock()
 
 def verify_firebase_id_token(token):
     if not FIREBASE_PROJECT_ID or not FIREBASE_API_KEY or not jwt:
-        raise Problem("Firebase не настроен на сервере.", 503)
+        raise Problem("Firebase is not configured on the server.", 503)
     try:
         if not token or len(token) > 10000:
             raise ValueError
@@ -1958,10 +1958,10 @@ def verify_firebase_id_token(token):
                       (claims["sub"],contact_key(identifier)))
         return claims["sub"], provider, int(claims["exp"])
     except requests.RequestException:
-        raise Problem("Firebase временно недоступен.", 503) from None
+        raise Problem("Firebase is temporarily unavailable.", 503) from None
     except Exception:
         raise Problem(
-            "Не удалось подтвердить Google или телефон. Войдите заново.", 401, "firebase_invalid"
+            "Could not verify your Google account or phone number. Sign in again.", 401, "firebase_invalid"
         ) from None
 
 
@@ -1972,14 +1972,14 @@ def digest(value):
 def verified_proof():
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
-        raise Problem("Нет подтверждения Firebase.", 401)
+        raise Problem("Firebase confirmation missing.", 401)
     token = header[7:]
     return (*verify_firebase_id_token(token), digest(token))
 
 
 def consume_token(c, key, exp):
     if exp <= time.time() or not c.execute("INSERT OR IGNORE INTO used_tokens VALUES(?,?)", (key, exp)).rowcount:
-        raise Problem("Подтверждение уже использовано или истекло.", 409)
+        raise Problem("Confirmation already used or expired.", 409)
 
 
 def get_last_valid_pair(user_id):
@@ -2045,14 +2045,14 @@ def build_qr_photo(address):
 
 
 # ==============================================================================
-# ПРОВЕРКА ФОРМАТА И КОНТРОЛЬНОЙ СУММЫ КОШЕЛЬКОВ (re + hashlib)
+# WALLET ADDRESS FORMAT AND CHECKSUM VALIDATION (re + hashlib)
 # ==============================================================================
 BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 RIPPLE_BASE58_ALPHABET = "rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz"
 
 
 def _base58_decode(address: str, alphabet=BASE58_ALPHABET):
-    """Строго декодирует Base58, сохраняя ведущие нулевые байты."""
+    """Strict Base58 decoding that preserves leading zero bytes."""
     if not isinstance(address, str) or not address:
         return None
     indexes = {char: idx for idx, char in enumerate(alphabet)}
@@ -2067,7 +2067,7 @@ def _base58_decode(address: str, alphabet=BASE58_ALPHABET):
 
 
 def _b58decode_check(address: str, alphabet=BASE58_ALPHABET):
-    """Base58Check: декодирование и обязательная проверка SHA256d checksum."""
+    """Base58Check: decoding with mandatory verification of SHA256d checksum."""
     raw = _base58_decode(address, alphabet)
     if raw is None or len(raw) < 5:
         return None
@@ -2089,7 +2089,7 @@ def _bech32_polymod(values):
 
 
 def _bech32_decode(address, *, max_length=90):
-    """Возвращает (hrp, data, encoding) только при валидной checksum Bech32/Bech32m."""
+    """Returns (hrp, data, encoding) only for a valid checksum Bech32/Bech32m."""
     if not isinstance(address, str) or not (8 <= len(address) <= max_length):
         return None
     if address.lower() != address and address.upper() != address:
@@ -2166,7 +2166,7 @@ def is_valid_trc20(address: str) -> bool:
 
 
 def _keccak256(data: bytes) -> bytes:
-    """Минимальная реализация Keccak-256 для проверки EIP-55 без внешних пакетов."""
+    """Minimal Keccak-256 implementation for EIP-55 validation without external packages."""
     mask = (1 << 64) - 1
     rotations = (
         (0, 36, 3, 41, 18),
@@ -2239,13 +2239,13 @@ def _keccak256(data: bytes) -> bytes:
 
 
 def is_valid_erc20(address: str) -> bool:
-    # Для EVM длина и алфавит строго фиксированы: 0x + ровно 40 hex-символов.
+    # EVM addresses use the 0x prefix followed by exactly 40 hexadecimal digits.
     addr = address.strip()
     if not re.fullmatch(r"0x[a-fA-F0-9]{40}", addr):
         return False
     body = addr[2:]
-    # Полностью lower/upper-case адреса допустимы. Смешанный регистр
-    # обязан соответствовать контрольной сумме EIP-55 (Keccak-256).
+    # All-lowercase and all-uppercase addresses are accepted. Mixed-case addresses
+    # must pass the EIP-55 checksum (Keccak-256).
     if body == body.lower() or body == body.upper():
         return True
     try:
@@ -2366,7 +2366,7 @@ def is_valid_dot(address: str) -> bool:
     raw = _base58_decode(address.strip())
     if raw is None or len(raw) not in (35, 36):
         return False
-    # SS58 prefix занимает 1 или 2 байта; checksum — последние 2.
+    # The SS58 prefix takes 1 or 2 bytes. The checksum occupies the last 2 bytes.
     first = raw[0]
     prefix_len = 1 if first < 64 else 2
     if len(raw) != prefix_len + 32 + 2:
@@ -2381,14 +2381,14 @@ def is_valid_dot(address: str) -> bool:
 
 def validate_wallet_format(asset_label, wallet):
     if not isinstance(asset_label, str) or asset_label not in ASSETS:
-        return False, "Неизвестный актив или сеть — адрес не сохранён."
+        return False, "Unknown asset or network. Address not saved."
     if not isinstance(wallet, str):
-        return False, "Адрес должен быть текстом."
+        return False, "Enter the address as text."
     addr = wallet.strip()
     if not addr or addr != wallet or any(ch.isspace() for ch in addr):
-        return False, "Адрес пустой или содержит пробелы/переносы строк."
+        return False, "The address is empty or contains spaces or line breaks."
     if len(addr) > 128:
-        return False, "Адрес слишком длинный. Проверьте копирование."
+        return False, "Address too long. Check the copied address."
 
     network = ASSETS[asset_label].get("network")
     validators = {
@@ -2411,25 +2411,25 @@ def validate_wallet_format(asset_label, wallet):
     if validator is None:
         return (
             False,
-            f"Для сети {html.escape(str(network))} строгая проверка пока не настроена. Адрес не сохранён.",
+            f"Strict validation is unavailable for {html.escape(str(network))}. Address not saved.",
         )
     if not validator(addr) or addr.lower() == "0x" + "0" * 40:
         messages = {
-            "eth": "EVM-адрес должен содержать 0x и ровно 40 шестнадцатеричных символов (42 символа всего).",
-            "bsc": "BEP20-адрес должен содержать 0x и ровно 40 шестнадцатеричных символов.",
-            "polygon": "Polygon-адрес должен содержать 0x и ровно 40 шестнадцатеричных символов.",
-            "cchain": "Avalanche C-Chain адрес должен содержать 0x и ровно 40 шестнадцатеричных символов.",
-            "trx": "Неверный TRON-адрес: проверка Base58Check не пройдена.",
-            "btc": "Неверный Bitcoin-адрес: формат или контрольная сумма Bech32/Base58Check не совпадает.",
-            "ltc": "Неверный Litecoin-адрес или контрольная сумма.",
-            "doge": "Неверный Dogecoin-адрес или контрольная сумма.",
-            "xrp": "Неверный XRP-адрес: контрольная сумма Ripple Base58Check не совпадает.",
-            "sol": "Адрес Solana должен декодироваться ровно в 32 байта.",
-            "ton": "Неверный TON-адрес: формат или контрольная сумма CRC16 не совпадает.",
-            "ada": "Неверный Cardano-адрес: Bech32 checksum или формат не совпадает.",
-            "dot": "Неверный Polkadot-адрес: SS58 checksum или длина не совпадает.",
+            "eth": "EVM address must start with 0x followed by exactly 40 hexadecimal digits (42 characters in total).",
+            "bsc": "BEP20 address must start with 0x followed by exactly 40 hexadecimal digits.",
+            "polygon": "Polygon address must start with 0x followed by exactly 40 hexadecimal digits.",
+            "cchain": "Avalanche C-Chain address must start with 0x followed by exactly 40 hexadecimal digits.",
+            "trx": "Invalid TRON address. Base58Check failed.",
+            "btc": "Invalid Bitcoin address format or Bech32/Base58Check checksum.",
+            "ltc": "Invalid Litecoin address or checksum.",
+            "doge": "Invalid Dogecoin address or checksum.",
+            "xrp": "Invalid XRP address. Ripple Base58Check failed.",
+            "sol": "A Solana address must decode to exactly 32 bytes.",
+            "ton": "Invalid TON address format or CRC16 checksum.",
+            "ada": "Invalid Cardano address format or Bech32 checksum.",
+            "dot": "Invalid Polkadot address length or SS58 checksum.",
         }
-        return False, messages.get(network, "Адрес не прошёл строгую проверку.")
+        return False, messages.get(network, "Address failed strict validation.")
     return True, ""
 
 
@@ -2438,15 +2438,15 @@ def validate_memo_tag(asset_label, memo_text):
     if not tag:
         return True, ""
     if any(ch.isspace() for ch in tag) or len(tag) > 64:
-        return False, "Тег/Memo не должен содержать пробелов и превышать 64 символа."
+        return False, "The tag or memo must be 64 characters or fewer and contain no spaces."
     if ASSETS.get(asset_label, {}).get("network") == "xrp" and not re.fullmatch(r"[0-9]{1,10}", tag):
-        return False, "Для <b>XRP</b> Destination Tag обычно задаётся числом (до 10 цифр)."
+        return False, "The <b>XRP</b> Destination Tag must be numeric (up to 10 digits)."
     if asset_label not in MEMO_REQUIRED_ASSETS or not tag.isprintable() or tag.lower() in {"нет", "skip", "-"}:
-        return False, "Неожиданный тег. Для пустого тега используйте отдельное подтверждение."
+        return False, "Unexpected tag. Use the separate confirmation to leave it blank."
     if asset_label == "XRP" and int(tag) > 4294967295:
-        return False, "XRP Tag вне диапазона uint32."
+        return False, "XRP tag outside the uint32 range."
     if asset_label == "XLM" and len(tag.encode()) > 28:
-        return False, "Memo Stellar превышает 28 байт."
+        return False, "Stellar memo exceeds 28 bytes."
     return True, tag
 
 
@@ -2483,13 +2483,13 @@ def cn_get(path, params, active=False):
             if isinstance(payload, dict):
                 reason = " ".join(str(payload.get(k, "")) for k in ("error", "message", "description")).lower()
                 if "inactive" in reason:
-                    raise Problem("Направление временно отключено. Попробуйте другую сеть или пару.", 422, "pair")
+                    raise Problem("This route is temporarily unavailable. Try another network or pair.", 422, "pair")
                 if "amount" in reason and any(k in reason for k in ("minimum", "small", "low")):
-                    raise Problem("Сумма меньше минимума провайдера. Увеличьте сумму.", 422, "limits")
+                    raise Problem("Below the provider minimum. Increase the amount.", 422, "limits")
                 if "amount" in reason and any(k in reason for k in ("maximum", "large", "high")):
-                    raise Problem("Сумма выше максимума провайдера. Уменьшите сумму.", 422, "limits")
+                    raise Problem("Above the provider maximum. Reduce the amount.", 422, "limits")
                 if "fixed" in reason:
-                    raise Problem("Фиксация курса недоступна. Попробуйте Standard.", 422, "flow")
+                    raise Problem("Fixed rate unavailable. Try Standard.", 422, "flow")
         return provider_response(response)
     except requests.RequestException as exc:
         raise Problem(UNAVAILABLE, 503, "provider") from exc
@@ -2504,7 +2504,7 @@ def pair_params(give, get, flow):
         or give == get
         or flow not in ("standard", "fixed-rate")
     ):
-        raise Problem("Выберите корректные активы, сети и режим.")
+        raise Problem("Choose valid assets, networks and a rate type.")
     a, b = ASSETS[give], ASSETS[get]
     return dict(
         fromCurrency=a["ticker"],
@@ -2522,14 +2522,14 @@ CHAIN_RULES = json.loads(os.getenv("TYNEX_CHAIN_RULES", "{}"))
 if CHAIN_URL or CHAIN_RULES:
     webapp_origin(CHAIN_URL)
     if not CHAIN_URL.startswith("https://") or not isinstance(CHAIN_RULES, dict) or not CHAIN_RULES:
-        raise RuntimeError("Укажите HTTPS API и правила проверки переводов.")
+        raise RuntimeError("Specify the HTTPS API and transfer verification rules.")
     for asset, rule in CHAIN_RULES.items():
         if (asset not in ASSETS or not isinstance(rule, dict)
                 or type(rule.get("confirmations")) is not int or rule["confirmations"] < 1
                 or not isinstance(rule.get("contract"), str)
                 or (ASSETS[asset]["ticker"] in {"usdt","usdc","link","dai","shib"}
                     and not validate_wallet_format(asset, rule["contract"])[0])):
-            raise RuntimeError("Проверьте контракт и число подтверждений в TYNEX_CHAIN_RULES.")
+            raise RuntimeError("Check the contract and confirmation count in TYNEX_CHAIN_RULES.")
 
 
 def verify_transfers(item, data):
@@ -2545,7 +2545,7 @@ def verify_transfers(item, data):
     ):
         rule = CHAIN_RULES.get(asset)
         if not rule or not checked_hash(txid) or not amount:
-            raise Problem("Недостаточно данных для сверки перевода.", 502)
+            raise Problem("Not enough information to verify the transfer.", 502)
         meta = ASSETS[asset]
         try:
             response = requests.get(CHAIN_URL, params={"network":meta["network"],"hash":txid},
@@ -2553,24 +2553,24 @@ def verify_transfers(item, data):
                 timeout=(3,8), allow_redirects=False)
             result = provider_response(response)
         except requests.RequestException:
-            raise Problem("Сервис сверки временно недоступен.", 503) from None
+            raise Problem("Transfer verification is temporarily unavailable.", 503) from None
         transfers = result.get("transfers")
         if (result.get("network") != meta["network"] or result.get("hash") != txid
                 or result.get("success") is not True or type(result.get("confirmations")) is not int
                 or result["confirmations"] < rule["confirmations"] or not isinstance(transfers,list)):
-            raise Problem("Ожидается подтверждение перевода.", 502)
+            raise Problem("Waiting for transfer confirmation.", 502)
         matches = [t for t in transfers if isinstance(t,dict) and t.get("to") == address
                    and t.get("contract") == rule["contract"] and t.get("ticker") == meta["ticker"]
                    and extra(t,"memo") == (memo or "")]
         if sum((money(t.get("amount")) for t in matches), Decimal(0)) != money(amount):
-            raise Problem("Перевод требует сверки.", 502)
+            raise Problem("Transfer requires verification.", 502)
 
 
 def check_pair(data, params, required=False):
     for k in ("fromCurrency", "toCurrency", "fromNetwork", "toNetwork", "flow"):
         if k in data or (required and k != "flow"):
             if str(data.get(k)).lower() != params[k]:
-                raise Problem("Пара или сеть в ответе ChangeNOW не совпадает.", 502)
+                raise Problem("Pair or network mismatch in the ChangeNOW response.", 502)
 
 
 def cn_range_limits(give_label, get_label, flow="standard", active=False):
@@ -2588,14 +2588,14 @@ def check_limits(value, limits, asset):
     low, high = limits["minAmount"], limits["maxAmount"]
     if value < low or high is not None and value > high:
         raise Problem(
-            f"Проверьте сумму в {asset}. Минимум {fmt_amount(low)}, максимум {fmt_amount(high)}.", 422, "limits"
+            f"Check the amount in {asset}. Minimum {fmt_amount(low)}, maximum {fmt_amount(high)}.", 422, "limits"
         )
 
 
 def cn_estimate_quote(give_label, get_label, amount, flow="standard", calc_mode="direct", active=False):
     p = pair_params(give_label, get_label, flow)
     if calc_mode not in ("direct", "reverse"):
-        raise Problem("Неверное направление расчёта.")
+        raise Problem("Invalid calculation direction.")
     p["type"] = calc_mode
     field = "fromAmount" if calc_mode == "direct" else "toAmount"
     p[field] = fmt_amount(amount)
@@ -2605,15 +2605,15 @@ def cn_estimate_quote(give_label, get_label, amount, flow="standard", calc_mode=
     check_pair(data, p)
     a, b = money(data.get("fromAmount")), money(data.get("toAmount"))
     if data.get("type", calc_mode) != calc_mode:
-        raise Problem("Направление расчёта не совпадает.", 502)
+        raise Problem("Calculation direction mismatch.", 502)
     if money(data[field]) != money(amount):
-        raise Problem("Провайдер изменил заданную сумму. Проверьте точность и пересчитайте.", 409)
+        raise Problem("The provider changed the requested amount. Check the precision and get a new quote.", 409)
     expires = utcnow() + timedelta(seconds=rules().get("ttl",90))
     rid = None
     if flow == "fixed-rate":
         rid = data.get("rateId")
         if not isinstance(rid, str) or not rid.strip():
-            raise Problem("Фиксация недоступна.", 409)
+            raise Problem("Rate lock unavailable.", 409)
         expires = provider_date(data.get("validUntil"))
     if expires <= utcnow() + timedelta(seconds=3):
         raise Problem(EXPIRED, 409)
@@ -2639,11 +2639,11 @@ def make_quote(uid, give, get, amount, flow, mode):
     require_exchange(uid)
     check_module("pause_fixed" if flow=="fixed-rate" else "pause_exchange")
     if CHAIN_URL and any(not isinstance(a,str) or a not in CHAIN_RULES for a in (give,get)):
-        raise Problem("Сверка этой сети пока не настроена.", 422)
+        raise Problem("Verification is not configured for this network.", 422)
     try:
         n = amount_input(amount)
     except ValueError:
-        raise Problem("Введите положительное число без экспоненты, до 18 знаков после запятой.") from None
+        raise Problem("Enter a positive number with up to 18 decimal places, without exponents.") from None
     try:
         with db._lock:
             tier=check_tier(db._conn,uid)
@@ -2683,12 +2683,12 @@ def _format_limits_line(give_label, get_label, flow="standard", uid=None):
     max_a = lim.get("maxAmount")
     parts = []
     if min_a is not None:
-        parts.append(f"мин. <b>{fmt_amount(min_a)} {give_label}</b>")
+        parts.append(f"min. <b>{fmt_amount(min_a)} {give_label}</b>")
     if max_a is not None:
-        parts.append(f"макс. <b>{fmt_amount(max_a)} {give_label}</b>")
+        parts.append(f"max. <b>{fmt_amount(max_a)} {give_label}</b>")
     if not parts:
         return ""
-    return f"\n• Допустимый диапазон: {' — '.join(parts)}"
+    return f"\n• Allowed range: {' — '.join(parts)}"
 
 
 def cn_create_exchange(
@@ -2704,7 +2704,7 @@ def cn_create_exchange(
     active=False,
 ):
     if give_label not in ASSETS or get_label not in ASSETS or give_label == get_label:
-        raise ValueError("Некорректная пара активов.")
+        raise ValueError("Invalid asset pair.")
     wallet_ok, wallet_error = validate_wallet_format(get_label, payout_address)
     if not wallet_ok:
         raise ValueError(wallet_error)
@@ -2730,7 +2730,7 @@ def cn_create_exchange(
         payload["type"] = "direct"
     if flow == "fixed-rate":
         if not isinstance(rate_id, str) or not rate_id.strip():
-            raise ValueError("Для Fixed-rate отсутствует свежий rateId. Пересчитайте котировку.")
+            raise ValueError("A current rateId is required for Fixed-rate. Refresh the quote.")
         payload["rateId"] = rate_id.strip()
 
     try:
@@ -2745,7 +2745,7 @@ def cn_create_exchange(
                 error = None
             if isinstance(error, dict) and error.get("error") and not error.get("id"):
                 raise Problem(
-                    "ChangeNOW отклонил запрос. Проверьте сумму, сеть, адрес и срок котировки.", 422, "declined"
+                    "ChangeNOW rejected the request. Check the amount, network, address and quote expiry.", 422, "declined"
                 )
         return provider_response(response)
     except requests.RequestException:
@@ -2754,7 +2754,7 @@ def cn_create_exchange(
 
 def validate_destination(get, wallet, memo, confirmed):
     if not isinstance(wallet, str) or not isinstance(memo, str) or memo != memo.strip():
-        raise Problem("Проверьте реквизиты.")
+        raise Problem("Check the transfer details.")
     ok, error = validate_wallet_format(get, wallet)
     if not ok:
         raise Problem(re.sub("<[^>]+>", "", error))
@@ -2762,7 +2762,7 @@ def validate_destination(get, wallet, memo, confirmed):
     if not ok:
         raise Problem(re.sub("<[^>]+>", "", tag))
     if get in MEMO_REQUIRED_ASSETS and confirmed is not True:
-        raise Problem("Подтвердите Memo/Tag или что получатель не требует тег.")
+        raise Problem("Confirm the Memo/Tag or confirm the recipient does not require one.")
 
 
 def stale(q):
@@ -2774,7 +2774,7 @@ def fetch_quote(c, uid, qid):
         "SELECT payload,rate_expires_at FROM quotes WHERE quote_id=? AND user_id=?", (qid, str(uid))
     ).fetchone()
     if not row:
-        raise Problem("Котировка не найдена.", 404)
+        raise Problem("Quote not found.", 404)
     try:
         q = json.loads(row["payload"], parse_float=Decimal)
         if (not isinstance(q, dict) or q.get("quote_id") != qid
@@ -2790,14 +2790,14 @@ def fetch_quote(c, uid, qid):
             provider_date(row["rate_expires_at"]), provider_date(q["rate_expires_at"]), provider_date(q["validUntil"])
         ).isoformat()
     except (ValueError, KeyError, TypeError, Problem) as exc:
-        raise Problem("Данные котировки повреждены. Обновите курс.", 409) from exc
+        raise Problem("Invalid quote data. Refresh the rate.", 409) from exc
     return q
 
 
 def check_selection(q, selection):
     for key in ("give", "get", "flow", "calc_mode"):
         if key in selection and selection[key] != q[key]:
-            raise Problem("Пара или режим не совпадает с котировкой.", 409)
+            raise Problem("Pair or rate type does not match the quote.", 409)
     for key in ("amount", "fromAmount", "toAmount"):
         if key not in selection:
             continue
@@ -2806,7 +2806,7 @@ def check_selection(q, selection):
             if money(selection[key]) != money(q[field]):
                 raise ValueError
         except (Problem, ValueError) as exc:
-            raise Problem("Сумма не совпадает с котировкой.", 409) from exc
+            raise Problem("Amount does not match the quote.", 409) from exc
 
 
 def queue(c, uid, key, kind, oid="", data=None):
@@ -2817,7 +2817,7 @@ def queue(c, uid, key, kind, oid="", data=None):
 def intent_result(c, r):
     if not r or r["state"] not in ("creating", "pending", "created", "uncertain", "rejected",
                                    "expired", "cancelled", "declined"):
-        raise Problem("Не удалось сверить состояние заявки.", 409)
+        raise Problem("Could not verify the order status.", 409)
     state = r["state"]
     if state == "created" and not c.execute(
         "SELECT 1 FROM orders WHERE order_id=? AND user_id=? AND quote_id=?",
@@ -2827,7 +2827,7 @@ def intent_result(c, r):
     if state == "uncertain":
         raise Problem(UNKNOWN, 409, "uncertain")
     if state in ("rejected", "expired", "cancelled", "declined"):
-        raise Problem(EXPIRED if state == "expired" else "Заявка закрыта. Начните новый расчёт.", 409, state)
+        raise Problem(EXPIRED if state == "expired" else "Order closed. Request a new quote.", 409, state)
     return dict(
         ok=True,
         state=state,
@@ -2841,7 +2841,7 @@ def intent_result(c, r):
 def submit(uid, qid, wallet, memo, confirmed, selection=None):
     uid = str(uid)
     if not isinstance(qid, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{20,48}", qid):
-        raise Problem("Нужна серверная котировка.")
+        raise Problem("A server quote is required.")
     with tx() as c:
         require_exchange(uid, c)
         q = fetch_quote(c, uid, qid)
@@ -2862,7 +2862,7 @@ def submit(uid, qid, wallet, memo, confirmed, selection=None):
         old = c.execute("SELECT * FROM intents WHERE quote_id=?", (qid,)).fetchone()
         if old:
             if old["user_id"] != uid or old["fingerprint"] != fp:
-                raise Problem("Котировка уже использована с другими реквизитами.", 409)
+                raise Problem("This quote was already used with different details.", 409)
             return intent_result(c, old)
         if stale(q):
             raise Problem(EXPIRED, 409, "expired")
@@ -2875,21 +2875,21 @@ def submit(uid, qid, wallet, memo, confirmed, selection=None):
         if other:
             if other["state"] == "uncertain":
                 raise Problem(UNKNOWN, 409, "uncertain")
-            raise Problem("Уже есть аналогичная заявка или идёт создание. Откройте «Кабинет».", 409, "duplicate")
+            raise Problem("A similar order exists or is being created. Open “Account”.", 409, "duplicate")
         check_tier(c,uid,q)
         limit,used=usage(c,uid)
         if limit and used>=limit:
-            raise Problem("Достигнут дневной лимит заявок. Обновление в 00:00 UTC.",429,"daily_limit")
+            raise Problem("Daily order limit reached. Resets at 00:00 UTC.",429,"daily_limit")
         setting = c.execute(
             "SELECT value_json FROM system_settings WHERE setting_key='aml_manual_review_enabled'"
         ).fetchone()
         if not setting or setting[0] not in ("true", "false"):
-            raise Problem("Не удалось проверить настройки AML.", 503)
+            raise Problem("Could not verify AML settings.", 503)
         manual = setting[0] == "true"
         case = None
         if manual:
             if c.execute("SELECT 1 FROM aml_cases WHERE request_key=?", (qid,)).fetchone():
-                raise Problem("Проверка этой котировки уже зарегистрирована.", 409)
+                raise Problem("This quote is already under review.", 409)
             payload = dict(
                 give=q["give"],
                 get=q["get"],
@@ -2929,7 +2929,7 @@ def submit(uid, qid, wallet, memo, confirmed, selection=None):
 def finish_intent(c, qid, state, oid=None):
     r = c.execute("SELECT * FROM intents WHERE quote_id=?", (qid,)).fetchone()
     if not r:
-        raise Problem("Запись о заявке не найдена.", 409)
+        raise Problem("Order record not found.", 409)
     c.execute("UPDATE intents SET state=?,order_id=? WHERE quote_id=?", (state, oid, qid))
     if r["case_id"]:
         c.execute(
@@ -2998,7 +2998,7 @@ def store_created(uid, qid, item):
         q = fetch_quote(c, uid, qid)
         row = c.execute("SELECT * FROM intents WHERE quote_id=? AND user_id=?", (qid, uid)).fetchone()
         if not row:
-            raise Problem("Запись о заявке не найдена.", 409)
+            raise Problem("Order record not found.", 409)
         if row["state"] == "created" and row["order_id"] == item["id"]:
             return intent_result(c, row)
         if row["state"] not in ("creating", "uncertain"):
@@ -3069,7 +3069,7 @@ def record_creation_failure(uid, qid, state, data=None):
 def reserved_row(c, uid, qid):
     row = c.execute("SELECT * FROM intents WHERE user_id=? AND quote_id=?", (uid, qid)).fetchone()
     if not row or row["state"] != "creating":
-        raise Problem("Заявка отсутствует или уже обработана.", 409)
+        raise Problem("Order not found or already processed.", 409)
     return row
 
 
@@ -3082,13 +3082,13 @@ def perform_reserved(uid, qid):
         if stale(q):
             raise Problem(EXPIRED, 409, "expired")
         if CHAIN_URL and any(a not in CHAIN_RULES for a in (q["give"], q["get"])):
-            raise Problem("Сверка этой сети пока не настроена.", 422)
+            raise Problem("Verification is not configured for this network.", 422)
         limits = tier_limits(cn_range_limits(q["give"], q["get"], q["flow"],q.get("partnerVIP",False)),q.get("partnerVIP",False))
         check_limits(money(q["fromAmount"]), limits, q["give"])
         with tx() as c:
             require_exchange(uid, c)
             if reserved_row(c, uid, qid) != row or fetch_quote(c, uid, qid) != q:
-                raise Problem("Заявка изменилась во время проверки.", 409)
+                raise Problem("Order changed during review.", 409)
             if stale(q):
                 raise Problem(EXPIRED, 409, "expired")
             check_module("pause_fixed" if q["flow"]=="fixed-rate" else "pause_exchange")
@@ -3144,7 +3144,7 @@ def recover_orders():
                         db.add_order(record["user_id"], record["order"], notify_created=False)
                     os.remove(path)
                 except Exception:
-                    raise RuntimeError("Проверьте журнал восстановления. Файл сохранён.") from None
+                    raise RuntimeError("Check the recovery log. File saved.") from None
     with tx() as c:
         for r in c.execute("SELECT quote_id FROM intents WHERE state='creating'").fetchall():
             finish_intent(c, r[0], "uncertain")
@@ -3204,7 +3204,7 @@ def normalize_status(raw):
         "processing": "exchanging",
     }.get(s, s)
     if s not in STATUS_DESCRIPTIONS:
-        raise Problem("Неизвестный статус ChangeNOW.", 502)
+        raise Problem("Unknown ChangeNOW status.", 502)
     return s
 
 
@@ -3227,9 +3227,9 @@ def checked_hash(value):
 def apply_status(c, uid, oid, data):
     r = c.execute("SELECT * FROM orders WHERE user_id=? AND order_id=?", (str(uid), oid)).fetchone()
     if not r:
-        raise Problem("Заявка не найдена.", 404)
+        raise Problem("Order not found.", 404)
     if str(data.get("id", "")) != oid:
-        raise Problem("Не удалось сверить ID обмена.", 502)
+        raise Problem("Could not verify exchange ID.", 502)
     check_pair(data, pair_params(r["give_asset"], r["get_asset"], r["flow"]))
     for key, col in (
         ("payinAddress", "payin"),
@@ -3238,26 +3238,26 @@ def apply_status(c, uid, oid, data):
         ("payinExtraId", "payin_extra_id"),
     ):
         if key in data and (r[col] or (key == "payoutExtraId" and r["verified_deposit"] == "1")) and extra(data, key) != r[col]:
-            raise Problem("Не удалось сверить реквизиты.", 502)
+            raise Problem("Could not verify the transfer details.", 502)
     if r["verified_deposit"] == "1":
         if data.get("payinExtraId") is not None and extra(data, "payinExtraId") != r["payin_extra_id"]:
-            raise Problem("Изменился тег депозита.", 502)
+            raise Problem("The deposit tag changed.", 502)
         if data.get("expectedAmountFrom") is not None and money(data["expectedAmountFrom"]) != money(
             r["amount_give"]
         ):
-            raise Problem("Изменилась сумма депозита.", 502)
+            raise Problem("The deposit amount changed.", 502)
     old = r["status"]
     new = normalize_status(data.get("status"))
     ts = provider_date(data["updatedAt"]) if data.get("updatedAt") else None
     if ts and r["provider_at"] and ts < provider_date(r["provider_at"]):
-        raise Problem("Устаревший ответ ChangeNOW.", 502)
+        raise Problem("Outdated ChangeNOW response.", 502)
     rank = {"new": 0, "waiting": 1, "confirming": 2, "exchanging": 3, "sending": 4, "finished": 5}
     if old == "chain_check" and new in ("new","waiting","confirming","exchanging","sending"):
         return
     if old in ("finished","refunded") and old == new:
         for field,column in (("payinHash","payin_hash"),("payoutHash","payout_hash"),("refundHash","refund_hash")):
             if r[column] and data.get(field) and data[field] != r[column]:
-                raise Problem("Изменился хеш завершённого перевода.", 502)
+                raise Problem("The completed transaction hash changed.", 502)
     if old != new and (
         old in ("finished", "refunded")
         or old == "refunding"
@@ -3268,7 +3268,7 @@ def apply_status(c, uid, oid, data):
         and new in rank
         and rank[new] < rank[old]
     ):
-        raise Problem("ChangeNOW вернул противоречивый статус.", 502)
+        raise Problem("ChangeNOW returned an inconsistent status.", 502)
     # A provider update may shorten a deposit window, never silently reopen it.
     deadline = r["deposit_until"]
     if data.get("validUntil") and new in ("new", "waiting"):
@@ -3282,7 +3282,7 @@ def apply_status(c, uid, oid, data):
         ):
             value = provider_amount(data, *names)
             if value and r[column] and money(value) != money(r[column]):
-                raise Problem("Изменилась сумма завершённого перевода.", 502)
+                raise Problem("The completed transfer amount changed.", 502)
     incoming = provider_amount(data, "amountFrom", "actualAmountFrom", "amountSend") or r["actual_in"]
     outgoing = provider_amount(data, "amountTo", "actualAmountTo", "amountReceive") or r["actual_out"]
     issue = r["issue"]
@@ -3363,7 +3363,7 @@ def sync_order(uid, oid):
     with _poll_locks[hash(oid) % len(_poll_locks)]:
         item = db.get_order(uid, oid)
         if not item:
-            raise Problem("Заявка не найдена.", 404)
+            raise Problem("Order not found.", 404)
         last = parse_created_at(item["last_checked_at"])
         if last and (utcnow() - last).total_seconds() < 10:
             return item
@@ -3372,7 +3372,7 @@ def sync_order(uid, oid):
             quote = json.loads(record[0]) if record else {}
             data = cn_get("/exchange/by-id", {"id": oid}, quote.get("usesVipKey", quote.get("partnerVIP", False)))
             if str(data.get("id")) != oid:
-                raise Problem("Не удалось сверить ID обмена.", 502)
+                raise Problem("Could not verify exchange ID.", 502)
             try:
                 verify_transfers(item, data)
             except Problem:
@@ -3390,10 +3390,10 @@ def sync_order(uid, oid):
 
 
 ISSUES = {
-    "below_min": "Получено меньше минимума",
-    "underpaid": "Получено меньше ожидаемого",
-    "overpaid": "Получено больше ожидаемого",
-    "payout_mismatch": "Сумма выплаты требует сверки",
+    "below_min": "Received less than the minimum",
+    "underpaid": "Received less than expected",
+    "overpaid": "Received more than expected",
+    "payout_mismatch": "Payout amount requires verification",
 }
 
 
@@ -3509,7 +3509,7 @@ def throttle(key, limit):
         k = (key, bucket)
         _rates[k] = _rates.get(k, 0) + 1
         if _rates[k] > limit:
-            raise Problem("Слишком много запросов. Повторите через минуту.", 429)
+            raise Problem("Too many requests. Try again in a minute.", 429)
         if len(_rates) > 25000:
             _rates.popitem(last=False)
 
@@ -3517,7 +3517,7 @@ def throttle(key, limit):
 def body():
     b = request.get_json(silent=True)
     if not isinstance(b, dict):
-        raise Problem("Нужен JSON-объект.")
+        raise Problem("A JSON object is required.")
     return b
 
 
@@ -3532,10 +3532,10 @@ def api_problem(e):
 @api_app.errorhandler(Exception)
 def api_error(e):
     if isinstance(e, HTTPException):
-        return jsonify(ok=False, error="Запрос отклонён."), e.code
+        return jsonify(ok=False, error="Request rejected."), e.code
     monitor("api_error",details=str(request.endpoint)+" "+type(e).__name__)
     logging.error("api_error %s %s", request.endpoint, type(e).__name__)
-    return jsonify(ok=False, error="Сбой сервиса. Проверьте кабинет перед повтором."), 500
+    return jsonify(ok=False, error="Service error. Check your account before retrying."), 500
 
 
 @api_app.before_request
@@ -3544,7 +3544,7 @@ def guard_api():
         return
     # Same-origin GET and some WebViews omit Origin. Telegram auth remains mandatory.
     if request.headers.get("Origin") not in (None, ORIGIN):
-        raise Problem("Недопустимый источник.", 403)
+        raise Problem("Invalid origin.", 403)
     if request.method == "OPTIONS":
         return "", 204
     name = request.endpoint
@@ -3566,11 +3566,11 @@ def guard_api():
         request.path.startswith("/api/admin/")
         or (request.url_rule and request.url_rule.rule.startswith("/api/admin/"))
     ) and not admin:
-        raise Problem("Недостаточно прав.", 403)
+        raise Problem("Insufficient permissions.", 403)
     if request.url_rule and request.url_rule.rule.startswith("/api/admin/"):
         staff_guard(uid,name)
     if db_is_blocked(uid) and uid not in ADMIN_IDS:
-        raise Problem("Доступ ограничен.", 403, "blocked")
+        raise Problem("Access restricted.", 403, "blocked")
     throttle(
         (uid, name),
         {
@@ -3627,13 +3627,13 @@ def google_ticket(ticket, session=None):
     if not isinstance(ticket, str) or not re.fullmatch(
         r"[1-9][0-9]{0,15}\.[0-9]{10}\.[0-9a-f]{32}\.[0-9a-f]{64}\.[0-9a-f]{64}", ticket
     ):
-        raise Problem("Запустите вход заново из Telegram.", 400)
+        raise Problem("Restart sign-in from Telegram.", 400)
     uid, expires, nonce, binding, signature = ticket.split(".")
     if (not hmac.compare_digest(signature, google_mac(ticket.rsplit(".",1)[0]))
             or int(expires) <= time.time()
             or (session is not None and (uid != request.tg_user["id"] or
                 not hmac.compare_digest(binding, google_mac(nonce+":"+session))))):
-        raise Problem("Ссылка устарела. Начните вход заново в Telegram.", 409)
+        raise Problem("Link expired. Restart sign-in in Telegram.", 409)
     return int(expires)
 
 
@@ -3642,7 +3642,7 @@ def google_proof():
     # External browser does not receive Telegram initData or any account permissions.
     fid, p, exp, key = verified_proof()
     if p != "google.com":
-        raise Problem("Подтвердите Google.", 403)
+        raise Problem("Verify your Google account.", 403)
     ticket = body().get("browser_ticket")
     if ticket is not None:
         until = min(exp, google_ticket(ticket))
@@ -3652,7 +3652,7 @@ def google_proof():
             c.execute("DELETE FROM proofs WHERE expires<=?", (int(time.time()),))
             if not c.execute("INSERT OR IGNORE INTO proofs VALUES(?,?,?)",
                              (digest("browser:"+ticket), fid, until)).rowcount:
-                raise Problem("Вход уже начат. Вернитесь в Telegram или дождитесь истечения ссылки.", 409)
+                raise Problem("Sign-in already started. Return to Telegram or wait for the link to expire.", 409)
         return jsonify(ok=True, ready=True)
     code = secrets.token_urlsafe(18)
     with tx() as c:
@@ -3665,12 +3665,12 @@ def google_proof():
 
 def check_login(c, uid, allow_link=False):
     if account_deleted(c, uid):
-        raise Problem("Аккаунт деактивирован.", 403, "account_deleted")
+        raise Problem("Account deactivated.", 403, "account_deleted")
     if not allow_link and c.execute(
         "SELECT 1 FROM signed_out_sessions WHERE session_id=? AND user_id=?",
         (request.login_key, uid)
     ).fetchone():
-        raise Problem("Вы вышли. Войдите снова через Google или телефон.", 401, "signed_out")
+        raise Problem("Signed out. Sign in again with Google or your phone.", 401, "signed_out")
 
 
 @api_app.post("/api/auth/logout")
@@ -3679,7 +3679,7 @@ def end_account_session():
     uid = request.tg_user["id"]
     deleting = request.path == "/api/auth/delete"
     if deleting and body().get("confirm") is not True:
-        raise Problem("Подтвердите удаление аккаунта.", 400)
+        raise Problem("Confirm account deletion.", 400)
     with tx() as c:
         check_login(c, uid)
         if not flags(c, uid)["is_registered"]:
@@ -3688,7 +3688,7 @@ def end_account_session():
             changed = c.execute("""UPDATE accounts SET deleted_at=?, revision=revision+1
                 WHERE user_id=? AND deleted_at IS NULL""", (now_str(), uid))
             if not changed.rowcount:
-                raise Problem("Аккаунт не найден.", 404)
+                raise Problem("Account not found.", 404)
         else:
             now = int(time.time())
             c.execute("DELETE FROM signed_out_sessions WHERE expires<=?", (now,))
@@ -3720,7 +3720,7 @@ def api_auth_link():
     elif code is None:
         fid, p, exp, key = verified_proof()
     elif not isinstance(code, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{24}", code):
-        raise Problem("Проверьте код привязки Google.")
+        raise Problem("Check the Google linking code.")
     with tx() as c:
         check_login(c, uid, allow_link=True)
         if ticket is not None:
@@ -3729,7 +3729,7 @@ def api_auth_link():
                             (proof_key, int(time.time()))).fetchone()
             if not row:
                 if c.execute("SELECT 1 FROM used_tokens WHERE digest=?", (digest("used:"+ticket),)).fetchone():
-                    raise Problem("Вход уже завершён. Обновите кабинет.", 409)
+                    raise Problem("Already signed in. Refresh your account.", 409)
                 return jsonify(ok=True, pending=True)
             c.execute("DELETE FROM proofs WHERE digest=?", (proof_key,))
             fid, p = row[0], "google.com"
@@ -3738,7 +3738,7 @@ def api_auth_link():
                 "SELECT uid FROM proofs WHERE digest=? AND expires>?", (digest(code), int(time.time()))
             ).fetchone()
             if not row:
-                raise Problem("Код недействителен или уже использован.", 409)
+                raise Problem("Invalid or used code.", 409)
             c.execute("DELETE FROM proofs WHERE digest=?", (digest(code),))
             fid, p = row[0], "google.com"
         else:
@@ -3762,9 +3762,9 @@ def wallet_revision(c, uid, asset):
 def paused_sections():
     cfg = rules()
     if cfg.get("maintenance"):
-        return ["Обмен", "Адреса", "Избранное"]
-    return [label for key,label in (("pause_exchange","Обмен"),("pause_wallets","Адреса"),
-            ("pause_fixed","Фиксированный курс"),("pause_favorites","Избранное")) if cfg.get(key)]
+        return ["Swap", "Addresses", "Favorites"]
+    return [label for key,label in (("pause_exchange","Swap"),("pause_wallets","Addresses"),
+            ("pause_fixed","Fixed rate"),("pause_favorites","Favorites")) if cfg.get(key)]
 
 
 @api_app.get("/api/me")
@@ -3790,7 +3790,7 @@ def api_me():
         profile=dict(
             user_id=uid,
             is_admin=_is_tynex_admin(request.tg_user), admin_role=role_of(uid) if _is_tynex_admin(request.tg_user) else "", admin_otp=bool(_is_tynex_admin(request.tg_user) and otp_secret(uid)),
-            name=request.tg_user.get("name", "Пользователь"), auth_provider="Telegram",
+            name=request.tg_user.get("name", "User"), auth_provider="Telegram",
             can_exchange=allowed,
             external_account_linked=f["is_registered"],
             points=fmt_amount(pts),
@@ -3813,11 +3813,11 @@ def cancel_pending(uid, case_id):
             "SELECT quote_id,state FROM intents WHERE user_id=? AND case_id=?", (str(uid), case_id)
         ).fetchone()
         if not r:
-            raise Problem("Заявка на проверку не найдена.", 404)
+            raise Problem("Review request not found.", 404)
         if r["state"] == "cancelled":
             return
         if r["state"] != "pending":
-            raise Problem("Обработка уже началась. Проверьте статус обмена.", 409)
+            raise Problem("Processing has started. Check the exchange status.", 409)
         finish_intent(c, r["quote_id"], "cancelled")
         db._insert_admin_audit_locked(str(uid), "Client", "aml.cancelled", "case", case_id)
 
@@ -3857,7 +3857,7 @@ def create_order():
                   "give", "get", "flow", "calc_mode", "amount", "fromAmount", "toAmount"}
         or b.get("network_confirmed") is not True
     ):
-        raise Problem("Подтвердите сеть. Передайте только ID котировки и реквизиты.")
+        raise Problem("Confirm the network. Send only the quote ID and transfer details.")
     uid = request.tg_user["id"]
     result = submit(uid, b.get("quote_id"), b.get("wallet"), b.get("memo_tag", ""), b.get("memo_confirmed"), b)
     if result["order_id"]:
@@ -3920,16 +3920,16 @@ def api_validate():
         asset = next((name for name, a in ASSETS.items() if
                       (a["ticker"], a["network"]) == (b.get("ticker"), b.get("network"))), None)
     if not isinstance(asset, str) or asset not in ASSETS:
-        raise Problem("Неизвестный актив или сеть.")
+        raise Problem("Unknown asset or network.")
     meta = ASSETS[asset]
     if any(key in b and b[key] != meta[key] for key in ("ticker", "network")):
-        raise Problem("Актив и выбранная сеть не совпадают.")
+        raise Problem("Asset and selected network do not match.")
     if b.get("preview") is True:
         # A format check is never consent to a transfer.
         ok, reason = validate_wallet_format(asset, b.get("address"))
         tag = b.get("memo", "")
         if not isinstance(tag, str) or tag != tag.strip() or (tag and not tag.isprintable()):
-            raise Problem("Проверьте пробелы и символы Memo / Tag.")
+            raise Problem("Check spaces and characters in the Memo / Tag.")
         tag_ok, tag_error = validate_memo_tag(asset, tag)
         networks = []
         if not ok:
@@ -3943,12 +3943,12 @@ def api_validate():
     validate_destination(asset, b.get("address"), memo, b.get("memo_confirmed"))
     warnings, limits = [], None
     if asset in MEMO_REQUIRED_ASSETS and not memo:
-        warnings.append("Уточните у получателя, нужен ли Memo / Tag.")
+        warnings.append("Ask the recipient whether you need a Memo / Tag.")
     if b.get("give") and b.get("amount") is not None:
         try:
             amount = amount_input(b["amount"])
         except ValueError:
-            raise Problem("Некорректная сумма.") from None
+            raise Problem("Invalid amount.") from None
         limits = display_limits(b["give"], asset, b.get("flow", "standard"))
         try:
             check_limits(amount, limits, b["give"])
@@ -3983,9 +3983,9 @@ def api_wallets():
     asset = str(body.get("asset") or "").strip()
     action = str(body.get("action") or "save")
     if not uid or asset not in ASSETS:
-        return jsonify({"ok": False, "error": "Некорректный пользователь или актив."}), 400
+        return jsonify({"ok": False, "error": "Invalid user or asset."}), 400
     if action not in ("save", "add", "delete", "delete_extra"):
-        raise Problem("Неизвестная операция.")
+        raise Problem("Unknown operation.")
     if action == "delete":
         db.delete_wallet(uid, asset, body.get("revision"))
         return jsonify({"ok": True, "deleted": True})
@@ -3993,10 +3993,10 @@ def api_wallets():
     if action == "delete_extra":
         with tx() as c:
             if body.get("revision") != wallet_revision(c,uid,asset):
-                raise Problem("Адреса изменились. Обновите список.",409)
+                raise Problem("Addresses have changed. Refresh the list.",409)
             if not c.execute("DELETE FROM wallet_extras WHERE user_id=? AND asset_label=? AND address=?",
                              (uid,asset,address)).rowcount:
-                raise Problem("Адрес уже удалён.",409)
+                raise Problem("Address already deleted.",409)
         return jsonify(ok=True,deleted=True)
     valid, err = validate_wallet_format(asset, address)
     if not valid:
@@ -4013,7 +4013,7 @@ def api_wallets():
                 (uid,asset,address)
             ).fetchone():
                 if c.execute("SELECT count(*) FROM wallet_extras WHERE user_id=? AND asset_label=?", (uid,asset)).fetchone()[0] >= 19:
-                    raise Problem("Можно сохранить до 20 адресов на актив.")
+                    raise Problem("You can save up to 20 addresses per asset.")
                 c.execute("INSERT INTO wallet_extras(user_id,asset_label,address,label_name,updated_at) VALUES(?,?,?,?,?)",
                           (uid,asset,address,label,now_str()))
         return jsonify(ok=True)
@@ -4030,37 +4030,37 @@ def api_favorites():
         added = db_toggle_favorite(uid, body.get("give"), body.get("get"))
         return jsonify({"ok": True, "added": added, "favorites": db_get_favorites(uid)})
     except Exception:
-        return jsonify({"ok": False, "error": "Проверьте пару."}), 400
+        return jsonify({"ok": False, "error": "Check the pair."}), 400
 
 
 @api_app.route("/api/support", methods=["POST"])
 def api_support():
     if not TYNEX_SUPPORT_CHAT_ID:
-        return jsonify({"ok": False, "error": "Поддержка ещё не настроена владельцем сервиса."}), 503
+        return jsonify({"ok": False, "error": "Support has not been configured by the service owner."}), 503
     user = getattr(request, "tg_user", None) or {}
     uid = str(user.get("id") or "")
     if not uid.isdigit():
         return jsonify(
             {
                 "ok": False,
-                "error": "Для открытия тикета запустите Tynex через Telegram, чтобы поддержка могла ответить в чат.",
+                "error": "Open Tynex in Telegram to create a ticket and receive a reply in chat.",
             }
         ), 400
     body = request.get_json(silent=True) or {}
     message_text = str(body.get("message") or "").strip()
     order_id = str(body.get("order_id") or "").strip()
     if len(message_text) < 5 or len(message_text) > 2000:
-        return jsonify({"ok": False, "error": "Опишите вопрос от 5 до 2000 символов."}), 400
+        return jsonify({"ok": False, "error": "Describe your issue in 5 to 2,000 characters."}), 400
     if order_id and not db.get_order(uid, order_id):
-        return jsonify({"ok": False, "error": "Эта заявка не найдена в вашем аккаунте."}), 403
+        return jsonify({"ok": False, "error": "Order not found in your account."}), 403
     ticket_id = db_create_ticket(uid, int(uid), order_id, message_text)
     user_name = str(user.get("first_name") or user.get("username") or uid)[:80]
     admin_text = ("[VIP] " if one("SELECT priority FROM support_tickets WHERE ticket_id=?",(ticket_id,))[0] else "") + (
-        "<b>Новый тикет Tynex</b>\n━━━━━━━━━━━━━━\n"
-        f"• Тикет: <code>#{ticket_id}</code>\n• Пользователь: <code>{html.escape(uid)}</code> ({html.escape(user_name)})\n"
-        f"• Заявка: <code>{html.escape(order_id or 'не указана')}</code>\n\n"
+        "<b>New Tynex support ticket</b>\n━━━━━━━━━━━━━━\n"
+        f"• Ticket: <code>#{ticket_id}</code>\n• User: <code>{html.escape(uid)}</code> ({html.escape(user_name)})\n"
+        f"• Order: <code>{html.escape(order_id or 'not specified')}</code>\n\n"
         f"{html.escape(message_text)}\n\n"
-        f"Ответ: <code>/reply {ticket_id} текст ответа</code>"
+        f"Reply: <code>/reply {ticket_id} reply text</code>"
     )
     try:
         bot.send_message(int(TYNEX_SUPPORT_CHAT_ID), admin_text, parse_mode="HTML")
@@ -4070,10 +4070,10 @@ def api_support():
         return jsonify(
             {
                 "ok": False,
-                "error": "Не удалось передать тикет в чат поддержки. Попробуйте позже или напишите администратору.",
+                "error": "Could not send your ticket to support. Try later or contact an administrator.",
             }
         ), 502
-    return jsonify({"ok": True, "ticket_id": ticket_id, "message": "Обращение передано в поддержку."})
+    return jsonify({"ok": True, "ticket_id": ticket_id, "message": "Request sent to support."})
 
 
 @api_app.route("/api/analytics/event", methods=["POST"])
@@ -4086,7 +4086,7 @@ def api_analytics_event():
         monitor(event,user["id"],"Mini App")
         return jsonify(ok=True)
     if event != "app_open":
-        return jsonify({"ok": False, "error": "Недопустимое событие."}), 400
+        return jsonify({"ok": False, "error": "Invalid event."}), 400
     db_add_event("app_open", user.get("id", ""), amount=body.get("amount", 0), details=body.get("details", ""))
     return jsonify({"ok": True})
 
@@ -4100,7 +4100,7 @@ def _admin_request_user():
 def api_admin_aml_cases():
     user = _admin_request_user()
     if not user:
-        return jsonify({"ok": False, "error": "Недостаточно прав для AML-очереди."}), 403
+        return jsonify({"ok": False, "error": "Insufficient permissions for the AML queue."}), 403
     cases = list_aml_cases(60)
     safe_cases = []
     for case in cases:
@@ -4131,11 +4131,11 @@ def api_admin_aml_review(case_id):
     actor = request.tg_user["id"]
     decision, note = body().get("decision"), str(body().get("note") or "")[:300].strip()
     if decision not in ("approve", "reject") or (decision == "reject" and not note):
-        raise Problem("Выберите решение и укажите причину отклонения.")
+        raise Problem("Select a decision and specify a reason for rejection.")
     with tx() as c:
         r = c.execute("SELECT * FROM intents WHERE case_id=? AND state='pending'", (case_id,)).fetchone()
         if not r:
-            raise Problem("Кейс уже обработан или создан до обновления. Проверьте вручную.", 409)
+            raise Problem("Case already processed or created before the update. Check it manually.", 409)
         uid, qid = r["user_id"], r["quote_id"]
         state = "rejected" if decision == "reject" else "creating"
         if state == "creating":
@@ -4147,7 +4147,7 @@ def api_admin_aml_review(case_id):
                     WHERE case_id=? AND status='pending'""",
             (state, now_str(), actor, note, now_str(), case_id),
         ).rowcount:
-            raise Problem("Кейс занят.", 409)
+            raise Problem("Case in use.", 409)
         db._insert_admin_audit_locked(actor, "Admin", "aml." + decision, "case", case_id,
              before={"state":"pending"},after={"state":state,"reason":note})
         if state == "creating":
@@ -4173,7 +4173,7 @@ def settings():
 def aml_settings():
     value = body().get("manual_review_enabled")
     if type(value) is not bool:
-        raise Problem("Укажите режим проверки.")
+        raise Problem("Select a review mode.")
     with tx() as c:
         c.execute(
             "UPDATE system_settings SET value_json=?,updated_at=? WHERE setting_key='aml_manual_review_enabled'",
@@ -4194,7 +4194,7 @@ def get_commission_config(c=None):
     def rate(value):
         n = money(value, True)
         if n > Decimal("0.1"):
-            raise Problem("Проверьте сохранённые ставки.", 409)
+            raise Problem("Check saved rates.", 409)
         return n
     return dict(default_rate=rate(raw.get("default_rate", 0)),
                 pair_rates={k:rate(v) for k,v in raw.get("pair_rates", {}).items()})
@@ -4222,18 +4222,18 @@ def commission():
                 try:
                     value = amount_input(b.get("amount"))
                 except ValueError:
-                    raise Problem("Проверьте сумму.") from None
+                    raise Problem("Check the amount.") from None
                 rate = config["pair_rates"].get(key, config["default_rate"])
                 fee = value * rate
                 return jsonify(ok=True, fee=fmt_amount(fee), rate_percent=fmt_amount(100 * rate),
                                net=fmt_amount(value - fee), gross=fmt_amount(value + fee), preview_only=True)
             if action == "delete_pair":
                 if config["pair_rates"].pop(key, None) is None:
-                    raise Problem("Ставка не найдена.", 404)
+                    raise Problem("Rate not found.", 404)
             else:
                 value = str(b.get("rate_percent", "")).strip().replace(",", ".")
                 if not re.fullmatch(r"[0-9]{1,2}(?:[.][0-9]{1,4})?", value) or Decimal(value) > 10:
-                    raise Problem("Ставка от 0 до 10%, до четырёх знаков после запятой.")
+                    raise Problem("Enter a rate from 0 to 10% with up to four decimal places.")
                 rate = Decimal(value) / 100
                 if action == "set_default":
                     config["default_rate"] = rate
@@ -4246,8 +4246,8 @@ def commission():
             after = commission_view(config)
             db._insert_admin_audit_locked(request.tg_user["id"], "Admin", "commission.updated",
                                           "commission", key, before, after, "preview_only")
-        return jsonify(ok=True, commission=after, message="Ставки для расчёта сохранены. Суммы заявок не изменяются.")
-    raise Problem("Комиссию меняет ChangeNOW по договору партнёра.", 409)
+        return jsonify(ok=True, commission=after, message="Estimation rates saved. Order amounts are unchanged.")
+    raise Problem("ChangeNOW sets the fee under the partner agreement.", 409)
 
 
 @api_app.get("/api/admin/audit")
@@ -4268,26 +4268,26 @@ def audit():
 def verify_backup():
     result = db.verify_latest_backup(BACKUPS_DIR)
     if not result.get("ok"):
-        raise Problem("Копия не найдена или не прошла проверку.", 409)
-    return jsonify({**result, "message":"Целостность последней копии проверена.", "backup":result, "updated_at":now_str()})
+        raise Problem("Backup missing or failed verification.", 409)
+    return jsonify({**result, "message":"Latest backup integrity verified.", "backup":result, "updated_at":now_str()})
 
 
 def payment_phases(r):
     s = r["status"]
     if s == "refunded":
-        return "возвращено", "возврат завершён"
+        return "refunded", "refund completed"
     if s == "refunding":
-        return "возврат", "возврат в работе"
+        return "refund", "refund in progress"
     paid = (
-        "подтверждено"
+        "confirmed"
         if s in ("exchanging", "sending", "finished")
-        else "подтверждается"
+        else "confirming"
         if s == "confirming"
-        else "обнаружено"
+        else "detected"
         if r["actual_in"] or r["payin_hash"]
-        else "нет подтверждения"
+        else "unconfirmed"
     )
-    out = "завершена" if s == "finished" else "отправка" if s == "sending" else "нет подтверждения"
+    out = "completed" if s == "finished" else "sending" if s == "sending" else "unconfirmed"
     return paid, out
 
 
@@ -4296,7 +4296,7 @@ def payment_phases(r):
 def search_admin():
     q = (request.args if request.method == "GET" else body()).get("q")
     if not isinstance(q, str) or len(q.strip()) < 1:
-        raise Problem("Укажите ID.")
+        raise Problem("Enter an ID.")
     rows = db.search_orders(q)
     return jsonify(
         ok=True, count=len(rows), updated_at=now_str(),
@@ -4497,7 +4497,7 @@ def vip_action():
     actor = request.tg_user["id"]
     b = body()
     if actor not in ADMIN_IDS:
-        raise Problem("Доступ запрещён.",403)
+        raise Problem("Access denied.",403)
     uid, op, key = b.get("target"), b.get("action"), b.get("action_id")
     days = b.get("days", 0)
     if (
@@ -4505,28 +4505,28 @@ def vip_action():
         or not re.fullmatch(r"[1-9][0-9]{0,15}", uid)
         or op not in ("grant", "extend", "revoke")
     ):
-        raise Problem("Проверьте Telegram ID и действие.")
+        raise Problem("Check the Telegram ID and action.")
     if (
         not isinstance(key, str)
         or not re.fullmatch("[a-zA-Z0-9_-]{16,64}", key)
         or type(b.get("revision")) is not int
     ):
-        raise Problem("Обновите отчёт.")
+        raise Problem("Refresh the report.")
     if op != "revoke" and (type(days) is not int or not 1 <= days <= 3650):
-        raise Problem("Длительность от 1 до 3650 дней.")
+        raise Problem("Duration must be between 1 and 3,650 days.")
     sig = digest(json.dumps(b, sort_keys=True))
     with tx() as c:
         row = account(c, uid)
         if not row:
-            raise Problem("Профиль не найден.", 404)
+            raise Problem("Profile not found.", 404)
         old = vip(row)
         done = c.execute("SELECT actor,signature FROM vip_actions WHERE action_id=?", (key,)).fetchone()
         if done:
             if tuple(done) != (actor, sig):
-                raise Problem("Конфликт ключа операции.", 409)
+                raise Problem("Operation key conflict.", 409)
             return jsonify(ok=True, vip=old, replay=True)
         if row["revision"] != b["revision"] or (op == "grant") == old["is_vip"]:
-            raise Problem("Статус изменился. Обновите список пользователей.", 409)
+            raise Problem("Status changed. Refresh the user list.", 409)
         if op!="revoke":
             require_exchange(uid,c)
         start = provider_date(old["vip_until"]) if op == "extend" else utcnow()
@@ -4537,7 +4537,7 @@ def vip_action():
                      WHERE user_id=?""",
             (end, int(bool(end)), "2" if end else "1", uid),
         )
-        queue(c,uid,"vip:web:"+key,"system",data={"text":"VIP до "+end if end else "VIP отключена."})
+        queue(c,uid,"vip:web:"+key,"system",data={"text":"VIP until "+end if end else "VIP disabled."})
         new = vip(account(c, uid))
         db._insert_admin_audit_locked(actor, "Admin", "vip." + op, "user", uid, old, new)
     return jsonify(ok=True, vip=new)
@@ -4548,7 +4548,7 @@ def admin_reconcile():
     """Record a provider-confirmed non-creation. Never cancel a provider order or repeat a POST."""
     actor = request.tg_user["id"]
     if actor != TYNEX_OWNER_ID:
-        raise Problem("Только владелец может закрывать неопределённые операции.", 403)
+        raise Problem("Only the owner can close unresolved operations.", 403)
     b = body()
     ticket = b.get("support_ref")
     qid = b.get("quote_id")
@@ -4558,18 +4558,18 @@ def admin_reconcile():
         or not re.fullmatch(r"[a-zA-Z0-9_-]{3,48}", ticket)
         or not isinstance(qid, str)
     ):
-        raise Problem("Нужен номер обращения и подтверждение отсутствия заявки.")
+        raise Problem("A ticket number and confirmation that no order exists are required.")
     with tx() as c:
         row = c.execute(
             "SELECT * FROM intents WHERE quote_id=? AND state='uncertain' AND order_id IS NULL", (qid,)
         ).fetchone()
         if not row:
-            raise Problem("Состояние уже изменилось.", 409)
+            raise Problem("Status already changed.", 409)
         if c.execute(
             "SELECT 1 FROM admin_audit_log WHERE entity_id=? AND action='provider.reconcile'", (qid,)
         ).fetchone():
             raise Problem(
-                "Получен ID провайдера. Сначала восстановите запись по журналу или через поддержку.", 409
+                "Provider ID received. Restore the record from the log or contact support first.", 409
             )
         finish_intent(c, qid, "declined")
         db._insert_admin_audit_locked(actor, "Owner", "provider.no_order", "quote", qid, after={"ticket": ticket})
@@ -4613,28 +4613,28 @@ def safe_edit_message(chat_id, message_id, text, reply_markup=None, parse_mode="
 
 def main_menu_keyboard():
     kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
-    kb.row("📱 Открыть приложение Tynex")
-    kb.row("🔄 Обменять", "📊 Курсы")
-    kb.row("🧾 Мои заявки", "👛 Кошельки")
-    kb.row("💬 Поддержка", "ℹ️ О Tynex")
+    kb.row("📱 Open Tynex app")
+    kb.row("🔄 Swap", "📊 Rates")
+    kb.row("🧾 My orders", "👛 Wallets")
+    kb.row("💬 Support", "ℹ️ About Tynex")
     return kb
 
 
 def start_quick_keyboard(user_id):
     kb = types.InlineKeyboardMarkup(row_width=2)
     kb.add(
-        types.InlineKeyboardButton("🔄 Начать обмен", callback_data="quick_start_swap"),
-        types.InlineKeyboardButton("📊 Свежие курсы", callback_data="quick_rates"),
+        types.InlineKeyboardButton("🔄 Start swap", callback_data="quick_start_swap"),
+        types.InlineKeyboardButton("📊 Latest rates", callback_data="quick_rates"),
     )
     kb.add(
-        types.InlineKeyboardButton("🧾 Мои заявки", callback_data="quick_orders"),
-        types.InlineKeyboardButton("👛 Кошельки", callback_data="quick_wallets"),
+        types.InlineKeyboardButton("🧾 My orders", callback_data="quick_orders"),
+        types.InlineKeyboardButton("👛 Wallets", callback_data="quick_wallets"),
     )
     last_pair = get_last_valid_pair(user_id)
     if last_pair:
         kb.add(
             types.InlineKeyboardButton(
-                f"⚡ Повторить пару {last_pair[0]} → {last_pair[1]}",
+                f"⚡ Repeat pair {last_pair[0]} → {last_pair[1]}",
                 callback_data="quick_last_pair",
             )
         )
@@ -4661,23 +4661,23 @@ def _currency_picker_keyboard(
             l_give, l_get = last_pair
             kb.add(
                 types.InlineKeyboardButton(
-                    f"⚡ Последняя пара: {l_give} → {l_get}",
+                    f"⚡ Last pair: {l_give} → {l_get}",
                     callback_data="quick_last_pair",
                 )
             )
     tabs = category_tabs_row(category, target_step)
     kb.row(*tabs[:2])
     kb.row(*tabs[2:])
-    search_label = f"🔍 Фильтр: {filter_query}" if filter_query else "🔍 Поиск по тикеру / сети"
+    search_label = f"🔍 Filter: {filter_query}" if filter_query else "🔍 Search ticker / network"
     kb.add(types.InlineKeyboardButton(search_label, callback_data=f"search_asset:{target_step}"))
     kb.add(*[types.InlineKeyboardButton(label, callback_data=f"{callback_prefix}:{label}") for label in items])
     if back_callback:
         kb.row(
-            types.InlineKeyboardButton("◀️ Назад", callback_data=back_callback),
-            types.InlineKeyboardButton("❌ Отмена", callback_data="cancel_swap"),
+            types.InlineKeyboardButton("◀️ Back", callback_data=back_callback),
+            types.InlineKeyboardButton("❌ Cancel", callback_data="cancel_swap"),
         )
     else:
-        kb.add(types.InlineKeyboardButton("❌ Отменить обмен", callback_data="cancel_swap"))
+        kb.add(types.InlineKeyboardButton("❌ Cancel swap", callback_data="cancel_swap"))
     return kb
 
 
@@ -4715,20 +4715,20 @@ def amount_step_keyboard(give_label, get_label, calc_mode="direct"):
         ]
     )
     switch_label = (
-        f"📤 Режим: Отдам ровно ({give_label.split()[0]})"
+        f"📤 Mode: Send exactly ({give_label.split()[0]})"
         if calc_mode == "reverse"
-        else f"🎯 Режим: Получу ровно ({get_label.split()[0]})"
+        else f"🎯 Mode: Receive exactly ({get_label.split()[0]})"
     )
     kb.add(types.InlineKeyboardButton(switch_label, callback_data="toggle_calc_mode"))
     kb.add(
         types.InlineKeyboardButton(
-            f"🔁 Реверс: {get_label.split()[0]} → {give_label.split()[0]}",
+            f"🔁 Reverse: {get_label.split()[0]} → {give_label.split()[0]}",
             callback_data="reverse_pair",
         )
     )
     kb.row(
-        types.InlineKeyboardButton("◀️ Назад к валюте", callback_data="back_to_get"),
-        types.InlineKeyboardButton("❌ Отмена", callback_data="cancel_swap"),
+        types.InlineKeyboardButton("◀️ Back to asset", callback_data="back_to_get"),
+        types.InlineKeyboardButton("❌ Cancel", callback_data="cancel_swap"),
     )
     return kb
 
@@ -4738,20 +4738,20 @@ def flow_choice_keyboard(quotes):
     if quotes.get("standard") is not None:
         kb.add(
             types.InlineKeyboardButton(
-                f"⚡ Выбрать Standard (~{fmt_amount(quotes['standard']['toAmount'])})",
+                f"⚡ Choose Standard (~{fmt_amount(quotes['standard']['toAmount'])})",
                 callback_data="choose_flow:standard",
             )
         )
     if quotes.get("fixed-rate") is not None:
         kb.add(
             types.InlineKeyboardButton(
-                f"🔒 Выбрать Fixed-rate ({fmt_amount(quotes['fixed-rate']['toAmount'])})",
+                f"🔒 Choose Fixed-rate ({fmt_amount(quotes['fixed-rate']['toAmount'])})",
                 callback_data="choose_flow:fixed-rate",
             )
         )
     kb.row(
-        types.InlineKeyboardButton("◀️ Изменить сумму", callback_data="back_to_amount"),
-        types.InlineKeyboardButton("❌ Отмена", callback_data="cancel_swap"),
+        types.InlineKeyboardButton("◀️ Change amount", callback_data="back_to_amount"),
+        types.InlineKeyboardButton("❌ Cancel", callback_data="cancel_swap"),
     )
     return kb
 
@@ -4765,13 +4765,13 @@ def wallet_step_keyboard(user_id, asset_label):
         short = f"{saved[:7]}...{saved[-5:]}" if len(saved) > 14 else saved
         kb.add(
             types.InlineKeyboardButton(
-                f"📌 {tag_label}Подставить ({short})",
+                f"📌 {tag_label}Use ({short})",
                 callback_data="use_saved_wallet",
             )
         )
     kb.row(
-        types.InlineKeyboardButton("◀️ К выбору режима", callback_data="back_to_flow"),
-        types.InlineKeyboardButton("❌ Отмена", callback_data="cancel_swap"),
+        types.InlineKeyboardButton("◀️ Back to rate types", callback_data="back_to_flow"),
+        types.InlineKeyboardButton("❌ Cancel", callback_data="cancel_swap"),
     )
     return kb
 
@@ -4779,12 +4779,12 @@ def wallet_step_keyboard(user_id, asset_label):
 def saved_wallet_network_warning_keyboard():
     kb = types.InlineKeyboardMarkup(row_width=1)
     kb.add(
-        types.InlineKeyboardButton("✅ Всё верно, использовать адрес", callback_data="confirm_saved_wallet:yes"),
-        types.InlineKeyboardButton("✏️ Ввести другой адрес", callback_data="confirm_saved_wallet:manual"),
+        types.InlineKeyboardButton("✅ Yes, use this address", callback_data="confirm_saved_wallet:yes"),
+        types.InlineKeyboardButton("✏️ Enter another address", callback_data="confirm_saved_wallet:manual"),
     )
     kb.row(
-        types.InlineKeyboardButton("◀️ К адресу", callback_data="back_to_wallet"),
-        types.InlineKeyboardButton("❌ Отмена", callback_data="cancel_swap"),
+        types.InlineKeyboardButton("◀️ Back to address", callback_data="back_to_wallet"),
+        types.InlineKeyboardButton("❌ Cancel", callback_data="cancel_swap"),
     )
     return kb
 
@@ -4792,28 +4792,28 @@ def saved_wallet_network_warning_keyboard():
 def memo_step_keyboard():
     kb = types.InlineKeyboardMarkup(row_width=2)
     kb.add(
-        types.InlineKeyboardButton("⏭ Без Memo / Tag", callback_data="skip_memo_tag"),
-        types.InlineKeyboardButton("◀️ К адресу", callback_data="back_to_wallet"),
+        types.InlineKeyboardButton("⏭ No Memo / Tag", callback_data="skip_memo_tag"),
+        types.InlineKeyboardButton("◀️ Back to address", callback_data="back_to_wallet"),
     )
-    kb.add(types.InlineKeyboardButton("❌ Отмена", callback_data="cancel_swap"))
+    kb.add(types.InlineKeyboardButton("❌ Cancel", callback_data="cancel_swap"))
     return kb
 
 
 def confirm_keyboard(state):
     kb = types.InlineKeyboardMarkup(row_width=2)
     kb.add(
-        types.InlineKeyboardButton("✅ Подтвердить", callback_data="confirm:yes:" + state["nonce"]),
-        types.InlineKeyboardButton("◀️ К адресу", callback_data="back_to_wallet"),
+        types.InlineKeyboardButton("✅ Confirm", callback_data="confirm:yes:" + state["nonce"]),
+        types.InlineKeyboardButton("◀️ Back to address", callback_data="back_to_wallet"),
     )
-    kb.add(types.InlineKeyboardButton("❌ Отменить заявку", callback_data="confirm:no:" + state["nonce"]))
+    kb.add(types.InlineKeyboardButton("❌ Cancel order", callback_data="confirm:no:" + state["nonce"]))
     return kb
 
 
 def order_action_keyboard(order_id):
     kb = types.InlineKeyboardMarkup(row_width=2)
     kb.add(
-        types.InlineKeyboardButton("🔄 Обновить статус", callback_data=f"refresh_order:{order_id}"),
-        types.InlineKeyboardButton("⚡ Повторить обмен", callback_data=f"repeat_order:{order_id}"),
+        types.InlineKeyboardButton("🔄 Refresh status", callback_data=f"refresh_order:{order_id}"),
+        types.InlineKeyboardButton("⚡ Repeat swap", callback_data=f"repeat_order:{order_id}"),
     )
     return kb
 
@@ -4834,28 +4834,28 @@ def orders_menu_keyboard(last_order_id=None, active_filter="all"):
     if last_order_id:
         kb.add(
             types.InlineKeyboardButton(
-                "⚡ Повторить последнюю заявку",
+                "⚡ Repeat last order",
                 callback_data=f"repeat_order:{last_order_id}",
             )
         )
-    kb.add(types.InlineKeyboardButton("🔎 Найти заявку по ID", callback_data="find_order_by_id"))
-    kb.add(types.InlineKeyboardButton("📄 Экспортировать историю (JSON)", callback_data="export_orders_json"))
+    kb.add(types.InlineKeyboardButton("🔎 Find order by ID", callback_data="find_order_by_id"))
+    kb.add(types.InlineKeyboardButton("📄 Export history (JSON)", callback_data="export_orders_json"))
     return kb
 
 
 def wallets_menu_keyboard(wallets_map):
     kb = types.InlineKeyboardMarkup(row_width=1)
     if WEBAPP_URL:
-        kb.add(types.InlineKeyboardButton("Все адреса · Mini App", web_app=types.WebAppInfo(url=section_link("addresses"))))
-    kb.add(types.InlineKeyboardButton("➕ Добавить / изменить адрес", callback_data="add_wallet_start"))
+        kb.add(types.InlineKeyboardButton("All addresses · Mini App", web_app=types.WebAppInfo(url=section_link("addresses"))))
+    kb.add(types.InlineKeyboardButton("➕ Add / edit address", callback_data="add_wallet_start"))
     for asset_label in list(wallets_map.keys())[:8]:
         kb.row(
             types.InlineKeyboardButton(
-                f"✏️ Адрес {asset_label}",
+                f"✏️ Address {asset_label}",
                 callback_data=f"edit_wallet_addr:{asset_label}",
             ),
             types.InlineKeyboardButton(
-                f"🏷 Метка {asset_label}",
+                f"🏷 Label {asset_label}",
                 callback_data=f"edit_wallet_label:{asset_label}",
             ),
             types.InlineKeyboardButton(
@@ -4866,7 +4866,7 @@ def wallets_menu_keyboard(wallets_map):
     if wallets_map:
         kb.add(
             types.InlineKeyboardButton(
-                "🧹 Очистить все кошельки",
+                "🧹 Clear all wallets",
                 callback_data="del_wallet:__ALL__",
             )
         )
@@ -4877,42 +4877,42 @@ def render_wallets_message(user_id):
     wallets_map = db.get_all_wallets(user_id)
     if not wallets_map:
         return (
-            "<b>Адресная книга кошельков</b>\n"
+            "<b>Wallet address book</b>\n"
             "━━━━━━━━━━━━━━\n"
-            "У вас пока нет сохранённых адресов. Вы можете добавить их вручную кнопкой ниже "
-            "или они сохранятся автоматически при создании заявки.",
+            "No saved addresses yet. Add them manually below "
+            "or save them automatically when you create an order.",
             wallets_menu_keyboard(wallets_map),
         )
-    lines = [f"<b>Основные адреса</b> ({len(wallets_map)})\n━━━━━━━━━━━━━━"]
+    lines = [f"<b>Primary addresses</b> ({len(wallets_map)})\n━━━━━━━━━━━━━━"]
     count_extra = one("SELECT count(*) FROM wallet_extras WHERE user_id=?", (str(user_id),))[0]
     if count_extra:
-        lines.append(f"Дополнительные адреса в Mini App: {count_extra}")
+        lines.append(f"Additional addresses in the Mini App: {count_extra}")
     for asset_label, info in wallets_map.items():
         addr = html.escape(info.get("address", ""))
         tag_name = info.get("label_name", "")
-        updated = html.escape(info.get("updated_at") or "не указана")
+        updated = html.escape(info.get("updated_at") or "not specified")
         net_name = html.escape(ASSETS.get(asset_label, {}).get("net_name", asset_label))
         badge = f" — <i>{html.escape(tag_name)}</i>" if tag_name else ""
         if sum(map(len,lines)) + len(addr) + len(badge) + len(net_name) > 3100:
-            lines.append("Полный список — в разделе «Адреса» Mini App.")
+            lines.append("See the full list under “Addresses” in the Mini App.")
             break
         lines.append(
             f"• <b>{html.escape(asset_label)}</b> ({net_name}){badge}:\n"
             f"<code>{addr}</code>\n"
-            f"<i>Сохранено: <code>{updated}</code></i>"
+            f"<i>Saved: <code>{updated}</code></i>"
         )
-    lines.append("\n<i>Адреса подставляются на шаге 4 при выборе соответствующего актива получения.</i>")
+    lines.append("\n<i>You can use saved addresses in step 4 for the selected receiving asset.</i>")
     return "\n\n".join(lines), wallets_menu_keyboard(wallets_map)
 
 
 def render_give_step_text(category="popular"):
     cat_title = ASSET_CATEGORIES.get(category, ASSET_CATEGORIES["popular"])[0]
     return (
-        "<b>Шаг 1 из 4 — Валюта отправки</b>\n"
+        "<b>Step 1 of 4 — Asset to send</b>\n"
         "━━━━━━━━━━━━━━\n"
-        f"• Категория: <b>{cat_title}</b>\n"
-        "• 💡 Подсказка: выберите монету для списания (например, <code>100 USDT (TRC20)</code> или <code>0.05 BTC</code>)\n\n"
-        "Выберите монету и сеть, которую вы <b>отдаёте</b>:"
+        f"• Category: <b>{cat_title}</b>\n"
+        "• 💡 Tip: select the asset to send (e.g., <code>100 USDT (TRC20)</code> or <code>0.05 BTC</code>)\n\n"
+        "Choose the asset to <b>send</b> and its network:"
     )
 
 
@@ -4921,32 +4921,32 @@ def render_get_selection_text(give_label, category="popular"):
     src_eta = get_asset_eta(give_label)
     cat_title = ASSET_CATEGORIES.get(category, ASSET_CATEGORIES["popular"])[0]
     note = NETWORK_NOTES.get(give_label)
-    note_line = f"\n• ⚠️ Сеть отправки: {note}" if note else ""
+    note_line = f"\n• ⚠️ Sending network: {note}" if note else ""
     return (
-        "<b>Шаг 2 из 4 — Валюта получения</b>\n"
+        "<b>Step 2 of 4 — Asset to receive</b>\n"
         "━━━━━━━━━━━━━━\n"
-        f"• Отдаёте: <b>{give_label}</b> ({src_net} • ⏱ {src_eta})\n"
-        f"• Категория: <b>{cat_title}</b>{note_line}\n\n"
-        "Выберите монету и сеть, которую хотите <b>получить</b>:"
+        f"• You send: <b>{give_label}</b> ({src_net} • ⏱ {src_eta})\n"
+        f"• Category: <b>{cat_title}</b>{note_line}\n\n"
+        "Choose the asset to <b>receive</b> and its network:"
     )
 
 
 def _network_checklist_line(give_label, get_label):
     notes = []
     if give_label in NETWORK_NOTES:
-        notes.append(f"Отправка ({give_label}): {NETWORK_NOTES[give_label]}")
+        notes.append(f"Sending ({give_label}): {NETWORK_NOTES[give_label]}")
     if get_label in NETWORK_NOTES and get_label != give_label:
-        notes.append(f"Получение ({get_label}): {NETWORK_NOTES[get_label]}")
+        notes.append(f"Receiving ({get_label}): {NETWORK_NOTES[get_label]}")
     memo_hint = (
-        f"\n• Для <b>{get_label}</b> при отправке на биржу/аккаунт часто обязателен <b>Memo / Tag</b>: "
-        "если вы отправляете на личный некастодиальный кошелёк, убедитесь, что сеть совпадает."
+        f"\n• When sending <b>{get_label}</b> to an exchange or shared account, a <b>Memo / Tag</b> is often required. "
+        "If sending to a personal self-custody wallet, make sure the network matches."
         if get_label in MEMO_REQUIRED_ASSETS
         else ""
     )
     if not notes and not memo_hint:
         return ""
     joined = "\n".join(f"• {n}" for n in notes)
-    return f"\n\n⚠️ <b>Проверка сети и тегов:</b>\n{joined}{memo_hint}"
+    return f"\n\n⚠️ <b>Network and tag check:</b>\n{joined}{memo_hint}"
 
 
 def render_get_step_text(give_label, get_label, calc_mode="direct",uid=None):
@@ -4957,33 +4957,33 @@ def render_get_step_text(give_label, get_label, calc_mode="direct",uid=None):
     note_block = _network_checklist_line(give_label, get_label)
 
     if calc_mode == "reverse":
-        mode_line = f"🎯 Режим: <b>Получу ровно X</b> (задаёте точную сумму <b>{get_label}</b>)"
+        mode_line = f"🎯 Mode: <b>Receive exactly X</b> (set the exact amount of <b>{get_label}</b>)"
         example_txt = example_amount_hint(get_label)
         prompt_line = (
-            f"Выберите быструю сумму или введите, сколько <b>{get_label}</b> хотите получить "
-            f"(например, <code>{html.escape(example_txt)}</code>):"
+            f"Choose a preset or enter how much <b>{get_label}</b> you want to receive "
+            f"(e.g., <code>{html.escape(example_txt)}</code>):"
         )
     else:
-        mode_line = f"📤 Режим: <b>Отдам ровно X</b> (задаёте точную сумму <b>{give_label}</b>)"
+        mode_line = f"📤 Mode: <b>Send exactly X</b> (set the exact amount of <b>{give_label}</b>)"
         example_txt = example_amount_hint(give_label)
         prompt_line = (
-            f"Выберите быструю сумму или введите, сколько <b>{give_label}</b> хотите отправить "
-            f"(например, <code>{html.escape(example_txt)}</code>):"
+            f"Choose a preset or enter how much <b>{give_label}</b> you want to send "
+            f"(e.g., <code>{html.escape(example_txt)}</code>):"
         )
 
     return (
-        "<b>Шаг 3 из 4 — Сумма обмена</b>\n"
+        "<b>Step 3 of 4 — Exchange amount</b>\n"
         "━━━━━━━━━━━━━━\n"
-        f"• Отдаёте: <b>{give_label}</b> ({src_net})\n"
-        f"• Получаете: <b>{get_label}</b> ({dst_net})\n"
-        f"• ⏱ Ориентир времени: <b>{pair_eta}</b>\n"
+        f"• You send: <b>{give_label}</b> ({src_net})\n"
+        f"• You receive: <b>{get_label}</b> ({dst_net})\n"
+        f"• ⏱ Estimated time: <b>{pair_eta}</b>\n"
         f"• {mode_line}{min_hint}\n\n"
         f"{prompt_line}{note_block}"
     )
 
 
 def _format_fee_line(fee_amount, calc_mode, give_label, get_label):
-    return f"• Комиссия сервиса в курсе ≈ {fee_amount} {give_label}. Комиссию отправляющего кошелька оплачиваете отдельно."
+    return f"• Service fee included in the rate ≈ {fee_amount} {give_label}. Your sending wallet charges its network fee separately."
 
 
 def _approx_flags(flow, calc_mode):
@@ -5019,10 +5019,10 @@ def _build_network_comparison_block(state):
             alt_eta = get_asset_eta(alt_label)
             cur_eta = get_asset_eta(get_label)
             return (
-                f"\n\n🌐 <b>Сравнение сетей получения ({ASSETS[get_label]['ticker'].upper()}):</b>\n"
-                f"• Текущая <b>{get_label}</b>: ~<b>{fmt_amount(std_q['toAmount'])}</b> (⏱ {cur_eta})\n"
-                f"• Альтернатива <b>{alt_label}</b>: ~<b>{fmt_amount(alt_q['toAmount'])}</b> (⏱ {alt_eta})\n"
-                f"• Разница: <code>{sign}{fmt_amount(diff_get)} {ASSETS[get_label]['ticker'].upper()}</code>"
+                f"\n\n🌐 <b>Compare receiving networks ({ASSETS[get_label]['ticker'].upper()}):</b>\n"
+                f"• Current <b>{get_label}</b>: ~<b>{fmt_amount(std_q['toAmount'])}</b> (⏱ {cur_eta})\n"
+                f"• Alternative <b>{alt_label}</b>: ~<b>{fmt_amount(alt_q['toAmount'])}</b> (⏱ {alt_eta})\n"
+                f"• Difference: <code>{sign}{fmt_amount(diff_get)} {ASSETS[get_label]['ticker'].upper()}</code>"
             )
         except Exception:
             return ""
@@ -5043,10 +5043,10 @@ def _build_network_comparison_block(state):
             diff_give = alt_q["fromAmount"] - std_q["fromAmount"]
             sign = "+" if diff_give >= 0 else ""
             return (
-                f"\n\n🌐 <b>Сравнение сетей отправки ({ASSETS[give_label]['ticker'].upper()}):</b>\n"
-                f"• Текущая <b>{give_label}</b>: ~<b>{fmt_amount(std_q['fromAmount'])}</b> (⏱ {get_asset_eta(give_label)})\n"
-                f"• Альтернатива <b>{alt_give}</b>: ~<b>{fmt_amount(alt_q['fromAmount'])}</b> (⏱ {get_asset_eta(alt_give)})\n"
-                f"• Разница к отправке: <code>{sign}{fmt_amount(diff_give)} {ASSETS[give_label]['ticker'].upper()}</code>"
+                f"\n\n🌐 <b>Compare sending networks ({ASSETS[give_label]['ticker'].upper()}):</b>\n"
+                f"• Current <b>{give_label}</b>: ~<b>{fmt_amount(std_q['fromAmount'])}</b> (⏱ {get_asset_eta(give_label)})\n"
+                f"• Alternative <b>{alt_give}</b>: ~<b>{fmt_amount(alt_q['fromAmount'])}</b> (⏱ {get_asset_eta(alt_give)})\n"
+                f"• Difference in amount to send: <code>{sign}{fmt_amount(diff_give)} {ASSETS[give_label]['ticker'].upper()}</code>"
             )
         except Exception:
             return ""
@@ -5064,53 +5064,53 @@ def render_flow_comparison_text(state):
     pair_eta = format_pair_eta(give_label, get_label)
 
     header_sub = (
-        f"• Цель получения: <b>{fmt_amount(state['target_amount'])} {get_label}</b> → расчёт в <b>{give_label}</b>"
+        f"• Target amount: <b>{fmt_amount(state['target_amount'])} {get_label}</b> → calculated in <b>{give_label}</b>"
         if calc_mode == "reverse"
-        else f"• Отправляете: <b>{fmt_amount(state['amount_give'])} {give_label}</b> → <b>{get_label}</b>"
+        else f"• You send: <b>{fmt_amount(state['amount_give'])} {give_label}</b> → <b>{get_label}</b>"
     )
     lines = [
-        "<b>Сравнение режимов курса</b>",
+        "<b>Compare rate types</b>",
         "━━━━━━━━━━━━━━",
         header_sub,
-        f"• ⏱ Ориентир времени: <b>{pair_eta}</b>",
+        f"• ⏱ Estimated time: <b>{pair_eta}</b>",
     ]
 
     if std_q is not None:
         std_give, std_get = std_q["fromAmount"], std_q["toAmount"]
         std_fee_line = _format_fee_line(std_q.get("feeAmount", 0), calc_mode, give_label, get_label)
         lines.append(
-            f"\n⚡ <b>Standard (плавающий):</b> отдадите ~<b>{fmt_amount(std_give)} {give_label}</b> → "
-            f"получите ~<b>{fmt_amount(std_get)} {get_label}</b> (курс ≈ {fmt_unit_rate(std_give, std_get)} {get_label})\n"
+            f"\n⚡ <b>Standard (floating):</b> send ~<b>{fmt_amount(std_give)} {give_label}</b> → "
+            f"receive ~<b>{fmt_amount(std_get)} {get_label}</b> (rate ≈ {fmt_unit_rate(std_give, std_get)} {get_label})\n"
             f"{std_fee_line}\n"
-            "<i>Курс может измениться до подтверждения в сети; при режиме «Получу ровно X» сумма к отправке рассчитана по текущему курсу.</i>"
+            "<i>The rate may change before network confirmation. In “Receive exactly X” mode, the amount to send is based on the current rate.</i>"
         )
     else:
-        lines.append("\n⚡ <b>Standard:</b> недоступен для расчёта.")
+        lines.append("\n⚡ <b>Standard:</b> unavailable for this calculation.")
 
     if fix_q is not None:
         fix_give, fix_get = fix_q["fromAmount"], fix_q["toAmount"]
         fix_fee_line = _format_fee_line(fix_q.get("feeAmount", 0), calc_mode, give_label, get_label)
         valid_note = (
-            f" Фиксация действует до <code>{html.escape(str(fix_q['validUntil']))}</code>."
+            f" Rate locked until <code>{html.escape(str(fix_q['validUntil']))}</code>."
             if fix_q.get("validUntil")
             else ""
         )
         lines.append(
-            f"\n🔒 <b>Fixed-rate (фиксированный):</b> отдадите <b>{fmt_amount(fix_give)} {give_label}</b> → "
-            f"получите <b>{fmt_amount(fix_get)} {get_label}</b> (курс {fmt_unit_rate(fix_give, fix_get)} {get_label})\n"
+            f"\n🔒 <b>Fixed-rate:</b> send <b>{fmt_amount(fix_give)} {give_label}</b> → "
+            f"receive <b>{fmt_amount(fix_get)} {get_label}</b> (rate {fmt_unit_rate(fix_give, fix_get)} {get_label})\n"
             f"{fix_fee_line}\n"
-            f"<i>Курс закрепляется на ограниченное окно отправки депозита; если не успеть отправить перевод в срок, заявка может перейти в expired.{valid_note}</i>"
+            f"<i>The rate is locked for a limited deposit window. If you miss it, the order may be marked expired.{valid_note}</i>"
         )
     else:
-        fix_err = html.escape(state.get("fixed_error") or "не поддерживается для этой пары или суммы")
-        lines.append(f"\n🔒 <b>Fixed-rate:</b> недоступен ({fix_err}).")
+        fix_err = html.escape(state.get("fixed_error") or "not supported for this pair or amount")
+        lines.append(f"\n🔒 <b>Fixed-rate:</b> unavailable ({fix_err}).")
 
     if std_q is not None and fix_q is not None:
         diff_give = fix_q["fromAmount"] - std_q["fromAmount"]
         pct = (diff_give / std_q["fromAmount"] * 100) if std_q["fromAmount"] else 0
         sign = "+" if diff_give >= 0 else ""
         lines.append(
-            f"\n📊 <b>Разница к отправке (Fixed vs Standard):</b> "
+            f"\n📊 <b>Difference in amount to send (Fixed vs Standard):</b> "
             f"<code>{sign}{fmt_amount(diff_give)} {give_label}</code> ({sign}{pct:.2f}%)"
         )
 
@@ -5118,7 +5118,7 @@ def render_flow_comparison_text(state):
     if net_block:
         lines.append(net_block)
 
-    lines.append("\nВыберите подходящий режим ниже:")
+    lines.append("\nChoose a rate type below:")
     return "\n".join(lines)
 
 
@@ -5134,7 +5134,7 @@ def render_wallet_step_text(state, user_id):
     note = NETWORK_NOTES.get(get_label)
     note_line = f"\n⚠️ <i>{note}</i>" if note else ""
     memo_warn = (
-        "\n🏷 <i>Внимание: для <b>TON</b> и <b>XRP</b> при зачислении на биржу/аккаунт часто нужен Memo / Destination Tag — на следующем шаге можно указать тег или пропустить.</i>"
+        "\n🏷 <i>Important: for <b>TON</b> and <b>XRP</b> an exchange or shared account often requires a Memo / Destination Tag. Enter it or skip it in the next step.</i>"
         if get_label in MEMO_REQUIRED_ASSETS
         else ""
     )
@@ -5142,48 +5142,48 @@ def render_wallet_step_text(state, user_id):
     saved_hint = ""
     if entry and entry.get("address"):
         tag_txt = (
-            f" — метка: <b>{html.escape(entry['label_name'])}</b>" if entry.get("label_name") else " — без метки"
+            f" — label: <b>{html.escape(entry['label_name'])}</b>" if entry.get("label_name") else " — no label"
         )
         saved_dt = (
-            f", сохранено <code>{html.escape(entry['updated_at'])}</code>" if entry.get("updated_at") else ""
+            f", saved <code>{html.escape(entry['updated_at'])}</code>" if entry.get("updated_at") else ""
         )
-        saved_hint = f"\n📌 Найден сохранённый адрес ({tag_txt}{saved_dt}) — можно подставить кнопкой ниже."
+        saved_hint = f"\n📌 Saved address found{tag_txt}{saved_dt}. Use the button below to select it."
     approx_give, approx_get = _approx_flags(flow, calc_mode)
     return (
-        "<b>Шаг 4 из 4 — Адрес получения</b>\n"
+        "<b>Step 4 of 4 — Receiving address</b>\n"
         "━━━━━━━━━━━━━━\n"
-        f"• Режим курса: <b>{flow_title}</b>\n"
-        f"• К отправке: {approx_give}<b>{fmt_amount(state['amount_give'])} {give_label}</b>\n"
-        f"• К получению: {approx_get}<b>{fmt_amount(state['amount_get'])} {get_label}</b>\n"
+        f"• Rate type: <b>{flow_title}</b>\n"
+        f"• To send: {approx_give}<b>{fmt_amount(state['amount_give'])} {give_label}</b>\n"
+        f"• To receive: {approx_get}<b>{fmt_amount(state['amount_get'])} {get_label}</b>\n"
         f"{fee_line}\n"
-        f"• ⏱ Ориентир времени: <b>{pair_eta}</b>\n"
-        f"• Ориентир курса: 1 {give_label} ≈ <b>{unit_rate} {get_label}</b>\n"
-        f"• Сеть зачисления: <b>{dst_net}</b>{note_line}{memo_warn}{saved_hint}\n\n"
-        f"Отправьте адрес кошелька <b>{get_label}</b> для зачисления средств:"
+        f"• ⏱ Estimated time: <b>{pair_eta}</b>\n"
+        f"• Estimated rate: 1 {give_label} ≈ <b>{unit_rate} {get_label}</b>\n"
+        f"• Receiving network: <b>{dst_net}</b>{note_line}{memo_warn}{saved_hint}\n\n"
+        f"Send your <b>{get_label}</b> wallet address for the payout:"
     )
 
 
 def render_saved_wallet_network_warning_text(get_label, entry):
     dst_net = ASSETS.get(get_label, {}).get("net_name", get_label)
-    label_txt = f"<b>{html.escape(entry['label_name'])}</b>" if entry.get("label_name") else "<i>не задана</i>"
+    label_txt = f"<b>{html.escape(entry['label_name'])}</b>" if entry.get("label_name") else "<i>not set</i>"
     saved_at = (
-        f"<code>{html.escape(entry['updated_at'])}</code>" if entry.get("updated_at") else "<i>не указана</i>"
+        f"<code>{html.escape(entry['updated_at'])}</code>" if entry.get("updated_at") else "<i>not specified</i>"
     )
     siblings = sibling_networks_for_asset(get_label)
     alt_note = ""
     if siblings:
         alt_joined = ", ".join(f"<b>{html.escape(s)}</b>" for s in siblings)
-        alt_note = f"\n• Другие сети этого тикера: {alt_joined}"
+        alt_note = f"\n• Other networks for this asset: {alt_joined}"
     net_note = NETWORK_NOTES.get(get_label)
-    net_line = f"\n• Требование сети: {net_note}" if net_note else ""
+    net_line = f"\n• Network requirement: {net_note}" if net_note else ""
     return (
-        "⚠️ <b>Проверка сети сохранённого адреса (новая сессия)</b>\n"
+        "⚠️ <b>Check saved address network (new session)</b>\n"
         "━━━━━━━━━━━━━━\n"
-        f"• Выбранный актив и сеть: <b>{html.escape(get_label)}</b> (<b>{html.escape(dst_net)}</b>)\n"
-        f"• Адрес: <code>{html.escape(entry['address'])}</code>\n"
-        f"• Метка кошелька: {label_txt}\n"
-        f"• Дата сохранения: {saved_at}{alt_note}{net_line}\n\n"
-        "Убедитесь, что этот адрес привязан именно к выбранной сети получения и не использовался в другой сети."
+        f"• Selected asset and network: <b>{html.escape(get_label)}</b> (<b>{html.escape(dst_net)}</b>)\n"
+        f"• Address: <code>{html.escape(entry['address'])}</code>\n"
+        f"• Wallet label: {label_txt}\n"
+        f"• Date saved: {saved_at}{alt_note}{net_line}\n\n"
+        "Make sure the address belongs to the selected receiving network and has not been used on another network."
     )
 
 
@@ -5192,12 +5192,12 @@ def render_memo_step_text(state):
     dst_net = ASSETS[get_label]["net_name"]
     tag_name = "Destination Tag" if ASSETS.get(get_label, {}).get("network") == "xrp" else "Memo / Comment"
     return (
-        f"<b>Проверка {tag_name} для {get_label}</b>\n"
+        f"<b>Verify {tag_name} for {get_label}</b>\n"
         "━━━━━━━━━━━━━━\n"
-        f"• Сеть зачисления: <b>{dst_net}</b>\n"
-        f"• Адрес получения: <code>{html.escape(state['wallet'])}</code>\n\n"
-        f"⚠️ Если вы отправляете на биржу или общий аккаунт, укажите <b>{tag_name}</b> сообщением. "
-        "Если перевод идёт на личный некастодиальный кошелёк без тега — нажмите <b>«Без Memo / Tag»</b>."
+        f"• Receiving network: <b>{dst_net}</b>\n"
+        f"• Receiving address: <code>{html.escape(state['wallet'])}</code>\n\n"
+        f"⚠️ If sending to an exchange or shared account, provide the <b>{tag_name}</b> in a message. "
+        "If sending to your own self-custody wallet without a tag, tap <b>“No Memo / Tag”</b>."
     )
 
 
@@ -5214,53 +5214,53 @@ def render_confirm_text(state):
     memo_tag = (state.get("memo_tag") or "").strip()
     memo_line = f"\n• Memo / Tag: <code>{html.escape(memo_tag)}</code>" if memo_tag else ""
     flow_risk_line = (
-        "\n<i>При режиме Standard итоговая сумма может слегка измениться из-за курса и комиссии сети.</i>"
+        "\n<i>With Standard, the final amount may vary slightly due to rate changes and network fees.</i>"
         if flow == "standard"
-        else "\n<i>При режиме Fixed-rate отправьте перевод в отведённое окно, иначе фиксация может истечь.</i>"
+        else "\n<i>With Fixed-rate, send the transfer within the deposit window or the rate lock may expire.</i>"
     )
     return (
-        "<b>Подтверждение заявки</b>\n"
+        "<b>Confirm order</b>\n"
         "━━━━━━━━━━━━━━\n"
-        f"• Режим: <b>{flow_title}</b>\n"
-        f"• Отдаёте: {approx_give}<b>{fmt_amount(state['amount_give'])} {give_label}</b> ({src_net})\n"
-        f"• Получаете: {approx_get}<b>{fmt_amount(state['amount_get'])} {get_label}</b> ({dst_net})\n"
+        f"• Mode: <b>{flow_title}</b>\n"
+        f"• You send: {approx_give}<b>{fmt_amount(state['amount_give'])} {give_label}</b> ({src_net})\n"
+        f"• You receive: {approx_get}<b>{fmt_amount(state['amount_get'])} {get_label}</b> ({dst_net})\n"
         f"{fee_line}\n"
-        f"• ⏱ Ориентир времени: <b>{pair_eta}</b>\n"
-        f"• Расчётный курс: 1 {give_label} ≈ <b>{unit_rate} {get_label}</b>\n"
-        f"• Кошелёк получения:\n<code>{html.escape(state['wallet'])}</code>{memo_line}{flow_risk_line}\n\n"
-        f"Расчёт до {state.get('rate_expires_at', '—')} UTC. Проверьте сеть, адрес и тег. Создаём заявку?"
+        f"• ⏱ Estimated time: <b>{pair_eta}</b>\n"
+        f"• Estimated rate: 1 {give_label} ≈ <b>{unit_rate} {get_label}</b>\n"
+        f"• Receiving wallet:\n<code>{html.escape(state['wallet'])}</code>{memo_line}{flow_risk_line}\n\n"
+        f"Quote valid until {state.get('rate_expires_at', '—')} UTC. Check the network, address and tag. Create order?"
     )
 
 
-def render_order_card_text(item, title="Заявка Tynex"):
+def render_order_card_text(item, title="Tynex order"):
     o = public_order(item, can_exchange(item["user_id"]))
     esc = html.escape
     lines = [
         f"<b>{esc(title)}</b> · <code>{esc(o['id'])}</code>",
         esc(o["label"]),
-        f"Заявка: {fmt_amount(o['amount_give'])} {esc(o['give'])} → {fmt_amount(o['amount_get'])} {esc(o['get'])}",
+        f"Order: {fmt_amount(o['amount_give'])} {esc(o['give'])} → {fmt_amount(o['amount_get'])} {esc(o['get'])}",
     ]
     if o["actual_in"] or o["actual_out"]:
-        lines.append(f"По данным ChangeNOW: {o['actual_in'] or '—'} → {o['actual_out'] or '—'}")
+        lines.append(f"According to ChangeNOW: {o['actual_in'] or '—'} → {o['actual_out'] or '—'}")
     if o["can_pay"]:
         lines.append(
-            f"Сеть депозита: <b>{esc(ASSETS[o['give']]['net_name'])}</b>\nПереведите ровно {fmt_amount(o['amount_give'])} {esc(o['give'])} один раз.\n<code>{esc(o['payin'])}</code>"
+            f"Deposit network: <b>{esc(ASSETS[o['give']]['net_name'])}</b>\nSend exactly {fmt_amount(o['amount_give'])} {esc(o['give'])} once.\n<code>{esc(o['payin'])}</code>"
         )
         if o["payin_extra_id"]:
-            lines.append(f"⚠️ Обязательный Memo/Tag депозита: <code>{esc(o['payin_extra_id'])}</code>")
+            lines.append(f"⚠️ Required deposit Memo/Tag: <code>{esc(o['payin_extra_id'])}</code>")
         if o["deposit_until"]:
-            lines.append("Срок депозита: " + esc(o["deposit_until"]))
-        lines.append("Учтите комиссию отправки. Если уже отправили, не платите повторно.")
+            lines.append("Deposit deadline: " + esc(o["deposit_until"]))
+        lines.append("Allow for the sending fee. If you have already sent funds, do not pay again.")
     elif o["status"] in ("new", "waiting"):
-        lines.append("Не отправляйте средства. Проверьте срок, регистрацию и статус в кабинете.")
+        lines.append("Do not send funds. Check the deadline, registration and status in your account.")
     if o["stale"]:
-        lines.append("Последние данные могут быть устаревшими.")
+        lines.append("The latest information may be out of date.")
     for key in ("payin_hash", "payout_hash", "refund_hash"):
         if o[key]:
             lines.append(key + " <code>" + esc(o[key]) + "</code>")
     if o["issue_label"] or o["payin_extra_id"] or (o["give"] in MEMO_REQUIRED_ASSETS and o["status"] != "finished") or o["status"] in ("refunded", "failed", "expired", "hold", "refunding", "rejected", "cancelled"):
         lines.append(o["issue_label"] + "\n" + HELP)
-    lines.append(f'<a href="{SUPPORT_URL}">Поддержка ChangeNOW</a>')
+    lines.append(f'<a href="{SUPPORT_URL}">ChangeNOW Support</a>')
     return "\n".join(lines)
 
 
@@ -5346,19 +5346,19 @@ def process_amount_value(chat_id, user_id, amount, reply_to_msg=None):
 
 def registration_prompt(uid,section="register"):
     kb = types.InlineKeyboardMarkup()
-    kb.add(types.InlineKeyboardButton("Зарегистрироваться в Mini App", web_app=types.WebAppInfo(url=section_link(section))))
-    bot.send_message(int(uid), REGISTER + "\nПодтвердить свой номер в чате — /phone", reply_markup=kb)
+    kb.add(types.InlineKeyboardButton("Register in the Mini App", web_app=types.WebAppInfo(url=section_link(section))))
+    bot.send_message(int(uid), REGISTER + "\nVerify your number in chat — /phone", reply_markup=kb)
 
 
 def start_phone_check(uid):
     if can_exchange(uid):
-        return bot.send_message(uid, "Регистрация уже подтверждена.", reply_markup=main_menu_keyboard())
+        return bot.send_message(uid, "Registration already confirmed.", reply_markup=main_menu_keyboard())
     kb = types.ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=True)
-    kb.add(types.KeyboardButton("Поделиться своим номером", request_contact=True))
-    kb.row("Отмена")
+    kb.add(types.KeyboardButton("Share my number", request_contact=True))
+    kb.row("Cancel")
     set_user_state(uid, {"step": "verify_phone", "until": time.monotonic() + 300})
-    return bot.send_message(uid, "В течение 5 минут отправьте свой контакт кнопкой ниже. "
-                            "Бот сохранит только факт и время проверки.", reply_markup=kb)
+    return bot.send_message(uid, "Use the button below to send your contact within 5 minutes. "
+                            "The bot only stores the verification result and time.", reply_markup=kb)
 
 
 def finish_phone_check(message):
@@ -5374,20 +5374,20 @@ def finish_phone_check(message):
     except phonenumbers.NumberParseException:
         valid = False
     if not valid:
-        return bot.send_message(uid, "Нужен ваш контакт через кнопку Telegram. Для отмены — /cancel.")
+        return bot.send_message(uid, "Share your own contact using the Telegram button. To cancel, send /cancel.")
     with state_lock:
         state = user_state.get(uid) or {}
         active = state.get("step") == "verify_phone" and state["until"] > time.monotonic()
         if active:
             user_state.pop(uid, None)
     if not active:
-        return bot.send_message(uid, "Запрос неактивен. Для новой проверки — /phone.")
+        return bot.send_message(uid, "Request inactive. To try again, send /phone.")
     with tx() as c:
         if db_blocked_in(c,uid):
             return
         c.execute("INSERT OR IGNORE INTO telegram_phone_checks VALUES(?,?)", (str(uid), now_str()))
         track_registration(c,uid,phone=contact_key("+"+raw.lstrip("+")))
-    return bot.send_message(uid, "Номер подтверждён. Обмен доступен.", reply_markup=main_menu_keyboard())
+    return bot.send_message(uid, "Phone verified. You can now swap.", reply_markup=main_menu_keyboard())
 
 
 def private(actor, chat):
@@ -5396,7 +5396,19 @@ def private(actor, chat):
 
 SAFE_CALLBACKS = {"quick_orders", "find_order_by_id", "cancel_swap", "cancel_wallet_edit", "export_orders_json"}
 SAFE_PREFIXES = ("refresh_order:", "orders_filter:", "support_order:")
-SWAP_MESSAGES = {"🔄 Обменять", "📊 Курсы", "👛 Кошельки"}
+SWAP_MESSAGES = {"🔄 Swap", "📊 Rates", "👛 Wallets"}
+
+# Accept reply keyboards sent before the English localization.
+_LEGACY_BUTTONS = {
+    "📱 Открыть приложение Tynex": "📱 Open Tynex app",
+    "🔄 Обменять": "🔄 Swap",
+    "📊 Курсы": "📊 Rates",
+    "🧾 Мои заявки": "🧾 My orders",
+    "👛 Кошельки": "👛 Wallets",
+    "💬 Поддержка": "💬 Support",
+    "ℹ️ О Tynex": "ℹ️ About Tynex",
+    "Отмена": "Cancel",
+}
 
 
 @bot.message_handler(
@@ -5425,10 +5437,10 @@ def private_gate(message):
     with db._lock:
         deleted = account_deleted(db._conn, uid)
     if deleted:
-        return bot.send_message(uid, "Аккаунт деактивирован.")
+        return bot.send_message(uid, "Account deactivated.")
     if db_is_blocked(uid) and str(uid) not in ADMIN_IDS:
         pop_user_state(uid)
-        return bot.send_message(uid, "Доступ ограничен.")
+        return bot.send_message(uid, "Access restricted.")
     invite = re.fullmatch(r"/start(?:@\w+)?\s+ref_([A-Za-z0-9_-]{16})", (message.text or "").strip())
     touch(uid,getattr(message.from_user,"username",""),invite[1] if invite else None)
     if os.getenv("TYNEX_MESSAGE_REACTIONS","1") == "1":
@@ -5436,11 +5448,13 @@ def private_gate(message):
             bot.set_message_reaction(uid, message.message_id, [types.ReactionTypeEmoji(emoji="🫡")])
         except Exception:
             monitor("reaction_error",uid)
+    if message.text in _LEGACY_BUTTONS:
+        message.text = _LEGACY_BUTTONS[message.text]
     text = message.text or ""
-    if text in ("/cancel", "Отмена"):
+    if text in ("/cancel", "Cancel"):
         pop_user_state(uid)
         return bot.send_message(
-            uid, "Текущий ввод отменён. Созданные заявки не изменены.", reply_markup=main_menu_keyboard()
+            uid, "Input cancelled. Existing orders are unchanged.", reply_markup=main_menu_keyboard()
         )
     if text == "/phone":
         pop_user_state(uid)
@@ -5451,13 +5465,13 @@ def private_gate(message):
         return vip_command(message)
     if text == "/admin":
         set_user_state(uid, dict(step="admin_id", until=time.monotonic()+120))
-        return bot.send_message(uid, "Введите свой Telegram ID в течение 2 минут. Отмена — /cancel.")
+        return bot.send_message(uid, "Enter your Telegram ID within 2 minutes. To cancel, send /cancel.")
     if text and not text.startswith("/") and (get_user_state(uid) or {}).get("step") == "admin_id":
         state = pop_user_state(uid) or {}
         if time.monotonic() >= state.get("until", 0):
-            return bot.send_message(uid, "Время истекло. Повторите /admin.")
+            return bot.send_message(uid, "Time expired. Retry /admin.")
         if str(uid) != TYNEX_OWNER_ID or text.strip() != str(uid):
-            return bot.send_message(uid, "⚠️ Доступ запрещён. Неверный ID или аккаунт. Повторите /admin.")
+            return bot.send_message(uid, "⚠️ Access denied. Incorrect ID or account. Retry /admin.")
         ticket = secrets.token_urlsafe(32)
         with _entry_lock:
             _entry.clear()
@@ -5465,12 +5479,12 @@ def private_gate(message):
         link = WEBAPP_URL.split("#", 1)[0]
         link += ("&" if "?" in link else "?") + "control_ticket=" + ticket
         kb = types.InlineKeyboardMarkup()
-        kb.add(types.InlineKeyboardButton("Центр управления", web_app=types.WebAppInfo(url=link)))
-        return bot.send_message(uid, "Одноразовая кнопка действует 2 минуты.", reply_markup=kb)
-    if text in ("/register", "/app", "📱 Открыть приложение Tynex"):
+        kb.add(types.InlineKeyboardButton("Control center", web_app=types.WebAppInfo(url=link)))
+        return bot.send_message(uid, "This single-use button expires in 2 minutes.", reply_markup=kb)
+    if text in ("/register", "/app", "📱 Open Tynex app"):
         pop_user_state(uid)
         return cmd_app(message)
-    if text in ("🧾 Мои заявки", "💬 Поддержка", "ℹ️ О Tynex"):
+    if text in ("🧾 My orders", "💬 Support", "ℹ️ About Tynex"):
         pop_user_state(uid)
     step = (get_user_state(uid) or {}).get("step")
     if (
@@ -5481,14 +5495,14 @@ def private_gate(message):
         if not can_exchange(uid):
             pop_user_state(uid)
             return registration_prompt(uid)
-    if (text=="👛 Кошельки" or step in ("enter_book_wallet_addr","set_wallet_label")) and (rules().get("pause_wallets") or rules().get("maintenance")):
-        return bot.send_message(uid,"Раздел временно на обслуживании.")
+    if (text=="👛 Wallets" or step in ("enter_book_wallet_addr","set_wallet_label")) and (rules().get("pause_wallets") or rules().get("maintenance")):
+        return bot.send_message(uid,"This section is under maintenance.")
     if text in SWAP_MESSAGES or text.startswith("/"):
         pop_user_state(uid)
     try:
         throttle(("chat", uid), 40)
     except Problem:
-        return bot.send_message(uid, "Слишком много сообщений. Повторите через минуту.")
+        return bot.send_message(uid, "Too many messages. Try again in a minute.")
 
     return ContinueHandling()
 
@@ -5501,10 +5515,10 @@ def private_callback(call):
     with db._lock:
         deleted = account_deleted(db._conn, uid)
     if deleted:
-        return bot.answer_callback_query(call.id, "Аккаунт деактивирован.")
+        return bot.answer_callback_query(call.id, "Account deactivated.")
     if db_is_blocked(uid) and str(uid) not in ADMIN_IDS:
         pop_user_state(uid)
-        return bot.answer_callback_query(call.id, "Доступ ограничен.")
+        return bot.answer_callback_query(call.id, "Access restricted.")
     touch(uid)
     try:
         throttle(("callback", uid), 60)
@@ -5516,18 +5530,18 @@ def private_callback(call):
         and value not in ASSETS
         and not (action == "del_wallet" and value == "__ALL__")
     ):
-        return bot.answer_callback_query(call.id, "Проверьте актив.")
+        return bot.answer_callback_query(call.id, "Check the asset.")
     cfg=rules()
     if (cfg.get("pause_wallets") or cfg.get("maintenance")) and "wallet" in action and action not in ("back_to_wallet","cancel_wallet_edit"):
-        return bot.answer_callback_query(call.id,"Раздел на обслуживании.")
+        return bot.answer_callback_query(call.id,"Section under maintenance.")
     if (cfg.get("pause_favorites") or cfg.get("maintenance")) and "fav" in action:
-        return bot.answer_callback_query(call.id,"Раздел на обслуживании.")
+        return bot.answer_callback_query(call.id,"Section under maintenance.")
     st = get_user_state(uid) or {}
     if action == "get" and value == st.get("give"):
-        return bot.answer_callback_query(call.id, "Выберите другой актив.")
+        return bot.answer_callback_query(call.id, "Choose another asset.")
     if call.data not in SAFE_CALLBACKS and not call.data.startswith(SAFE_PREFIXES) and not can_exchange(uid):
         pop_user_state(uid)
-        bot.answer_callback_query(call.id, "Для обмена нужна регистрация.")
+        bot.answer_callback_query(call.id, "Registration is required to swap.")
         return registration_prompt(uid)
     if action.startswith("quick_") or action in ("orders_filter", "add_wallet_start", "del_wallet", "export_orders_json"):
         pop_user_state(uid)
@@ -5549,11 +5563,11 @@ def private_callback(call):
     if action in ("cat", "search_asset"):
         required[action] = "choose_" + value.partition(":")[0]
     if action in required and st.get("step") != required[action]:
-        return bot.answer_callback_query(call.id, "Кнопка устарела.")
+        return bot.answer_callback_query(call.id, "Button expired.")
     if action == "back_to_wallet" and (
         st.get("step") not in ("enter_memo_tag", "confirm_saved_wallet_network", "confirm") or not st.get("quote_id")
     ):
-        return bot.answer_callback_query(call.id, "Сначала обновите курс.")
+        return bot.answer_callback_query(call.id, "Refresh the rate first.")
     return ContinueHandling()
 
 
@@ -5561,7 +5575,7 @@ def private_callback(call):
 def cancel_aml_chat(message):
     case = message.text.partition(" ")[2].strip()
     if not re.fullmatch(r"[1-9][0-9]{0,16}", case):
-        return bot.reply_to(message, "Формат /cancel_aml 123")
+        return bot.reply_to(message, "Usage /cancel_aml 123")
     try:
         cancel_pending(message.from_user.id, int(case))
     except Problem as e:
@@ -5573,7 +5587,7 @@ def marketing_choice(message):
     yes = message.text.split()[0] == "/subscribe"
     with tx() as c:
         c.execute("UPDATE accounts SET promo_opt_in=? WHERE user_id=?", (int(yes), str(message.from_user.id)))
-    bot.reply_to(message, "Подписка включена. VIP отключает рекламу." if yes else "Рассылки отключены.")
+    bot.reply_to(message, "Subscribed. VIP disables ads." if yes else "Unsubscribed from broadcasts.")
 
 
 @bot.message_handler(commands=["broadcast"])
@@ -5582,7 +5596,7 @@ def broadcast(message):
         return
     _, _, text = message.text.partition(" ")
     if not 1 <= len(text) <= 1000:
-        return bot.reply_to(message, "/broadcast текст до 1000 символов")
+        return bot.reply_to(message, "/broadcast text up to 1,000 characters")
     with tx() as c:
         for r in c.execute("SELECT * FROM accounts WHERE promo_opt_in=1").fetchall():
             if not vip(r)["hide_bot_ads"]:
@@ -5593,30 +5607,30 @@ def broadcast(message):
                     "promo",
                     data={"text": text},
                 )
-    bot.reply_to(message, "Рассылка для подписчиков добавлена в очередь.")
+    bot.reply_to(message, "Broadcast queued for subscribers.")
 
 
 @bot.message_handler(commands=["help"])
 def cmd_help(message):
     bot.send_message(
         message.chat.id,
-        "<b>Справка и возможности Tynex</b>\n"
-        "• /invite — пригласить друзей и посмотреть число регистраций\n"
+        "<b>Tynex help and features</b>\n"
+        "• /invite — invite friends and see how many registered\n"
         "━━━━━━━━━━━━━━\n"
-        "<b>1. Процесс обмена (4 шага):</b>\n"
-        "• Выбор валюты и сети отправки (категории: <i>Популярные</i>, <i>Стейблкоины</i>, <i>Сети EVM</i>, <i>Все</i>)\n"
-        "• Выбор валюты и сети получения + быстрый повтор последней пары\n"
-        "• Ввод суммы или выбор пресета: режимы <b>«Отдам ровно X»</b> и <b>«Получу ровно X»</b>, реверс пары\n"
-        "• Сравнение <b>Standard</b> (плавающий курс) и <b>Fixed-rate</b> (фиксация курса) + сравнение альтернативных сетей\n"
-        "• Ввод адреса кошелька (с проверкой формата и подстановкой из адресной книги), при необходимости <b>Memo / Destination Tag</b> для TON, XLM и XRP\n\n"
-        "<b>2. После создания заявки:</b>\n"
-        "• Выдаётся адрес депозита и <b>QR-код</b> (только для адресов без тега)\n"
-        "• Фоновый наблюдатель проверяет статусы активных заявок (<code>waiting</code> → <code>confirming</code> → <code>exchanging</code> → <code>sending</code> → <code>finished</code>) и отслеживает возвраты\n\n"
-        "<b>3. Команды и разделы:</b>\n"
-        "• <code>/start</code> — главное меню и сброс черновика\n"
-        "• <code>/order &lt;ID&gt;</code> — мгновенная проверка статуса заявки\n"
-        "• <code>/app</code> — запуск Mini App (если задан <code>TYNEX_WEBAPP_URL</code>)\n"
-        "• <b>👛 Кошельки</b> — хранение адресов и пользовательских меток в SQLite",
+        "<b>1. How to swap (4 steps):</b>\n"
+        "• Select the sending asset and network (categories: <i>Popular</i>, <i>Stablecoins</i>, <i>EVM networks</i>, <i>All</i>)\n"
+        "• Select the receiving asset and network or repeat your last pair\n"
+        "• Enter an amount or choose a preset. Choose <b>“Send exactly X”</b> or <b>“Receive exactly X”</b>. You can also reverse the pair.\n"
+        "• Compare <b>Standard</b> (floating rate) and <b>Fixed-rate</b> (locked rate) and check alternative networks\n"
+        "• Enter a wallet address (format validation and saved addresses available) and, if required, a <b>Memo / Destination Tag</b> for TON, XLM and XRP\n\n"
+        "<b>2. After you create an order:</b>\n"
+        "• You get a deposit address and a <b>QR code</b> (only for addresses without a tag)\n"
+        "• The bot monitors active orders in the background (<code>waiting</code> → <code>confirming</code> → <code>exchanging</code> → <code>sending</code> → <code>finished</code>) and tracks refunds\n\n"
+        "<b>3. Commands and sections:</b>\n"
+        "• <code>/start</code> — main menu and reset draft\n"
+        "• <code>/order &lt;ID&gt;</code> — check order status instantly\n"
+        "• <code>/app</code> — open the Mini App (requires <code>TYNEX_WEBAPP_URL</code>)\n"
+        "• <b>👛 Wallets</b> — store addresses and custom labels in SQLite",
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(),
     )
@@ -5635,9 +5649,9 @@ def invite_link(message):
     try:
         username = bot.get_me().username
     except Exception:
-        return bot.reply_to(message,"Не удалось получить ссылку. Повторите /invite позже.")
-    bot.send_message(int(uid), f"Ваша ссылка для новых пользователей\nhttps://t.me/{username}?start=ref_{code}\n\n"
-                     f"Запустили бота впервые: {total} · Зарегистрировались: {registered}",
+        return bot.reply_to(message,"Could not get your link. Try /invite again later.")
+    bot.send_message(int(uid), f"Your referral link for new users\nhttps://t.me/{username}?start=ref_{code}\n\n"
+                     f"First-time bot users: {total} · Registered: {registered}",
                      disable_web_page_preview=True)
 
 
@@ -5647,7 +5661,7 @@ def cmd_start(message):
     pop_user_state(uid)
     cfg = rules()
     if cfg.get("maintenance") or cfg.get("pause_exchange"):
-        bot.send_message(uid,"Обмен временно остановлен. Созданные заявки продолжают отслеживаться.")
+        bot.send_message(uid,"Swaps paused. Existing orders are still being tracked.")
     welcome=cfg.get("welcome")
     if welcome:
         bot.send_message(uid,welcome,disable_web_page_preview=True)
@@ -5655,28 +5669,28 @@ def cmd_start(message):
     wallets_cnt = len(db.get_all_wallets(str(uid)))
     last_pair = get_last_valid_pair(uid)
     pair_line = (
-        f"• Последняя пара: <b>{html.escape(last_pair[0])} → {html.escape(last_pair[1])}</b>\n"
+        f"• Last pair: <b>{html.escape(last_pair[0])} → {html.escape(last_pair[1])}</b>\n"
         if last_pair
         else ""
     )
     bot.send_message(
         message.chat.id,
-        "<b>Tynex — обмен цифровых активов</b>\n"
+        "<b>Tynex — digital asset exchange</b>\n"
         "━━━━━━━━━━━━━━\n"
-        "Некастодиальный обмен через ChangeNOW: расчёт в обе стороны, сравнение <b>Standard</b> и <b>Fixed-rate</b>, "
-        "QR для адресов без тега, адресная книга и авто-трекинг статусов.\n\n"
-        "<b>Ваш профиль в боте:</b>\n"
-        f"• Доступно активов и сетей: <b>{len(ASSETS)}</b>\n"
-        f"• Заявок в истории: <b>{orders_cnt}</b>\n"
-        f"• Сохранённых кошельков: <b>{wallets_cnt}</b>\n"
+        "Non-custodial swaps via ChangeNOW. Calculate in either direction and compare <b>Standard</b> and <b>Fixed-rate</b>. "
+        "Get QR codes for addresses without tags, save wallets and track orders automatically.\n\n"
+        "<b>Your bot profile:</b>\n"
+        f"• Available assets and networks: <b>{len(ASSETS)}</b>\n"
+        f"• Orders in history: <b>{orders_cnt}</b>\n"
+        f"• Saved wallets: <b>{wallets_cnt}</b>\n"
         f"{pair_line}\n"
-        "Выберите действие ниже или воспользуйтесь меню:",
+        "Choose an action below or use the menu:",
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(),
     )
     bot.send_message(
         message.chat.id,
-        "<b>Быстрый старт</b>",
+        "<b>Quick start</b>",
         parse_mode="HTML",
         reply_markup=start_quick_keyboard(uid),
     )
@@ -5715,7 +5729,7 @@ def cmd_order(message):
         set_user_state(message.from_user.id, {"step": "lookup_order_id"})
         bot.send_message(
             message.chat.id,
-            "<b>Проверка заявки по ID</b>\n━━━━━━━━━━━━━━\nОтправьте ID заявки сообщением:",
+            "<b>Check order by ID</b>\n━━━━━━━━━━━━━━\nSend the order ID in a message:",
             parse_mode="HTML",
         )
         return
@@ -5727,7 +5741,7 @@ def on_find_order_by_id(call):
     set_user_state(call.from_user.id, {"step": "lookup_order_id"})
     bot.send_message(
         call.message.chat.id,
-        "<b>Проверка заявки по ID</b>\n━━━━━━━━━━━━━━\nОтправьте ID заявки сообщением:",
+        "<b>Check order by ID</b>\n━━━━━━━━━━━━━━\nSend the order ID in a message:",
         parse_mode="HTML",
     )
     bot.answer_callback_query(call.id)
@@ -5745,13 +5759,13 @@ def cmd_app(message):
     kb = types.InlineKeyboardMarkup()
     kb.add(
         types.InlineKeyboardButton(
-            "📱 Открыть Tynex Mini App",
+            "📱 Open Tynex Mini App",
             web_app=types.WebAppInfo(url=link),
         )
     )
     bot.send_message(
         message.chat.id,
-        "Нажмите кнопку ниже, чтобы открыть <b>Tynex Mini App</b>:",
+        "Tap below to open <b>Tynex Mini App</b>:",
         parse_mode="HTML",
         reply_markup=kb,
     )
@@ -5770,7 +5784,7 @@ def send_exchange_draft(uid, q, wallet, memo, confirmed):
     with state_lock:
         current = user_state.get(uid)
         if current and not _is_draft_expired(current):
-            raise Problem("Завершите текущий ввод в боте или отправьте /cancel.", 409)
+            raise Problem("Finish the current step in the bot or send /cancel.", 409)
         user_state[uid] = dict(draft, _updated_at=time.monotonic())
     try:
         bot.send_message(uid, render_confirm_text(draft), reply_markup=confirm_keyboard(draft), parse_mode="HTML")
@@ -5778,7 +5792,7 @@ def send_exchange_draft(uid, q, wallet, memo, confirmed):
         with state_lock:
             if (user_state.get(uid) or {}).get("nonce") == draft["nonce"]:
                 user_state.pop(uid, None)
-        raise Problem("Не удалось передать черновик. Откройте личный чат с ботом.", 502) from exc
+        raise Problem("Could not transfer the draft. Open a private chat with the bot.", 502) from exc
 
 
 @api_app.post("/api/orders/draft/send")
@@ -5788,12 +5802,12 @@ def send_order_draft():
     throttle(("draft", uid), 5)
     b = body()
     if not isinstance(b.get("quote_id"), str) or b.get("network_confirmed") is not True:
-        raise Problem("Проверьте котировку и сеть.")
+        raise Problem("Check the quote and network.")
     with db._lock:
         q = fetch_quote(db._conn, uid, b["quote_id"])
         check_selection(q, b)
         if db._conn.execute("SELECT 1 FROM intents WHERE quote_id=?", (q["quote_id"],)).fetchone():
-            raise Problem("Котировка уже использована. Проверьте кабинет.", 409)
+            raise Problem("Quote already used. Check your account.", 409)
     send_exchange_draft(uid, q, b.get("wallet"), b.get("memo_tag", ""), b.get("memo_confirmed"))
     return jsonify(ok=True, state="draft")
 
@@ -5821,7 +5835,7 @@ def on_web_app_data(message):
     cmd_app(message)
 
 
-@bot.message_handler(func=lambda m: m.text == "📊 Курсы")
+@bot.message_handler(func=lambda m: m.text == "📊 Rates")
 def cmd_rates(message):
     samples = [
         ("BTC", "USDT (TRC20)", "0.01"),
@@ -5833,8 +5847,8 @@ def cmd_rates(message):
         ("USDT (TRC20)", "BTC", 500),
     ]
     headers = [
-        "<b>Актуальные котировки Tynex × ChangeNOW</b>\n━━━━━━━━━━━━━━\n",
-        "<b>Свежий срез курсов по популярным парам</b>\n━━━━━━━━━━━━━━\n",
+        "<b>Current quotes · Tynex × ChangeNOW</b>\n━━━━━━━━━━━━━━\n",
+        "<b>Latest rates for popular pairs</b>\n━━━━━━━━━━━━━━\n",
     ]
     lines = [random.choice(headers)]
     with db._lock:
@@ -5845,15 +5859,15 @@ def cmd_rates(message):
             eta_txt = format_pair_eta(src, dst)
             lines.append(f"• <b>{amt} {src}</b> → <b>{fmt_amount(est)} {dst}</b> <i>(⏱ {eta_txt})</i>")
         except Exception:
-            lines.append(f"• {src} → {dst}: ошибка (проверьте доступность сервиса)")
+            lines.append(f"• {src} → {dst}: error (check service availability)")
     lines.append(
-        "\n<i>Показаны котировки режима standard с учётом актуальной комиссии сервиса. "
-        "В «🔄 Обменять» доступен расчёт «Получу ровно X» и сравнение Standard и Fixed-rate.</i>"
+        "\n<i>Standard quotes include the current service fee. "
+        "Open “🔄 Swap” to use “Receive exactly X” and compare Standard and Fixed-rate.</i>"
     )
     bot.send_message(message.chat.id, "\n".join(lines), parse_mode="HTML")
 
 
-@bot.message_handler(func=lambda m: m.text == "👛 Кошельки")
+@bot.message_handler(func=lambda m: m.text == "👛 Wallets")
 def cmd_wallets(message):
     text, kb = render_wallets_message(message.from_user.id)
     bot.send_message(message.chat.id, text, parse_mode="HTML", reply_markup=kb)
@@ -5863,11 +5877,11 @@ def cmd_wallets(message):
 def on_add_wallet_start(call):
     kb = types.InlineKeyboardMarkup(row_width=2)
     kb.add(*[types.InlineKeyboardButton(lbl, callback_data=f"pick_wallet_asset:{lbl}") for lbl in ASSETS.keys()])
-    kb.add(types.InlineKeyboardButton("❌ Отмена", callback_data="cancel_wallet_edit"))
+    kb.add(types.InlineKeyboardButton("❌ Cancel", callback_data="cancel_wallet_edit"))
     safe_edit_message(
         chat_id=call.message.chat.id,
         message_id=call.message.message_id,
-        text="<b>Добавить / изменить адрес</b>\n━━━━━━━━━━━━━━\nВыберите актив и сеть:",
+        text="<b>Add / edit address</b>\n━━━━━━━━━━━━━━\nChoose an asset and network:",
         parse_mode="HTML",
         reply_markup=kb,
     )
@@ -5892,7 +5906,7 @@ def on_cancel_wallet_edit(call):
 def on_pick_wallet_asset(call):
     asset_label = call.data.split(":", 1)[1]
     if asset_label not in ASSETS:
-        bot.answer_callback_query(call.id, "Актив не найден.")
+        bot.answer_callback_query(call.id, "Asset not found.")
         return
     set_user_state(
         call.from_user.id,
@@ -5906,8 +5920,8 @@ def on_pick_wallet_asset(call):
     note_line = f"\n⚠️ <i>{note}</i>" if note else ""
     bot.send_message(
         call.message.chat.id,
-        f"<b>Адрес для {html.escape(asset_label)}</b> ({html.escape(net_name)})\n━━━━━━━━━━━━━━{note_line}\n\n"
-        "Отправьте адрес кошелька сообщением:",
+        f"<b>Address for {html.escape(asset_label)}</b> ({html.escape(net_name)})\n━━━━━━━━━━━━━━{note_line}\n\n"
+        "Send the wallet address in a message:",
         parse_mode="HTML",
     )
     bot.answer_callback_query(call.id)
@@ -5918,7 +5932,7 @@ def on_edit_wallet_addr(call):
     asset_label = call.data.split(":", 1)[1]
     entry = db.get_wallet_entry(call.from_user.id, asset_label)
     if not entry:
-        bot.answer_callback_query(call.id, "Адрес не найден.")
+        bot.answer_callback_query(call.id, "Address not found.")
         return
     set_user_state(
         call.from_user.id,
@@ -5929,9 +5943,9 @@ def on_edit_wallet_addr(call):
     )
     bot.send_message(
         call.message.chat.id,
-        f"<b>Новый адрес для {html.escape(asset_label)}</b>\n━━━━━━━━━━━━━━\n"
-        f"Текущий: <code>{html.escape(entry['address'])}</code>\n\n"
-        "Отправьте новый адрес сообщением:",
+        f"<b>New address for {html.escape(asset_label)}</b>\n━━━━━━━━━━━━━━\n"
+        f"Current: <code>{html.escape(entry['address'])}</code>\n\n"
+        "Send the new address in a message:",
         parse_mode="HTML",
     )
     bot.answer_callback_query(call.id)
@@ -5949,7 +5963,7 @@ def on_book_wallet_addr_entered(message):
     if not ok:
         bot.reply_to(
             message,
-            f"<b>Проверьте адрес</b>\n━━━━━━━━━━━━━━\n⚠️ {err_msg}",
+            f"<b>Check the address</b>\n━━━━━━━━━━━━━━\n⚠️ {err_msg}",
             parse_mode="HTML",
         )
         return
@@ -5958,7 +5972,7 @@ def on_book_wallet_addr_entered(message):
     text, kb = render_wallets_message(message.from_user.id)
     bot.send_message(
         message.chat.id,
-        f"✅ Адрес для <b>{html.escape(asset_label)}</b> сохранён.\n\n" + text,
+        f"✅ Address for <b>{html.escape(asset_label)}</b> saved.\n\n" + text,
         parse_mode="HTML",
         reply_markup=kb,
     )
@@ -5969,7 +5983,7 @@ def on_edit_wallet_label(call):
     asset_label = call.data.split(":", 1)[1]
     entry = db.get_wallet_entry(call.from_user.id, asset_label)
     if not entry:
-        bot.answer_callback_query(call.id, "Адрес не найден.")
+        bot.answer_callback_query(call.id, "Address not found.")
         return
     set_user_state(
         call.from_user.id,
@@ -5980,9 +5994,9 @@ def on_edit_wallet_label(call):
     )
     bot.send_message(
         call.message.chat.id,
-        f"<b>Метка для {html.escape(asset_label)}</b>\n━━━━━━━━━━━━━━\n"
-        f"Адрес: <code>{html.escape(entry['address'])}</code>\n\n"
-        "Введите название метки (например, <code>Основной</code> или <code>Биржа</code>):",
+        f"<b>Label for {html.escape(asset_label)}</b>\n━━━━━━━━━━━━━━\n"
+        f"Address: <code>{html.escape(entry['address'])}</code>\n\n"
+        "Enter a label (e.g., <code>Primary</code> or <code>Exchange</code>):",
         parse_mode="HTML",
     )
     bot.answer_callback_query(call.id)
@@ -5995,7 +6009,7 @@ def on_wallet_label_entered(message):
     label_name = (message.text or "").strip()[:40]
     entry = db.get_wallet_entry(message.from_user.id, asset_label) if asset_label else None
     if not entry or not label_name:
-        bot.send_message(message.chat.id, "Метка не сохранена — укажите непустое название.", parse_mode="HTML")
+        bot.send_message(message.chat.id, "Label not saved. Enter a name.", parse_mode="HTML")
         return
     db.upsert_wallet(
         message.from_user.id,
@@ -6007,7 +6021,7 @@ def on_wallet_label_entered(message):
     text, kb = render_wallets_message(message.from_user.id)
     bot.send_message(
         message.chat.id,
-        f"Метка <b>{html.escape(label_name)}</b> сохранена.\n\n" + text,
+        f"Label <b>{html.escape(label_name)}</b> saved.\n\n" + text,
         parse_mode="HTML",
         reply_markup=kb,
     )
@@ -6022,12 +6036,12 @@ def on_delete_wallet(call):
         revision = wallet_revision(db._conn,uid,asset)
         entry = db.get_wallet_entry(uid,asset) if asset else None
     if asset and not entry:
-        return bot.answer_callback_query(call.id,"Адрес уже удалён.")
-    prompt = ("Удалить основной адрес " + html.escape(asset) + "?\n<code>" + html.escape(entry["address"]) + "</code>"
-              if asset else "Удалить все сохранённые адреса, включая дополнительные?")
+        return bot.answer_callback_query(call.id,"Address already deleted.")
+    prompt = ("Delete primary address " + html.escape(asset) + "?\n<code>" + html.escape(entry["address"]) + "</code>"
+              if asset else "Delete all saved addresses, including additional ones?")
     kb = types.InlineKeyboardMarkup()
-    kb.row(types.InlineKeyboardButton("Назад",callback_data="cancel_wallet_edit"),
-           types.InlineKeyboardButton("Удалить",callback_data=f"wallet_rm:{revision}:{target}"))
+    kb.row(types.InlineKeyboardButton("Back",callback_data="cancel_wallet_edit"),
+           types.InlineKeyboardButton("Delete",callback_data=f"wallet_rm:{revision}:{target}"))
     bot.answer_callback_query(call.id)
     safe_edit_message(uid,call.message.message_id,prompt,reply_markup=kb)
 
@@ -6036,13 +6050,13 @@ def on_delete_wallet(call):
 def confirm_delete_wallet(call):
     revision, _, target = call.data[len("wallet_rm:"):].partition(":")
     if target not in ASSETS and target != "__ALL__":
-        return bot.answer_callback_query(call.id,"Кнопка устарела.")
+        return bot.answer_callback_query(call.id,"Button expired.")
     try:
         db.delete_wallet(call.from_user.id,None if target=="__ALL__" else target,revision)
     except Problem as exc:
         bot.answer_callback_query(call.id,str(exc))
     else:
-        bot.answer_callback_query(call.id,"Удалено")
+        bot.answer_callback_query(call.id,"Deleted")
 
     text, kb = render_wallets_message(call.from_user.id)
     try:
@@ -6069,9 +6083,9 @@ def _render_orders_list_payload(uid, filter_key="all", refresh_live=False):
 
     if not all_orders:
         return (
-            "<b>История заявок пуста</b>\n"
+            "<b>Your order history is empty</b>\n"
             "━━━━━━━━━━━━━━\n"
-            "У вас пока нет оформленных обменов. Нажмите <b>«🔄 Обменять»</b>, чтобы создать первую заявку.",
+            "You have no exchanges yet. Tap <b>“🔄 Swap”</b> to create your first order.",
             None,
         )
 
@@ -6090,17 +6104,17 @@ def _render_orders_list_payload(uid, filter_key="all", refresh_live=False):
 
     if not recent:
         text = (
-            f"<b>Мои заявки — фильтр: {html.escape(filter_title)}</b>\n"
+            f"<b>My orders — filter: {html.escape(filter_title)}</b>\n"
             "━━━━━━━━━━━━━━\n"
-            f"Заявок в категории «<b>{html.escape(filter_title)}</b>» пока нет (всего в истории: {len(all_orders)})."
+            f"No orders yet under “<b>{html.escape(filter_title)}</b>” (total in history: {len(all_orders)})."
         )
         return text, orders_menu_keyboard(all_orders[-1].get("id"), active_filter=fkey)
 
     cards = [
-        f"<b>Мои заявки • {html.escape(filter_title)}</b> (показано {len(recent)} из {len(filtered)}, всего {len(all_orders)})\n━━━━━━━━━━━━━━"
+        f"<b>My orders • {html.escape(filter_title)}</b> (showing {len(recent)} of {len(filtered)}, total {len(all_orders)})\n━━━━━━━━━━━━━━"
     ]
     for idx, item in enumerate(reversed(recent), start=1):
-        created = html.escape(str(item.get("created_at", "не указана")))
+        created = html.escape(str(item.get("created_at", "not specified")))
         wallet = html.escape(str(item.get("wallet", "—")))
         oid = html.escape(str(item.get("id", "—")))
         st_code = str(item.get("status", "unknown"))
@@ -6115,26 +6129,26 @@ def _render_orders_list_payload(uid, filter_key="all", refresh_live=False):
         memo_tag = str(item.get("memo_tag") or "").strip()
         memo_line = f"\n• Memo / Tag: <code>{html.escape(memo_tag)}</code>" if memo_tag else ""
         stale_line = (
-            f"\n• Примечание: <i>ожидает депозит дольше {STALE_WAITING_HOURS} ч.</i>"
+            f"\n• Note: <i>awaiting deposit for over {STALE_WAITING_HOURS} h.</i>"
             if is_stale_waiting_order(item)
             else ""
         )
         cards.append(
-            f"{status_icon(st_code)} <b>Заявка #{idx} • ID:</b> <code>{oid}</code>\n"
-            f"• Режим: <b>{flow_title}</b>\n"
-            f"• Отдаёте: <b>{fmt_amount(item.get('amount_give'))} {item.get('give')}</b>\n"
-            f"• Получаете: <b>{fmt_amount(item.get('amount_get'))} {item.get('get')}</b>\n"
+            f"{status_icon(st_code)} <b>Order #{idx} • ID:</b> <code>{oid}</code>\n"
+            f"• Mode: <b>{flow_title}</b>\n"
+            f"• You send: <b>{fmt_amount(item.get('amount_give'))} {item.get('give')}</b>\n"
+            f"• You receive: <b>{fmt_amount(item.get('amount_get'))} {item.get('get')}</b>\n"
             f"{fee_line}{memo_line}\n"
-            f"• Статус: <b>{status_text}</b>{stale_line}\n"
-            f"• Кошелёк получения: <code>{wallet}</code>\n"
-            f"• Создана: <code>{created}</code>"
+            f"• Status: <b>{status_text}</b>{stale_line}\n"
+            f"• Receiving wallet: <code>{wallet}</code>\n"
+            f"• Created: <code>{created}</code>"
         )
 
     last_id = filtered[-1].get("id") if filtered else all_orders[-1].get("id")
     return "\n\n".join(cards), orders_menu_keyboard(last_id, active_filter=fkey)
 
 
-@bot.message_handler(func=lambda m: m.text == "🧾 Мои заявки")
+@bot.message_handler(func=lambda m: m.text == "🧾 My orders")
 def cmd_orders(message):
     uid = str(message.from_user.id)
     text, kb = _render_orders_list_payload(uid, filter_key="all", refresh_live=True)
@@ -6145,12 +6159,12 @@ def cmd_orders(message):
 def on_orders_filter(call):
     fkey = call.data.split(":", 1)[1]
     if fkey not in ORDER_FILTERS:
-        bot.answer_callback_query(call.id, "Неизвестный фильтр.")
+        bot.answer_callback_query(call.id, "Unknown filter.")
         return
     uid = str(call.from_user.id)
     text, kb = _render_orders_list_payload(uid, filter_key=fkey, refresh_live=False)
     if kb is None:
-        bot.answer_callback_query(call.id, "История заявок пуста.")
+        bot.answer_callback_query(call.id, "Your order history is empty.")
         return
     safe_edit_message(
         chat_id=call.message.chat.id,
@@ -6159,17 +6173,17 @@ def on_orders_filter(call):
         parse_mode="HTML",
         reply_markup=kb,
     )
-    bot.answer_callback_query(call.id, f"Фильтр: {ORDER_FILTERS[fkey][0]}")
+    bot.answer_callback_query(call.id, f"Filter: {ORDER_FILTERS[fkey][0]}")
 
 
-@bot.message_handler(func=lambda m: m.text == "💬 Поддержка")
+@bot.message_handler(func=lambda m: m.text == "💬 Support")
 def cmd_support(message):
     if not TYNEX_SUPPORT_CHAT_ID:
-        bot.send_message(message.chat.id, "Поддержка ещё не подключена. Попробуйте позже.")
+        bot.send_message(message.chat.id, "Support is not connected yet. Try again later.")
         return
     orders = db.get_user_orders(str(message.from_user.id), limit=5)
     kb = types.InlineKeyboardMarkup(row_width=1)
-    kb.add(types.InlineKeyboardButton("Без привязки к заявке", callback_data="support_order:none"))
+    kb.add(types.InlineKeyboardButton("No linked order", callback_data="support_order:none"))
     for item in reversed(orders):
         oid = str(item.get("id") or "")
         if oid:
@@ -6177,7 +6191,7 @@ def cmd_support(message):
             kb.add(types.InlineKeyboardButton(label[:60], callback_data=f"support_order:{oid}"))
     bot.send_message(
         message.chat.id,
-        "<b>Поддержка Tynex</b>\n━━━━━━━━━━━━━━\nВыберите заявку, по которой нужен вопрос, либо продолжите без неё. Затем отправьте описание проблемы. Оператор ответит в этот чат.",
+        "<b>Tynex Support</b>\n━━━━━━━━━━━━━━\nChoose an order or continue without one. Then describe your issue. An agent will reply in this chat.",
         parse_mode="HTML",
         reply_markup=kb,
     )
@@ -6187,14 +6201,14 @@ def cmd_support(message):
 def on_support_order_selected(call):
     order_id = call.data.split(":", 1)[1]
     if order_id != "none" and not db.get_order(call.from_user.id, order_id):
-        bot.answer_callback_query(call.id, "Заявка не найдена в вашем аккаунте.", show_alert=True)
+        bot.answer_callback_query(call.id, "Order not found in your account.", show_alert=True)
         return
     set_user_state(
         call.from_user.id, {"step": "support_message", "support_order_id": "" if order_id == "none" else order_id}
     )
-    bot.answer_callback_query(call.id, "Выбор сохранён")
+    bot.answer_callback_query(call.id, "Selection saved")
     bot.send_message(
-        call.message.chat.id, "Опишите проблему одним сообщением (до 2000 символов). Можно приложить фото с подписью. Скройте личные данные и ключи. Для отмены отправьте /cancel."
+        call.message.chat.id, "Describe your issue in one message (up to 2,000 characters). You can attach a photo with a caption. Hide personal data and keys. To cancel, send /cancel."
     )
 
 
@@ -6204,60 +6218,60 @@ def on_support_message_entered(message):
     photos=getattr(message,"photo",None) or []
     photo_id=next((x.file_id for x in reversed(photos) if x.width<=1280 and (x.file_size or 0)<=2000000),"")
     if photos and not photo_id:
-        return bot.send_message(message.chat.id,"Не удалось обработать фото. Отправьте его в меньшем размере.")
+        return bot.send_message(message.chat.id,"Could not process the photo. Send a smaller version.")
     if text == "/cancel":
         pop_user_state(message.from_user.id)
-        bot.send_message(message.chat.id, "Обращение отменено.", reply_markup=main_menu_keyboard())
+        bot.send_message(message.chat.id, "Request cancelled.", reply_markup=main_menu_keyboard())
         return
     if len(text) < 5 or len(text) > 2000:
-        bot.send_message(message.chat.id, "Опишите проблему минимум 5 и максимум 2000 символами.")
+        bot.send_message(message.chat.id, "Describe the issue in 5 to 2,000 characters.")
         return
     state = pop_user_state(message.from_user.id) or {}
     if not TYNEX_SUPPORT_CHAT_ID:
-        bot.send_message(message.chat.id, "Поддержка временно недоступна: администратор ещё не настроил чат.")
+        bot.send_message(message.chat.id, "Support is temporarily unavailable. The administrator has not set up the chat yet.")
         return
     order_id = str(state.get("support_order_id") or "")
     if order_id and not db.get_order(message.from_user.id,order_id):
-        return bot.send_message(message.chat.id,"Проверьте номер заявки.")
+        return bot.send_message(message.chat.id,"Check the order number.")
     ticket_id = db_create_ticket(str(message.from_user.id), message.chat.id, order_id, text,photo_id)
     admin_text = ("[VIP] " if one("SELECT priority FROM support_tickets WHERE ticket_id=?",(ticket_id,))[0] else "") + (
-        "<b>Новый тикет Tynex</b>\n━━━━━━━━━━━━━━\n"
-        f"• Тикет: <code>#{ticket_id}</code>\n• Пользователь: <code>{message.from_user.id}</code>\n"
-        f"• Заявка: <code>{html.escape(order_id or 'не указана')}</code>\n\n{html.escape(text)}\n\n"
-        f"Ответ: <code>/reply {ticket_id} текст ответа</code>"
+        "<b>New Tynex support ticket</b>\n━━━━━━━━━━━━━━\n"
+        f"• Ticket: <code>#{ticket_id}</code>\n• User: <code>{message.from_user.id}</code>\n"
+        f"• Order: <code>{html.escape(order_id or 'not specified')}</code>\n\n{html.escape(text)}\n\n"
+        f"Reply: <code>/reply {ticket_id} reply text</code>"
     )
     try:
         bot.send_message(int(TYNEX_SUPPORT_CHAT_ID), admin_text, parse_mode="HTML")
         if photo_id:
-            bot.send_photo(int(TYNEX_SUPPORT_CHAT_ID),photo_id,caption=f"Тикет #{ticket_id}")
+            bot.send_photo(int(TYNEX_SUPPORT_CHAT_ID),photo_id,caption=f"Ticket #{ticket_id}")
         bot.send_message(
             message.chat.id,
-            f"✅ Обращение #{ticket_id} передано в поддержку. Ответ придёт сюда.",
+            f"✅ Request #{ticket_id} sent to support. You will receive a reply here.",
             reply_markup=main_menu_keyboard(),
         )
     except Exception:
         db_update_ticket_status(ticket_id, "delivery_failed")
-        bot.send_message(message.chat.id, "Не удалось передать обращение в поддержку. Попробуйте позже.")
+        bot.send_message(message.chat.id, "Could not send your request to support. Try again later.")
 
 
-@bot.message_handler(func=lambda m: m.text == "ℹ️ О Tynex")
+@bot.message_handler(func=lambda m: m.text == "ℹ️ About Tynex")
 def cmd_about(message):
     bot.send_message(
         message.chat.id,
-        "<b>О сервисе Tynex</b>\n"
+        "<b>About Tynex</b>\n"
         "━━━━━━━━━━━━━━\n"
-        "<b>Tynex</b> — некастодиальный Telegram-интерфейс для обмена криптовалют на базе API ChangeNOW.\n\n"
-        "<b>Как всё устроено:</b>\n"
-        "• <b>Без хранения средств:</b> монеты не лежат на балансе бота — после подтверждения вы получаете "
-        "QR-код и адрес депозита, а итоговые монеты приходят напрямую на ваш кошелёк.\n"
-        "• <b>Гибкий расчёт и режим курса:</b> поддерживаются расчёты «Отдам ровно X» и «Получу ровно X», "
-        "а также сравнение <b>Standard</b> и <b>Fixed-rate</b>.\n"
-        "• <b>Контроль и удобство:</b> подсказки по сетям и Memo/Tag, проверка адресов, сохранённые кошельки и авто-трекинг статусов.",
+        "<b>Tynex</b> — a non-custodial Telegram interface for cryptocurrency swaps powered by the ChangeNOW API.\n\n"
+        "<b>How it works:</b>\n"
+        "• <b>Non-custodial:</b> the bot does not hold your funds. After confirmation, you receive a "
+        "QR code and a deposit address. Your payout goes directly to your wallet.\n"
+        "• <b>Flexible amounts and rates:</b> choose “Send exactly X” or “Receive exactly X”, "
+        "and compare <b>Standard</b> and <b>Fixed-rate</b>.\n"
+        "• <b>Tools:</b> network and Memo/Tag guidance, address validation, saved wallets and automatic tracking.",
         parse_mode="HTML",
     )
 
 
-@bot.message_handler(func=lambda m: m.text == "🔄 Обменять")
+@bot.message_handler(func=lambda m: m.text == "🔄 Swap")
 def start_swap(message):
     if not can_exchange(message.from_user.id):
         return registration_prompt(message.from_user.id)
@@ -6282,7 +6296,7 @@ def start_swap(message):
 def on_quick_last_pair(call):
     pair = get_last_valid_pair(call.from_user.id)
     if not pair:
-        bot.answer_callback_query(call.id, "В истории пока нет сохранённых пар.")
+        bot.answer_callback_query(call.id, "No pairs in your history yet.")
         return
     give_label, get_label = pair
     prev = get_user_state(call.from_user.id) or {}
@@ -6305,7 +6319,7 @@ def on_quick_last_pair(call):
         parse_mode="HTML",
         reply_markup=amount_step_keyboard(give_label, get_label, calc_mode),
     )
-    bot.answer_callback_query(call.id, f"Пара: {give_label} → {get_label}")
+    bot.answer_callback_query(call.id, f"Pair: {give_label} → {get_label}")
 
 
 @bot.callback_query_handler(func=lambda call: call.data.startswith("cat:"))
@@ -6343,7 +6357,7 @@ def on_category_tab(call):
             parse_mode="HTML",
             reply_markup=get_currencies_keyboard(state["give"], user_id=call.from_user.id, category=cat_key),
         )
-    bot.answer_callback_query(call.id, f"Категория: {cat_title}")
+    bot.answer_callback_query(call.id, f"Category: {cat_title}")
 
 
 @bot.callback_query_handler(func=lambda call: call.data == "cancel_swap")
@@ -6353,9 +6367,9 @@ def on_cancel_swap(call):
         chat_id=call.message.chat.id,
         message_id=call.message.message_id,
         text=(
-            "<b>Обмен отменён</b>\n"
+            "<b>Swap cancelled</b>\n"
             "━━━━━━━━━━━━━━\n"
-            "Текущий черновик сброшен. Нажмите <b>«🔄 Обменять»</b>, когда захотите начать заново."
+            "Draft cleared. Tap <b>“🔄 Swap”</b> to start again."
         ),
         parse_mode="HTML",
     )
@@ -6388,7 +6402,7 @@ def on_back_to_give(call):
 def on_back_to_get(call):
     state = get_user_state(call.from_user.id)
     if not state or "give" not in state:
-        bot.answer_callback_query(call.id, "Начните обмен заново через «🔄 Обменять».")
+        bot.answer_callback_query(call.id, "Restart the swap using “🔄 Swap”.")
         return
     state["step"] = "choose_get"
     set_user_state(call.from_user.id, state)
@@ -6407,7 +6421,7 @@ def on_back_to_get(call):
 def on_back_to_amount(call):
     state = get_user_state(call.from_user.id)
     if not state or "give" not in state or "get" not in state:
-        bot.answer_callback_query(call.id, "Начните обмен заново через «🔄 Обменять».")
+        bot.answer_callback_query(call.id, "Restart the swap using “🔄 Swap”.")
         return
     state["step"] = "enter_amount"
     set_user_state(call.from_user.id, state)
@@ -6426,7 +6440,7 @@ def on_back_to_amount(call):
 def on_toggle_calc_mode(call):
     state = get_user_state(call.from_user.id)
     if not state or "give" not in state or "get" not in state:
-        bot.answer_callback_query(call.id, "Начните обмен заново через «🔄 Обменять».")
+        bot.answer_callback_query(call.id, "Restart the swap using “🔄 Swap”.")
         return
     new_mode = "reverse" if state.get("calc_mode", "direct") == "direct" else "direct"
     state["calc_mode"] = new_mode
@@ -6441,7 +6455,7 @@ def on_toggle_calc_mode(call):
     )
     bot.answer_callback_query(
         call.id,
-        "Режим: Получу ровно X" if new_mode == "reverse" else "Режим: Отдам ровно X",
+        "Mode: Receive exactly X" if new_mode == "reverse" else "Mode: Send exactly X",
     )
 
 
@@ -6449,7 +6463,7 @@ def on_toggle_calc_mode(call):
 def on_reverse_pair(call):
     state = get_user_state(call.from_user.id)
     if not state or "give" not in state or "get" not in state:
-        bot.answer_callback_query(call.id, "Начните обмен заново через «🔄 Обменять».")
+        bot.answer_callback_query(call.id, "Restart the swap using “🔄 Swap”.")
         return
     new_give = state["get"]
     new_get = state["give"]
@@ -6472,14 +6486,14 @@ def on_reverse_pair(call):
         parse_mode="HTML",
         reply_markup=amount_step_keyboard(new_give, new_get, calc_mode),
     )
-    bot.answer_callback_query(call.id, f"Пара: {new_give} → {new_get}")
+    bot.answer_callback_query(call.id, f"Pair: {new_give} → {new_get}")
 
 
 @bot.callback_query_handler(func=lambda call: call.data == "back_to_flow")
 def on_back_to_flow(call):
     state = get_user_state(call.from_user.id)
     if not state or not state.get("quotes"):
-        bot.answer_callback_query(call.id, "Начните обмен заново через «🔄 Обменять».")
+        bot.answer_callback_query(call.id, "Restart the swap using “🔄 Swap”.")
         return
     state["step"] = "choose_flow"
     set_user_state(call.from_user.id, state)
@@ -6507,7 +6521,7 @@ def on_choose_flow(call):
         or quote.get("calc_mode") != state.get("calc_mode", "direct")
         or quote.get("flow") != chosen_flow
     ):
-        bot.answer_callback_query(call.id, "Этот режим недоступен для выбранной пары.")
+        bot.answer_callback_query(call.id, "This rate type is unavailable for the selected pair.")
         return
 
     if stale(quote):
@@ -6532,14 +6546,14 @@ def on_choose_flow(call):
         parse_mode="HTML",
         reply_markup=wallet_step_keyboard(call.from_user.id, state["get"]),
     )
-    bot.answer_callback_query(call.id, f"Выбран {chosen_flow}")
+    bot.answer_callback_query(call.id, f"Selected {chosen_flow}")
 
 
 @bot.callback_query_handler(func=lambda call: call.data == "back_to_wallet")
 def on_back_to_wallet(call):
     state = get_user_state(call.from_user.id)
     if not state or "amount_get" not in state:
-        bot.answer_callback_query(call.id, "Начните обмен заново через «🔄 Обменять».")
+        bot.answer_callback_query(call.id, "Restart the swap using “🔄 Swap”.")
         return
     state["step"] = "enter_wallet"
     state.pop("pending_saved_wallet", None)
@@ -6558,11 +6572,11 @@ def on_back_to_wallet(call):
 def on_use_saved_wallet(call):
     state = get_user_state(call.from_user.id)
     if not state or not state.get("quote_id") or "get" not in state:
-        bot.answer_callback_query(call.id, "Сессия обмена устарела.")
+        bot.answer_callback_query(call.id, "Swap session expired.")
         return
     entry = db.get_wallet_entry(call.from_user.id, state["get"])
     if not entry or not entry.get("address"):
-        bot.answer_callback_query(call.id, "Сохранённый адрес не найден.")
+        bot.answer_callback_query(call.id, "Saved address not found.")
         return
 
     state["pending_saved_wallet"] = entry["address"]
@@ -6575,7 +6589,7 @@ def on_use_saved_wallet(call):
         parse_mode="HTML",
         reply_markup=saved_wallet_network_warning_keyboard(),
     )
-    bot.answer_callback_query(call.id, "Проверьте сеть адреса")
+    bot.answer_callback_query(call.id, "Check the address network")
 
 
 @bot.callback_query_handler(func=lambda call: call.data.startswith("confirm_saved_wallet:"))
@@ -6583,23 +6597,23 @@ def on_confirm_saved_wallet_network(call):
     action = call.data.split(":", 1)[1]
     state = get_user_state(call.from_user.id)
     if not state or not state.get("quote_id") or "get" not in state:
-        bot.answer_callback_query(call.id, "Сессия обмена устарела.")
+        bot.answer_callback_query(call.id, "Swap session expired.")
         return
 
     if state.get("step") != "confirm_saved_wallet_network":
-        return bot.answer_callback_query(call.id, "Кнопка устарела.")
+        return bot.answer_callback_query(call.id, "Button expired.")
     if action == "yes":
         pending_addr = state.pop("pending_saved_wallet", None)
         if not pending_addr or pending_addr != db.get_wallet(call.from_user.id, state["get"]):
             set_user_state(call.from_user.id, dict(state, step="enter_wallet"))
-            bot.answer_callback_query(call.id, "Адрес изменился. Укажите адрес заново.")
+            bot.answer_callback_query(call.id, "Address changed. Enter it again.")
             safe_edit_message(call.from_user.id, call.message.message_id,
                               render_wallet_step_text(state, call.from_user.id),
                               reply_markup=wallet_step_keyboard(call.from_user.id, state["get"]))
             return
         state["wallet"] = pending_addr
         _advance_after_wallet(call.from_user.id, call.message.chat.id, state, message_id=call.message.message_id)
-        bot.answer_callback_query(call.id, "Адрес подтверждён")
+        bot.answer_callback_query(call.id, "Address confirmed")
     elif action == "manual":
         state.pop("pending_saved_wallet", None)
         state["step"] = "enter_wallet"
@@ -6611,7 +6625,7 @@ def on_confirm_saved_wallet_network(call):
             parse_mode="HTML",
             reply_markup=wallet_step_keyboard(call.from_user.id, state["get"]),
         )
-        bot.answer_callback_query(call.id, "Введите адрес вручную")
+        bot.answer_callback_query(call.id, "Enter address manually")
     else:
         bot.answer_callback_query(call.id)
 
@@ -6620,7 +6634,7 @@ def on_confirm_saved_wallet_network(call):
 def on_skip_memo_tag(call):
     state = get_user_state(call.from_user.id)
     if not state or state.get("step") != "enter_memo_tag" or "wallet" not in state:
-        bot.answer_callback_query(call.id, "Сессия обмена устарела.")
+        bot.answer_callback_query(call.id, "Swap session expired.")
         return
     state["memo_tag"] = ""
     state["nonce"] = secrets.token_hex(12)
@@ -6633,7 +6647,7 @@ def on_skip_memo_tag(call):
         parse_mode="HTML",
         reply_markup=confirm_keyboard(state),
     )
-    bot.answer_callback_query(call.id, "Без тега")
+    bot.answer_callback_query(call.id, "No tag")
 
 
 @bot.message_handler(func=lambda m: (get_user_state(m.from_user.id) or {}).get("step") == "enter_memo_tag")
@@ -6645,7 +6659,7 @@ def on_memo_tag_entered(message):
     if not ok:
         bot.reply_to(
             message,
-            f"<b>Проверьте Memo / Tag</b>\n━━━━━━━━━━━━━━\n⚠️ {result}",
+            f"<b>Check Memo / Tag</b>\n━━━━━━━━━━━━━━\n⚠️ {result}",
             parse_mode="HTML",
             reply_markup=memo_step_keyboard(),
         )
@@ -6691,7 +6705,7 @@ def on_get_selected(call):
     get_label = call.data.split(":", 1)[1]
     state = get_user_state(call.from_user.id)
     if not state or "give" not in state:
-        bot.answer_callback_query(call.id, "Начните обмен заново через «🔄 Обменять».")
+        bot.answer_callback_query(call.id, "Restart the swap using “🔄 Swap”.")
         return
 
     give_label = state["give"]
@@ -6715,9 +6729,9 @@ def on_preset_amount(call):
     try:
         amount = amount_input(call.data.split(":", 1)[1])
     except ValueError:
-        bot.answer_callback_query(call.id, "Некорректная сумма.")
+        bot.answer_callback_query(call.id, "Invalid amount.")
         return
-    bot.answer_callback_query(call.id, f"Сумма: {amount}")
+    bot.answer_callback_query(call.id, f"Amount: {amount}")
     process_amount_value(call.message.chat.id, call.from_user.id, amount)
 
 
@@ -6735,8 +6749,8 @@ def on_amount_entered(message):
     except ValueError:
         bot.reply_to(
             message,
-            "<b>Некорректный формат суммы</b>\n"
-            "Выберите кнопку быстрой суммы выше или введите положительное число, например <code>0.02</code> или <code>250</code>.",
+            "<b>Invalid amount format</b>\n"
+            "Choose a preset above or enter a positive number, e.g. <code>0.02</code> or <code>250</code>.",
             parse_mode="HTML",
             reply_markup=amount_step_keyboard(give_label, get_label, calc_mode),
         )
@@ -6755,7 +6769,7 @@ def on_wallet_entered(message):
     if not ok:
         bot.reply_to(
             message,
-            f"<b>Проверьте адрес кошелька</b>\n━━━━━━━━━━━━━━\n⚠️ {err_msg}",
+            f"<b>Check the wallet address</b>\n━━━━━━━━━━━━━━\n⚠️ {err_msg}",
             parse_mode="HTML",
             reply_markup=wallet_step_keyboard(message.from_user.id, state["get"]),
         )
@@ -6782,19 +6796,19 @@ def on_confirm(call):
         ):
             state = user_state.pop(uid)
     if not state:
-        return bot.answer_callback_query(call.id, "Эта кнопка устарела. Проверьте «Мои заявки».")
+        return bot.answer_callback_query(call.id, "This button has expired. Check “My orders”.")
     bot.answer_callback_query(call.id)
     if pieces[1] == "no":
-        return bot.send_message(uid, "Черновик отменён.")
+        return bot.send_message(uid, "Draft cancelled.")
     try:
         selection = dict(give=state["give"], get=state["get"], flow=state["flow"],
                          calc_mode=state.get("calc_mode", "direct"),
                          fromAmount=state["amount_give"], toAmount=state["amount_get"])
         result = submit(uid, state["quote_id"], state["wallet"], state.get("memo_tag", ""), True, selection)
         msg = {
-            "created": "Заявка создана. Реквизиты придут отдельным сообщением.",
-            "pending": "Заявка на ручной проверке. Пока не отправляйте средства.",
-        }.get(result["state"], "Создание в процессе.")
+            "created": "Order created. Details will arrive in a separate message.",
+            "pending": "Order under manual review. Do not send funds yet.",
+        }.get(result["state"], "Creating order.")
         safe_edit_message(uid, call.message.message_id, msg)
     except Problem as e:
         if e.code == "registration_required":
@@ -6807,8 +6821,8 @@ def on_refresh_order(call):
     oid = call.data.partition(":")[2]
     uid = call.from_user.id
     if not db.get_order(uid, oid):
-        return bot.answer_callback_query(call.id, "Заявка не найдена.")
-    bot.answer_callback_query(call.id, "Проверяю статус")
+        return bot.answer_callback_query(call.id, "Order not found.")
+    bot.answer_callback_query(call.id, "Checking status")
     item = sync_order(uid, oid)
     safe_edit_message(
         uid,
@@ -6824,8 +6838,8 @@ def on_repeat_order(call):
     uid = call.from_user.id
     r = db.get_order(uid, call.data.partition(":")[2])
     if not r or r["give"] not in ASSETS or r["get"] not in ASSETS:
-        return bot.answer_callback_query(call.id, "Заявка не найдена.")
-    bot.answer_callback_query(call.id, "Запрашиваю новую котировку")
+        return bot.answer_callback_query(call.id, "Order not found.")
+    bot.answer_callback_query(call.id, "Requesting a new quote")
     set_user_state(uid, dict(step="enter_amount", give=r["give"], get=r["get"], calc_mode=r["calc_mode"]))
     process_amount_value(uid, uid, r["amount_give"] if r["calc_mode"] == "direct" else r["amount_get"])
 
@@ -6842,8 +6856,8 @@ def on_search_asset(call):
     set_user_state(call.from_user.id, state)
     bot.send_message(
         call.message.chat.id,
-        "<b>Поиск актива или сети</b>\n━━━━━━━━━━━━━━\n"
-        "Введите часть названия, тикера или сети (например, <code>TRC20</code>, <code>SOL</code>, <code>Polygon</code> или <code>USDC</code>):",
+        "<b>Find an asset or network</b>\n━━━━━━━━━━━━━━\n"
+        "Enter part of the name, ticker or network (e.g., <code>TRC20</code>, <code>SOL</code>, <code>Polygon</code> or <code>USDC</code>):",
         parse_mode="HTML",
     )
     bot.answer_callback_query(call.id)
@@ -6871,7 +6885,7 @@ def on_search_asset_query(message):
     if not matched:
         bot.reply_to(
             message,
-            f"По запросу <code>{html.escape(message.text or '')}</code> ничего не найдено. Попробуйте другой тикер или сеть.",
+            f"Search for <code>{html.escape(message.text or '')}</code> returned no results. Try another ticker or network.",
             parse_mode="HTML",
         )
         return
@@ -6881,7 +6895,7 @@ def on_search_asset_query(message):
         set_user_state(message.from_user.id, state)
         bot.send_message(
             message.chat.id,
-            f"<b>Результаты поиска по «{html.escape(query)}» (получение)</b>\n━━━━━━━━━━━━━━\nВыберите актив:",
+            f"<b>Search results for “{html.escape(query)}” (receiving)</b>\n━━━━━━━━━━━━━━\nChoose an asset:",
             parse_mode="HTML",
             reply_markup=_currency_picker_keyboard(
                 items=matched,
@@ -6898,7 +6912,7 @@ def on_search_asset_query(message):
         set_user_state(message.from_user.id, state)
         bot.send_message(
             message.chat.id,
-            f"<b>Результаты поиска по «{html.escape(query)}» (отправка)</b>\n━━━━━━━━━━━━━━\nВыберите актив:",
+            f"<b>Search results for “{html.escape(query)}” (sending)</b>\n━━━━━━━━━━━━━━\nChoose an asset:",
             parse_mode="HTML",
             reply_markup=_currency_picker_keyboard(
                 items=matched,
@@ -6917,7 +6931,7 @@ def on_export_orders_json(call):
     with db._lock:
         orders = db.get_user_orders(uid,limit=terms(db._conn,uid)["history"])
     if not orders:
-        bot.answer_callback_query(call.id, "История заявок пуста.")
+        bot.answer_callback_query(call.id, "Your order history is empty.")
         return
     payload = json.dumps([public_order(it, False) for it in orders], ensure_ascii=False, indent=2).encode("utf-8")
     bio_file = io.BytesIO(payload)
@@ -6925,9 +6939,9 @@ def on_export_orders_json(call):
     bot.send_document(
         call.message.chat.id,
         bio_file,
-        caption=f"📄 Экспорт истории заявок Tynex ({len(orders)} шт.)",
+        caption=f"📄 Tynex order history ({len(orders)} orders)",
     )
-    bot.answer_callback_query(call.id, "Файл JSON отправлен")
+    bot.answer_callback_query(call.id, "JSON file sent")
 
 
 @bot.message_handler(commands=["block"])
@@ -6936,22 +6950,22 @@ def cmd_admin_block(message):
         return
     parts = (message.text or "").split(maxsplit=2)
     if len(parts) < 2 or not parts[1].isdigit():
-        bot.reply_to(message, "Формат: /block TELEGRAM_ID причина")
+        bot.reply_to(message, "Usage: /block TELEGRAM_ID reason")
         return
     actor_name = (
         f"@{message.from_user.username}"
         if message.from_user.username
-        else (message.from_user.first_name or "Администратор")
+        else (message.from_user.first_name or "Administrator")
     )
     if role_of(parts[1]):
-        return bot.reply_to(message, "Администратор защищён от блокировки.")
+        return bot.reply_to(message, "Administrators cannot be blocked.")
     db_set_block(
         parts[1],
-        parts[2] if len(parts) > 2 else "Подозрительная активность",
+        parts[2] if len(parts) > 2 else "Suspicious activity",
         message.from_user.id,
         actor_name=actor_name,
     )
-    bot.reply_to(message, f"Пользователь {parts[1]} заблокирован.")
+    bot.reply_to(message, f"User {parts[1]} blocked.")
 
 
 @bot.message_handler(commands=["unblock"])
@@ -6960,15 +6974,15 @@ def cmd_admin_unblock(message):
         return
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) < 2 or not parts[1].isdigit():
-        bot.reply_to(message, "Формат: /unblock TELEGRAM_ID")
+        bot.reply_to(message, "Usage: /unblock TELEGRAM_ID")
         return
     actor_name = (
         f"@{message.from_user.username}"
         if message.from_user.username
-        else (message.from_user.first_name or "Администратор")
+        else (message.from_user.first_name or "Administrator")
     )
     removed = db_unblock(parts[1], unblocked_by=message.from_user.id, actor_name=actor_name)
-    bot.reply_to(message, "Блокировка снята." if removed else "Пользователь не найден в списке блокировок.")
+    bot.reply_to(message, "User unblocked." if removed else "User not found on the blocklist.")
 
 
 @bot.message_handler(commands=["reply"])
@@ -6977,22 +6991,22 @@ def cmd_admin_ticket_reply(message):
         return
     parts = (message.text or "").split(maxsplit=2)
     if len(parts) < 3 or not parts[1].isdigit():
-        bot.reply_to(message, "Формат: /reply TICKET_ID текст ответа")
+        bot.reply_to(message, "Usage: /reply TICKET_ID reply text")
         return
     ticket = db_get_ticket(parts[1])
     if not ticket or not ticket.get("chat_id") or ticket["status"]=="queued":
-        bot.reply_to(message, "Тикет не найден или у него нет чата для ответа.")
+        bot.reply_to(message, "Ticket not found or no chat available for replies.")
         return
     try:
         bot.send_message(
             ticket["chat_id"],
-            f"<b>Ответ поддержки · тикет #{parts[1]}</b>\n━━━━━━━━━━━━━━\n{html.escape(parts[2])}",
+            f"<b>Support reply · ticket #{parts[1]}</b>\n━━━━━━━━━━━━━━\n{html.escape(parts[2])}",
             parse_mode="HTML",
         )
         db_close_ticket(parts[1])
-        bot.reply_to(message, "Ответ отправлен пользователю.")
+        bot.reply_to(message, "Reply sent to user.")
     except Exception:
-        bot.reply_to(message, "Не удалось отправить ответ: проверьте доступность сервиса")
+        bot.reply_to(message, "Could not send reply. Check service availability")
 
 
 @bot.message_handler(commands=["analytics"])
@@ -7001,10 +7015,10 @@ def cmd_admin_analytics(message):
         with db._lock:
             m = extended_metrics(db._conn, (utcnow()-timedelta(days=1)).isoformat(timespec="seconds"))
             pairs = popular_pairs(db._conn)
-        bot.reply_to(message, f"За 24 ч · открытий {m['app_open_24h']} · котировок {m['quotes_24h']} · "
-                     f"заявок {m['orders_created_24h']} · конверсия {m['conversion_24h']}%\n"
-                     f"Ошибок ChangeNOW {m['changenow_errors_24h']} · завершено всего {m['finished_all_time']}\n"
-                     f"Среднее время (с) {m['avg_completion_seconds'] or '—'} · комиссии {m['commission_all_time_by_asset'] or '—'}\n"
+        bot.reply_to(message, f"Last 24 h · opens {m['app_open_24h']} · quotes {m['quotes_24h']} · "
+                     f"orders {m['orders_created_24h']} · conversion {m['conversion_24h']}%\n"
+                     f"ChangeNOW errors {m['changenow_errors_24h']} · completed overall {m['finished_all_time']}\n"
+                     f"Average time (s) {m['avg_completion_seconds'] or '—'} · fees {m['commission_all_time_by_asset'] or '—'}\n"
                      + "\n".join(f"{r['give']} → {r['get']} · {r['count']}" for r in pairs))
         cmd_app(message)
 
@@ -7087,7 +7101,7 @@ def deliver(item):
                     or not premium(db._conn,uid) or db_blocked_in(db._conn,uid)):
                 return "skipped"
         end = parse_created_at(data["until"]).strftime("%d.%m.%Y %H:%M UTC")
-        return bot.send_message(int(uid),f"VIP заканчивается {end}. Продлить вручную — /vip. Автосписаний нет.")
+        return bot.send_message(int(uid),f"VIP expires on {end}. Renew manually with /vip. No automatic charges.")
     if kind in ("pending", "uncertain", "cancelled", "rejected", "expired", "declined"):
         qid = item["event_key"].rsplit(":", 1)[0]
         if not one("SELECT 1 FROM intents WHERE quote_id=? AND user_id=? AND state=? AND case_id IS ?",
@@ -7099,7 +7113,7 @@ def deliver(item):
         r = one("SELECT * FROM accounts WHERE user_id=?", (uid,))
         if not r or not r["promo_opt_in"] or vip(r)["hide_bot_ads"] or db_is_blocked(uid):
             return "skipped"
-        return bot.send_message(int(uid), data["text"] + "\n\nОтключить рассылку /unsubscribe")
+        return bot.send_message(int(uid), data["text"] + "\n\nUnsubscribe /unsubscribe")
     if item["order_id"]:
         order = db.get_order(uid, item["order_id"])
         if not order:
@@ -7117,7 +7131,7 @@ def deliver(item):
         if kind == "status" and order["status"] != data["status"]:
             return
         template=rules().get("reminder" if kind=="stale" else "status")
-        txt = render_order_card_text(order, template or "Обновление заявки")
+        txt = render_order_card_text(order, template or "Order update")
         return bot.send_message(
             int(uid),
             txt,
@@ -7126,14 +7140,14 @@ def deliver(item):
             disable_web_page_preview=True,
         )
     msg = {
-        "linked": "Регистрация подтверждена. Нажмите «🔄 Обменять».",
+        "linked": "Registration confirmed. Tap “🔄 Swap”.",
         "uncertain": UNKNOWN,
-        "pending": "Идёт ручная проверка. Не отправляйте средства до создания заявки. Отмена до одобрения /cancel_aml "
+        "pending": "Manual review in progress. Do not send funds until your order is created. To cancel before approval, send /cancel_aml "
         + str(data.get("case", "")),
-        "cancelled": "Проверка отменена. Заявка ChangeNOW не создавалась.",
-        "rejected": rules().get("rejected") or "Заявка отклонена. Подробности в поддержке Tynex.",
+        "cancelled": "Review cancelled. No ChangeNOW order was created.",
+        "rejected": rules().get("rejected") or "Order rejected. Contact Tynex support for details.",
         "expired": EXPIRED,
-        "declined": "Заявка не создана. Проверьте реквизиты, лимиты и обновите расчёт.",
+        "declined": "Order not created. Check transfer details and limits, then refresh your quote.",
     }.get(kind)
     if msg:
         bot.send_message(int(uid), (f"AML-{data['case']} · " if data.get("case") else "") + msg)
@@ -7194,7 +7208,7 @@ with tx() as c:
     # Staff changes take effect immediately. Environment exclusions are loaded at startup.
     test_ids = {x.strip() for x in os.getenv("TYNEX_TEST_IDS", "").split(",") if x.strip()}
     if any(not re.fullmatch(r"[1-9][0-9]{0,15}", x) for x in test_ids):
-        raise RuntimeError("Проверьте TYNEX_TEST_IDS")
+        raise RuntimeError("Check TYNEX_TEST_IDS")
     c.execute("CREATE TEMP TABLE excluded_ids(uid TEXT PRIMARY KEY)")
     c.executemany("INSERT INTO excluded_ids VALUES(?)", [(uid,) for uid in ADMIN_IDS | test_ids])
     c.execute("""CREATE TEMP VIEW customers AS SELECT user_id FROM accounts a
@@ -7229,7 +7243,7 @@ def backup_watcher_loop():
             db.backup_to(BACKUPS_DIR, keep_last=KEEP_BACKUPS_COUNT)
             verification = db.verify_latest_backup(BACKUPS_DIR)
             if not verification.get("ok"):
-                raise RuntimeError(verification.get("message") or "Тест восстановления не пройден")
+                raise RuntimeError(verification.get("message") or "Test restore failed")
             print("[Tynex] backup_ok")
         except Exception:
             monitor("backup_error")
@@ -7241,7 +7255,7 @@ def run_polling_forever():
     retry_delay = 5
     while not stopping.is_set():
         try:
-            print("Tynex запущен...")
+            print("Tynex started...")
             bot.infinity_polling(skip_pending=False, timeout=30, long_polling_timeout=25)
             retry_delay = 5
         except Exception:
@@ -7268,7 +7282,7 @@ def accept_chat(uid):
     if warn:
         monitor("chat_rate_limit", uid)
         bot.send_message(
-            uid, "Слишком быстро. Можно отправлять одно сообщение раз в 3 секунды. Повторите чуть позже."
+            uid, "Please wait. You can send one message every 3 seconds. Try again shortly."
         )
     return False
 
@@ -7319,13 +7333,13 @@ def unlock_staff():
     code = str(body().get("code", ""))
     secret = otp_secret(uid).rstrip("=")
     if not secret or not re.fullmatch("[0-9]{6}", code):
-        raise Problem("Введите шесть цифр из приложения.", 403, "otp_required")
+        raise Problem("Enter the six digits from your app.", 403, "otp_required")
     try:
         seed = base64.b32decode(secret + "=" * (-len(secret) % 8))
         if len(seed) < 16:
             raise ValueError
     except (ValueError, TypeError):
-        raise Problem("Проверьте конфигурацию второго фактора.", 503)
+        raise Problem("Check the two-factor authentication settings.", 503)
     counter = int(time.time()) // 30
     for step in (counter, counter - 1, counter + 1):
         block = hmac.digest(seed, step.to_bytes(8, "big"), "sha1")
@@ -7337,10 +7351,10 @@ def unlock_staff():
                     "INSERT OR IGNORE INTO management_actions VALUES(?,?,?)",
                     (uid, "otp:" + str(step), now_str()),
                 ).rowcount:
-                    raise Problem("Код уже использован. Дождитесь следующего.", 403, "otp_required")
+                    raise Problem("Code already used. Wait for the next one.", 403, "otp_required")
                 db._insert_admin_audit_locked(uid, "Admin", "console.login", "user", uid)
             return jsonify(ok=True, session=staff_session(uid))
-    raise Problem("Код не подошёл. Проверьте время на устройстве.", 403, "otp_required")
+    raise Problem("Incorrect code. Check your device clock.", 403, "otp_required")
 
 
 class ChatErrors(telebot.ExceptionHandler):
@@ -7354,27 +7368,27 @@ bot.exception_handler = ChatErrors()
 
 def staff_guard(uid, endpoint):
     if str(uid) != TYNEX_OWNER_ID:
-        raise Problem("Центр доступен только владельцу.",403,"role_denied")
+        raise Problem("Only the owner can access the control center.",403,"role_denied")
     role = role_of(uid)
     if endpoint == "unlock_staff" and role:
         return
     if otp_secret(uid) and not hmac.compare_digest(
         request.headers.get("X-Admin-Session", "").encode(), staff_session(uid).encode()
     ):
-        raise Problem("Нужен второй фактор.", 403, "otp_required")
+        raise Problem("Two-factor authentication required.", 403, "otp_required")
     if role in ("SuperAdmin", "Admin"):
         return
     if role in ("Viewer", "Operator") and endpoint == "console_read":
         return
     if role == "Operator" and endpoint == "console_write":
         return
-    raise Problem("Для действия недостаточно прав.", 403, "role_denied")
+    raise Problem("Insufficient permissions for this action.", 403, "role_denied")
 
 
 def check_module(module):
     cfg = rules()
     if cfg.get("maintenance") or cfg.get(module) or (module == "pause_fixed" and cfg.get("pause_exchange")):
-        raise Problem("Раздел временно на обслуживании.", 503, "maintenance")
+        raise Problem("This section is under maintenance.", 503, "maintenance")
 
 
 def rules(c=None):
@@ -7391,17 +7405,17 @@ def local_limits(a, b, low, high, c=None):
     cfg = rules(c)
     if cfg.get("maintenance") or cfg.get("pause_exchange"):
         raise Problem(
-            "Обмен временно остановлен. Уже созданные заявки продолжают отслеживаться.", 503, "maintenance"
+            "Swaps paused. Existing orders are still being tracked.", 503, "maintenance"
         )
     custom = cfg.get("pairs", {}).get(a + " → " + b, {})
     if custom.get("disabled"):
-        raise Problem("Направление временно отключено.", 422)
+        raise Problem("Route temporarily disabled.", 422)
     if custom.get("min"):
         low = max(low, Decimal(custom["min"]))
     if custom.get("max"):
         high = min(high, Decimal(custom["max"])) if high is not None else Decimal(custom["max"])
     if high is not None and low > high:
-        raise Problem("Нет доступной суммы по этому направлению.", 422)
+        raise Problem("No amount available for this route.", 422)
     return dict(minAmount=low, maxAmount=high)
 
 
@@ -7476,11 +7490,11 @@ def summary(c, since):
         ),
         environment={
             "SQLite": "OK",
-            "Firebase": "настроен" if FIREBASE_PROJECT_ID and FIREBASE_API_KEY and jwt else "не настроен",
-            "ChangeNOW": "ключ задан" if CHANGENOW_API_KEY else "нет ключа",
+            "Firebase": "configured" if FIREBASE_PROJECT_ID and FIREBASE_API_KEY and jwt else "not configured",
+            "ChangeNOW": "key configured" if CHANGENOW_API_KEY else "missing key",
             "Telegram": "polling",
-            "Индексатор": "настроен" if CHAIN_URL else "отключён",
-            "Повторы доставки": c.execute(
+            "Indexer": "configured" if CHAIN_URL else "disabled",
+            "Delivery retries": c.execute(
                 "SELECT count(*) FROM notification_outbox WHERE status='pending' AND attempts>0"
             ).fetchone()[0],
         },
@@ -7532,7 +7546,7 @@ def console_users(c, b, role, offset):
         card = dict(r, role=role_of(uid, c), **flags(c, uid))
         if role == "Viewer":
             card.pop("username", None)
-            card["reason"] = "Блокировка" if r["reason"] else None
+            card["reason"] = "Block" if r["reason"] else None
         if uid == term:
             card["daily_limit"], card["used"] = usage(c, uid)
             card.update(
@@ -7581,14 +7595,14 @@ def console_orders(c, b, role, offset):
             try:
                 dt = datetime.strptime(b[key], "%Y-%m-%d") + timedelta(days=int(key == "end"))
             except (TypeError, ValueError, OverflowError):
-                raise Problem("Проверьте даты.")
+                raise Problem("Check the dates.")
             where.append("o.created_at" + op + "?")
             args.append(dt.date().isoformat())
     for key, op in (("min", ">="), ("max", "<=")):
         if b.get(key):
             v = str(b[key]).replace(",", ".")
             if not re.fullmatch(r"[0-9]{1,24}(?:\.[0-9]{1,24})?", v):
-                raise Problem("Проверьте сумму.")
+                raise Problem("Check the amount.")
             c.create_function(
                 "amount_cmp", 2, lambda x, y: int(Decimal(x) > Decimal(y)) - int(Decimal(x) < Decimal(y))
             )
@@ -7684,20 +7698,20 @@ def console_read():
     page = b.get("page")
     offset = b.get("offset", 0)
     if type(offset) != int or not 0 <= offset <= 10000000:
-        raise Problem("Проверьте страницу.")
+        raise Problem("Check the page.")
     with db._lock:
         c = db._conn
         role = role_of(request.tg_user["id"], c)
         if not role:
-            raise Problem("Доступ отозван.", 403)
+            raise Problem("Access revoked.", 403)
         if page == "ticket" and role == "Viewer":
-            raise Problem("Недостаточно прав.", 403)
+            raise Problem("Insufficient permissions.", 403)
         if page == "rules" and role not in ("SuperAdmin", "Admin"):
-            raise Problem("Недостаточно прав.", 403)
+            raise Problem("Insufficient permissions.", 403)
         if page == "overview":
             days = b.get("days", 1)
             if type(days) != int or days not in (0, 1, 7, 30):
-                raise Problem("Проверьте период.")
+                raise Problem("Check the period.")
             since = (utcnow().date() - timedelta(days=days - 1)).isoformat() if days else ""
             data = summary(c, since)
         elif page == "users":
@@ -7711,12 +7725,12 @@ def console_read():
                 (str(b.get("ticket", "")),),
             ).fetchone()
             if not ticket:
-                raise Problem("Обращение не найдено.", 404)
+                raise Problem("Request not found.", 404)
             data = dict(ticket=dict(ticket))
         elif page == "rules":
             data = dict(config=rules(c), assets=list(ASSETS))
         else:
-            raise Problem("Раздел не найден.")
+            raise Problem("Section not found.")
     return jsonify(ok=True, role=role, **data)
 
 
@@ -7726,10 +7740,10 @@ def console_photo():
 
     tid = body().get("ticket")
     if type(tid) != int or not 0 < tid < 2**63:
-        raise Problem("Укажите обращение.")
+        raise Problem("Specify the request.")
     ticket = db_get_ticket(tid)
     if not ticket or not ticket["photo_id"]:
-        raise Problem("Вложение не найдено.", 404)
+        raise Problem("Attachment not found.", 404)
     try:
         f = bot.get_file(ticket["photo_id"])
         if not f.file_size or f.file_size > 2000000:
@@ -7738,7 +7752,7 @@ def console_photo():
         if not data.startswith(bytes.fromhex("ffd8ff")) or len(data) > 2000000:
             raise ValueError
     except Exception:
-        raise Problem("Не удалось получить фото из Telegram.", 502) from None
+        raise Problem("Could not get the photo from Telegram.", 502) from None
     with tx():
         db._insert_admin_audit_locked(request.tg_user["id"], "Admin", "ticket.preview", "ticket", tid)
     return jsonify(ok=True, image=base64.b64encode(data).decode("ascii"))
@@ -7751,9 +7765,9 @@ def setting_update(c, b):
         pair_params(a, z, "standard")
         low, high = [str(b.get(k, "")).strip().replace(",", ".") for k in ("min", "max")]
         if any(v and not re.fullmatch(r"[0-9]{1,23}(?:\.[0-9]{1,18})?", v) for v in (low, high)):
-            raise Problem("Укажите положительные лимиты.")
+            raise Problem("Enter positive limits.")
         if high and Decimal(high) <= Decimal(0) or low and high and Decimal(low) > Decimal(high):
-            raise Problem("Проверьте диапазон.")
+            raise Problem("Check the range.")
         cfg.setdefault("pairs", {})[a + " → " + z] = dict(
             min=low, max=high, disabled=b.get("disabled") is True
         )
@@ -7763,10 +7777,10 @@ def setting_update(c, b):
         for key in ("welcome", "rejected", "status", "reminder"):
             cfg[key] = str(b.get(key, "")).strip()
             if len(cfg[key]) > 400:
-                raise Problem("Максимум 400 символов на шаблон.")
+                raise Problem("Maximum 400 characters per template.")
         for key, lo, hi in (("ttl", 15, 90), ("poll", 15, 90), ("alert", 1, 100)):
             if type(b.get(key)) != int or not lo <= b[key] <= hi:
-                raise Problem("Проверьте таймеры и порог.")
+                raise Problem("Check the timers and threshold.")
             cfg[key] = b[key]
     c.execute(
         "INSERT OR REPLACE INTO system_settings VALUES('console',?,?)",
@@ -7783,34 +7797,34 @@ def console_write():
     actor = request.tg_user["id"]
     key, action = str(b.get("key", "")), str(b.get("action", ""))
     if not re.fullmatch("[a-f0-9]{32}", key) or b.get("confirmed") is not True:
-        raise Problem("Подтвердите действие.")
+        raise Problem("Confirm the action.")
     target = str(b.get("target", "")).strip()[:64]
     note = str(b.get("note", "")).strip()
     if len(note) > 1000:
-        raise Problem("Максимум 1000 символов.")
+        raise Problem("Maximum 1,000 characters.")
     before, after = None, None
     with tx() as c:
         role = role_of(actor, c)
         if role not in ("SuperAdmin", "Admin") and not (
             role == "Operator" and action in ("note", "assign", "sync", "close", "notify", "reply")
         ):
-            raise Problem("Недостаточно прав.", 403)
+            raise Problem("Insufficient permissions.", 403)
         if not c.execute(
             "INSERT OR IGNORE INTO management_actions VALUES(?,?,?)", (actor, key, now_str())
         ).rowcount:
-            raise Problem("Это действие уже принято. Обновите данные.", 409)
+            raise Problem("Action already accepted. Refresh the data.", 409)
         if action in ("role", "ban", "unban", "reset", "notify", "limit"):
             if not re.fullmatch("[1-9][0-9]{0,15}", target) or not account(c, target):
-                raise Problem("Пользователь не найден.")
+                raise Problem("User not found.")
             previous = role_of(target, c)
             if action != "notify" and (target in ADMIN_IDS or previous and role != "SuperAdmin"):
-                raise Problem("Защищённая учётная запись.", 403)
+                raise Problem("Protected account.", 403)
         if action == "role":
             new = b.get("role")
             if role != "SuperAdmin" or new not in ("", "Admin", "Operator", "Viewer"):
-                raise Problem("Права выдаёт только владелец.", 403)
+                raise Problem("Only the owner can grant permissions.", 403)
             if db_blocked_in(c, target):
-                raise Problem("Сначала снимите блокировку.")
+                raise Problem("Unblock the user first.")
             before, after = previous, new
             c.execute("DELETE FROM staff WHERE uid=?", (target,))
             if new:
@@ -7818,7 +7832,7 @@ def console_write():
         elif action == "limit":
             limit = b.get("limit")
             if type(limit) != int or not 0 <= limit <= 100000:
-                raise Problem("Допустимый лимит от 0 до 100000.")
+                raise Problem("Allowed limit from 0 to 100000.")
             before, after = usage(c, target)[0], limit
             c.execute(
                 "INSERT INTO directory(uid,daily_limit) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET daily_limit=excluded.daily_limit",
@@ -7830,7 +7844,7 @@ def console_write():
             if action == "ban":
                 hours = b.get("hours", 0)
                 if not note or type(hours) != int or not 0 <= hours <= 87600:
-                    raise Problem("Укажите причину и срок блокировки в часах.")
+                    raise Problem("Specify the reason and block duration in hours.")
                 until = (utcnow() + timedelta(hours=hours)).isoformat(timespec="seconds") if hours else ""
                 c.execute(
                     "INSERT OR REPLACE INTO blocked_users(user_id,reason,blocked_at,blocked_by,expires) VALUES(?,?,?,?,?)",
@@ -7845,7 +7859,7 @@ def console_write():
         elif action in ("note", "assign", "close", "sync"):
             order = c.execute("SELECT user_id,status FROM orders WHERE order_id=?", (target,)).fetchone()
             if not order:
-                raise Problem("Нет такой заявки.", 404)
+                raise Problem("No such order.", 404)
             c.execute("INSERT OR IGNORE INTO work_items(oid) VALUES(?)", (target,))
             before = dict(c.execute("SELECT * FROM work_items WHERE oid=?", (target,)).fetchone())
             if action == "assign":
@@ -7853,11 +7867,11 @@ def console_write():
                 if (role == "Operator" and operator != actor) or (
                     operator and role_of(operator, c) not in ("Operator", "Admin", "SuperAdmin")
                 ):
-                    raise Problem("Укажите ID сотрудника.")
+                    raise Problem("Enter the staff ID.")
                 c.execute("UPDATE work_items SET operator=?,stage='open' WHERE oid=?", (operator, target))
             if action in ("note", "close"):
                 if not note:
-                    raise Problem("Добавьте заметку.")
+                    raise Problem("Add a note.")
                 c.execute("INSERT INTO team_notes VALUES(?,?,?,?)", (target, actor, now_str(), note))
                 if action == "close":
                     c.execute("UPDATE work_items SET stage='closed' WHERE oid=?", (target,))
@@ -7867,7 +7881,7 @@ def console_write():
         elif action in ("cancel", "revision"):
             r = c.execute("SELECT * FROM intents WHERE case_id=? AND state='pending'", (target,)).fetchone()
             if not r or not note:
-                raise Problem("Нужна активная проверка и причина.", 409)
+                raise Problem("An active review and a reason are required.", 409)
             before, after = "pending", dict(state="cancelled", reason=note)
             finish_intent(c, r["quote_id"], "cancelled")
             c.execute(
@@ -7875,7 +7889,7 @@ def console_write():
                 (now_str(), actor, note, target),
             )
             message = (
-                "Рассчитайте новую заявку с исправлениями" if action == "revision" else "Проверка отменена"
+                "Request a new quote with the corrections" if action == "revision" else "Review cancelled"
             )
             queue(
                 c, r["user_id"], "case:" + key, "system", data={"text": f"AML-{target} · {message}. {note}"}
@@ -7891,7 +7905,7 @@ def console_write():
                 or not note
                 or not ticket["user_id"].isdigit()
             ):
-                raise Problem("Нужны открытый тикет и текст ответа.", 409)
+                raise Problem("An open ticket and reply text are required.", 409)
             c.execute(
                 "UPDATE support_tickets SET status='queued',updated_at=? WHERE ticket_id=?",
                 (now_str(), target),
@@ -7901,21 +7915,21 @@ def console_write():
                 ticket["user_id"],
                 "notice:" + key + ":" + ticket["user_id"],
                 "system",
-                data={"text": f"Ответ поддержки · #{target}\n{note}", "ticket": target},
+                data={"text": f"Support reply · #{target}\n{note}", "ticket": target},
             )
             before, after = ticket["status"], "queued"
         elif action in ("notify", "broadcast"):
             if not note:
-                raise Problem("Введите текст.")
+                raise Problem("Enter text.")
             stamp = now_str()
             if b.get("at"):
                 dt = provider_date(b["at"])
                 if not utcnow() < dt < utcnow() + timedelta(days=366):
-                    raise Problem("Выберите время в течение года.")
+                    raise Problem("Choose a time within one year.")
                 stamp = dt.isoformat(timespec="seconds")
             segment = b.get("segment", "all")
             if segment not in ("all", "registered", "guest", "vip"):
-                raise Problem("Проверьте аудиторию.")
+                raise Problem("Check the audience.")
             if action == "notify":
                 recipients = [target]
             else:
@@ -7932,7 +7946,7 @@ def console_write():
                     )
                 ]
             if not recipients:
-                raise Problem("Нет подписчиков в сегменте.")
+                raise Problem("No subscribers in this segment.")
             for uid in recipients:
                 event = "notice:" + key + ":" + uid
                 queue(c, uid, event, "promo" if action == "broadcast" else "system", data={"text": note})
@@ -7943,7 +7957,7 @@ def console_write():
                 total=len(recipients), scheduled=stamp, segment=segment, batch=key, digest=digest(note)
             )
         else:
-            raise Problem("Действие недоступно.")
+            raise Problem("Action unavailable.")
         if action in ("ban", "reset", "role"):
             c.execute(
                 "INSERT INTO directory(uid,revoked) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET revoked=excluded.revoked",
@@ -8001,7 +8015,7 @@ def console_health():
         except Exception:
             return False
 
-    names = ["Telegram", "ChangeNOW", "Firebase · сертификаты", "Stripe Checkout"]
+    names = ["Telegram", "ChangeNOW", "Firebase · certificates", "Stripe Checkout"]
     with ThreadPoolExecutor(len(names)) as pool:
         return jsonify(ok=True, checks=dict(zip(names, pool.map(probe, names))))
 
@@ -8010,7 +8024,7 @@ def console_health():
 STANDARD = Decimal(os.getenv("STANDARD_FEE_PERCENT","0.4"))
 HALF = STANDARD / 2
 if not 0 < STANDARD < 100 or Decimal(os.getenv("VIP_FEE_PERCENT",str(HALF))) != HALF:
-    raise RuntimeError("VIP_FEE_PERCENT должен составлять половину STANDARD_FEE_PERCENT")
+    raise RuntimeError("VIP_FEE_PERCENT must be half of STANDARD_FEE_PERCENT")
 # ChangeNOW includes the partner fee in its quote. Never deduct it a second time.
 VIP_KEY = os.getenv("CHANGENOW_VIP_API_KEY","").strip() or CHANGENOW_API_KEY
 VIP_DISCOUNT_ENABLED = VIP_KEY != CHANGENOW_API_KEY
@@ -8021,7 +8035,7 @@ PLANS = {}
 for code, days, price in (("1m",30,9),("6m",180,45),("1y",365,79)):
     cents = Decimal(os.getenv("VIP_PRICE_"+code.upper()+"_EUR",str(price))) * 100
     if cents <= 0 or cents != int(cents):
-        raise RuntimeError("Проверьте цены VIP")
+        raise RuntimeError("Check prices for VIP")
     PLANS[code] = (days,int(cents),os.getenv("STRIPE_PRICE_"+code.upper(),"").strip())
 
 with tx() as c:
@@ -8049,27 +8063,27 @@ def check_tier(c,uid,q=None):
     t = terms(c,uid)
     if q is not None and (q.get("partnerVIP") != t["active"] or q.get("feePercent") != t["fee"]
                           or q.get("usesVipKey", q.get("partnerVIP")) != (t["active"] and VIP_DISCOUNT_ENABLED)):
-        raise Problem("Условия изменились. Пересчитайте обмен.",409)
+        raise Problem("Conditions changed. Refresh the quote.",409)
     return t
 
 def subscription_change(c,uid,actor,action,days,ref):
     if actor != "stripe" and actor not in ADMIN_IDS:
-        raise Problem("Нет доступа.",403)
+        raise Problem("Access denied.",403)
     if days:
         require_exchange(uid,c)
     row = account(c,uid)
     if not row:
-        raise Problem("Профиль не найден.")
+        raise Problem("Profile not found.")
     old = row["vip_until"]
     try:
         until = (max(utcnow(),parse_created_at(old) or utcnow())+timedelta(days=days)) if days else None
     except OverflowError:
-        raise Problem("Слишком большой срок.") from None
+        raise Problem("Duration too long.") from None
     end = until.isoformat() if until else None
     c.execute("UPDATE accounts SET vip_until=?,revision=revision+1 WHERE user_id=?",(end,uid))
     db._insert_admin_audit_locked(actor,"Provider" if actor=="stripe" else "Admin","vip."+action,
         "user",uid,dict(vip_until=old),dict(vip_until=end,reference=ref))
-    msg = "VIP активна до "+until.strftime("%d.%m.%Y %H:%M UTC") if until else "VIP отключена. Действуют стандартные условия."
+    msg = "VIP active until "+until.strftime("%d.%m.%Y %H:%M UTC") if until else "VIP disabled. Standard terms apply."
     queue(c,uid,"vip:"+ref,"system",data={"text":msg})
     return msg
 
@@ -8092,7 +8106,7 @@ def vip_config_errors(plan=None):
     for code, (_, _, price_id) in PLANS.items():
         if (plan is None or plan == code) and not price_id:
             missing.append("STRIPE_PRICE_" + code.upper())
-    return "Не заданы " + ", ".join(missing) if missing else ""
+    return "Missing " + ", ".join(missing) if missing else ""
 
 
 def stripe_call(path,data=None,key=None):
@@ -8111,24 +8125,24 @@ def stripe_call(path,data=None,key=None):
             if key and r.status_code in (400,401,403,404):
                 with tx() as c:
                     c.execute("UPDATE vip_invoices SET status='failed' WHERE id=? AND sid IS NULL AND status='pending'",(key,))
-            raise Problem("Stripe отклонил запрос. Проверьте счёт позже.",503,"stripe_http_error")
+            raise Problem("Stripe rejected the request. Check the invoice later.",503,"stripe_http_error")
         return r.json()
     except (ValueError,requests.RequestException) as exc:
         logging.error("vip_stripe %s", type(exc).__name__)
-        raise Problem("Stripe недоступен. Проверьте счёт позже.",503,"stripe_unavailable") from None
+        raise Problem("Stripe is unavailable. Check the invoice later.",503,"stripe_unavailable") from None
 
 def reconcile(i,s):
     if (s.get("client_reference_id")!=i["id"] or s.get("currency")!="eur" or
         s.get("amount_total")!=i["cents"] or s.get("mode")!="payment" or
         s.get("metadata",{}).get("uid")!=i["uid"] or not re.fullmatch("cs_[a-zA-Z0-9_]+",s.get("id",""))):
-        raise Problem("Данные счёта Stripe не совпали. Оплата остановлена.",409)
+        raise Problem("Stripe invoice details do not match. Payment stopped.",409)
     url=s.get("url") or ""
     if url and not url.startswith("https://checkout.stripe.com/"):
-        raise Problem("Неверная ссылка Stripe.",502)
+        raise Problem("Invalid Stripe link.",502)
     with tx() as c:
         row=c.execute("SELECT * FROM vip_invoices WHERE id=?",(i["id"],)).fetchone()
         if row["sid"] and row["sid"]!=s["id"]:
-            raise Problem("Сессия не совпала.",409)
+            raise Problem("Session mismatch.",409)
         if row["status"]=="paid":
             return
         c.execute("UPDATE vip_invoices SET sid=?,url=?,checked=? WHERE id=?",
@@ -8141,9 +8155,9 @@ def reconcile(i,s):
 
 def approve(c,i,actor):
     if not i or i["status"]=="paid":
-        raise Problem("Счёт отсутствует или уже подтверждён.")
+        raise Problem("Invoice missing or already confirmed.")
     if actor!="stripe" and (actor not in ADMIN_IDS or i["status"]!="pending" or not i["sid"] or i["expires"]<=time.time()):
-        raise Problem("Подтверждать можно только действующий счёт.")
+        raise Problem("Only a valid invoice can be approved.")
     msg=subscription_change(c,i["uid"],actor,"approve",i["days"],i["id"])
     c.execute("UPDATE vip_invoices SET status='paid',paid_at=? WHERE id=?",(int(time.time()),i["id"]))
     return msg
@@ -8153,16 +8167,16 @@ def vip_invoice():
     uid=request.tg_user["id"]
     plan=body().get("plan")
     if not isinstance(plan,str) or plan not in PLANS:
-        raise Problem("Выберите тариф.")
+        raise Problem("Choose a plan.")
     days,cents,price=PLANS[plan]
     with tx() as c:
         require_exchange(uid,c)
         issue = vip_config_errors(plan)
         if issue:
             logging.error("vip_config plan=%s %s", plan, issue)
-            message = "Оплата VIP временно недоступна. Обратитесь в поддержку."
+            message = "VIP payment is temporarily unavailable. Contact support."
             if uid == TYNEX_OWNER_ID:
-                message = "Проверьте переменные Render. " + issue + "."
+                message = "Check variables in Render. " + issue + "."
             raise Problem(message,503,"vip_config")
         expire_invoices(c)
         now=int(time.time())
@@ -8187,7 +8201,7 @@ def check_payment(uid,iid):
     with tx() as c:
         i=c.execute("SELECT * FROM vip_invoices WHERE uid=? AND id=?",(uid,iid)).fetchone()
         if not i:
-            raise Problem("Счёт не найден.",404)
+            raise Problem("Invoice not found.",404)
         if not i["sid"] or i["status"] in ("paid","failed") or time.time()-i["checked"]<10:
             return
         c.execute("UPDATE vip_invoices SET checked=? WHERE id=?",(int(time.time()),iid))
@@ -8212,7 +8226,7 @@ def vip_alerts():
         require_exchange(uid,c)
         enabled=body().get("enabled")
         if not premium(c,uid) or type(enabled)!=bool:
-            raise Problem("Нужна активная подписка.",403)
+            raise Problem("An active subscription is required.",403)
         c.execute("UPDATE accounts SET vip_alerts=? WHERE user_id=?",(enabled,uid))
     return jsonify(ok=True)
 
@@ -8276,36 +8290,36 @@ def vip_command(message):
                 return registration_prompt(actor,"vip")
             with db._lock:
                 v=vip(account(db._conn,actor))
-            status=("Активна до "+parse_created_at(v["vip_until"]).strftime("%d.%m.%Y %H:%M UTC")) if v["is_vip"] else "Не активна"
+            status=("Active until "+parse_created_at(v["vip_until"]).strftime("%d.%m.%Y %H:%M UTC")) if v["is_vip"] else "Inactive"
             kb=types.InlineKeyboardMarkup()
-            kb.add(types.InlineKeyboardButton("VIP · Тарифы",web_app=types.WebAppInfo(url=section_link("vip"))))
-            fee_text = (f"VIP снижает комиссию вдвое — с {STANDARD}% до {VIP_FEE}%."
-                        if VIP_DISCOUNT_ENABLED else "Сейчас комиссия с VIP и без него одинаковая.")
-            return bot.send_message(int(actor),f"VIP · {status}\nВаша комиссия {VIP_FEE if v['is_vip'] else STANDARD}%. Обмен доступен без VIP. {fee_text}",reply_markup=kb)
+            kb.add(types.InlineKeyboardButton("VIP · Plans",web_app=types.WebAppInfo(url=section_link("vip"))))
+            fee_text = (f"VIP halves the fee from {STANDARD}% to {VIP_FEE}%."
+                        if VIP_DISCOUNT_ENABLED else "The fee is currently the same with or without VIP.")
+            return bot.send_message(int(actor),f"VIP · {status}\nYour fee is {VIP_FEE if v['is_vip'] else STANDARD}%. Swaps are available without VIP. {fee_text}",reply_markup=kb)
         if actor not in ADMIN_IDS:
-            raise Problem("Доступ запрещён.")
+            raise Problem("Access denied.")
         if len(parts)!=(3 if cmd=="/vip_grant" else 2):
-            raise Problem("Формат: /vip_grant ID дни, /vip_revoke ID, /vip_info ID, /vip_approve счёт")
+            raise Problem("Usage: /vip_grant ID days, /vip_revoke ID, /vip_info ID, /vip_approve invoice")
         target=parts[1]
         ref=f"chat:{actor}:{message.message_id}"
         with tx() as c:
             if cmd=="/vip_info":
                 a=account(c,target)
                 if not a:
-                    raise Problem("Профиль не найден.")
+                    raise Problem("Profile not found.")
                 history=invoices(c,target)[:6]
-                msg=f"Регистрация: {flags(c,target)['is_registered']} · VIP до {a['vip_until'] or '—'}\n"+("\n".join(
-                    f"{r['id']} · €{r['cents']/100:.2f} · {r['status']}" for r in history) or "Счетов нет")
+                msg=f"Registered: {flags(c,target)['is_registered']} · VIP until {a['vip_until'] or '—'}\n"+("\n".join(
+                    f"{r['id']} · €{r['cents']/100:.2f} · {r['status']}" for r in history) or "No invoices")
                 db._insert_admin_audit_locked(actor,"Admin","vip.info","user",target)
             elif cmd=="/vip_approve":
                 msg=approve(c,c.execute("SELECT * FROM vip_invoices WHERE id=?",(target,)).fetchone(),actor)
             else:
                 if not re.fullmatch("[1-9][0-9]{0,15}",target):
-                    raise Problem("Неверный ID.")
+                    raise Problem("Invalid ID.")
                 if cmd=="/vip_grant" and not re.fullmatch("[1-9][0-9]{0,6}",parts[2]):
-                    raise Problem("Укажите положительное число дней.")
+                    raise Problem("Enter a positive number of days.")
                 if not c.execute("INSERT OR IGNORE INTO vip_commands VALUES(?)",(ref,)).rowcount:
-                    raise Problem("Уже выполнено.")
+                    raise Problem("Already completed.")
                 msg=subscription_change(c,target,actor,cmd[5:],int(parts[2]) if cmd=="/vip_grant" else 0,ref)
     except Problem as exc:
         msg=str(exc)
