@@ -1964,12 +1964,21 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             <button class="seg-btn active" data-tab="swapPane" type="button">Обмен</button>
             <button class="seg-btn" data-tab="addrPane" type="button">Адреса</button>
             <button class="seg-btn" data-tab="histPane" type="button">История</button>
-            <button id="burger" aria-controls="moreMenu" aria-expanded="false" aria-label="Меню">☰</button>
-          </nav><div id="moreMenu" hidden>
-            <button id="openControl" class="seg-btn" data-tab="control" type="button" hidden>Центр управления</button>
-            <button id="learnTopBtn" class="seg-btn" data-tab="learnPane" type="button">Гид</button>
-            <button id="supportTopBtn" class="seg-btn" data-tab="supportPane" type="button">Поддержка</button>
-            <button class="seg-btn" data-tab="vipPane">★ VIP <small id="vipBadge">—</small></button>
+            <button type="button" id="burger" aria-controls="moreMenu" aria-expanded="false" aria-label="Меню">
+              <span></span><span></span><span></span>
+            </button>
+          </nav>
+          <div class="menu-slide">
+            <div id="moreMenu" inert aria-hidden="true">
+              <button id="openControl" class="seg-btn" data-tab="control" type="button" hidden>Центр управления</button>
+              <button id="learnTopBtn" class="seg-btn" data-tab="learnPane" type="button">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Гид
+              </button>
+              <button id="supportTopBtn" class="seg-btn" data-tab="supportPane" type="button">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 14v-3a9 9 0 0 1 18 0v5q0 5-6 5h-3"/><rect x="3" y="11" width="4" height="7" rx="2"/><rect x="17" y="11" width="4" height="7" rx="2"/></svg>Поддержка
+              </button>
+              <button class="seg-btn" type="button" data-tab="vipPane"><span aria-hidden="true">★</span> VIP <small id="vipBadge">—</small></button>
+            </div>
           </div>
         </div>
       </header>
@@ -2505,11 +2514,69 @@ body:has(#control[open]){overflow:hidden}
 .top-bar,.nav-strip{overflow:visible;position:relative;z-index:20}
 .nav-strip>.seg{grid-template-columns:repeat(3,minmax(0,1fr)) 42px!important}
 #cabinetIcon,#burger{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:#ffffff09;color:inherit;border:1px solid #ffffff20}
-#burger{font-size:21px;border-radius:13px}
-#moreMenu,#regGate{background:#191c25;color:#f6f7fa;border:1px solid #ffffff16;border-radius:18px;padding:10px;box-shadow:0 12px 35px #0006}
-#moreMenu{position:absolute;right:0;top:calc(100% + 6px);width:min(255px,90vw);z-index:40}
-#moreMenu:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#moreMenu button{width:100%;font-size:13px}
+#burger{
+  border-radius:13px;padding:0;cursor:pointer;
+  transition:background-color .28s,color .28s,border-color .28s;
+}
+#burger span{
+  grid-area:1/1;width:18px;height:2px;border-radius:2px;background:currentColor;
+  transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .18s;
+}
+#burger span:first-child{transform:translateY(-6px)}
+#burger span:last-child{transform:translateY(6px)}
+#burger[aria-expanded=true]{background:#ff7a001c;border-color:#ff9b505c;color:#ffb36b}
+#burger[aria-expanded=true] span:first-child{transform:rotate(45deg)}
+#burger[aria-expanded=true] span:nth-child(2){opacity:0;transform:scaleX(.2)}
+#burger[aria-expanded=true] span:last-child{transform:rotate(-45deg)}
+.menu-slide{
+  position:absolute;z-index:40;right:-10px;top:calc(100% + 8px);width:calc(100% + 10px);
+  padding-right:10px;pointer-events:none;overflow-x:clip;
+}
+#moreMenu{
+  display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:5px;
+  width:min(230px,100%);margin-left:auto;padding:7px;max-height:52vh;max-height:min(260px,52dvh);
+  overflow:auto;overscroll-behavior:contain;border-radius:22px;border:1px solid #ffffff30;
+  background:linear-gradient(130deg,#372b25,#1a1c24 52%,#19283a);color:#f6f7fa;
+  box-shadow:inset 0 1px 1px #ffffff38,inset 0 -1px 2px #b5dcff18,0 12px 28px #0005;
+  transform-origin:right top;transform:translateX(calc(100% + 12px)) scale(.96);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform .33s cubic-bezier(.45,0,.7,1),opacity .23s .08s,visibility 0s .33s;
+}
+@supports ((backdrop-filter:blur(24px)) or (-webkit-backdrop-filter:blur(24px))){
+  #moreMenu{
+    -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
+    background:linear-gradient(130deg,#ff84231f,transparent 50%,#51abff1c),rgba(22,25,34,.82);
+  }
+}
+#moreMenu.open{
+  transform:translateX(0) scale(1);opacity:1;visibility:visible;pointer-events:auto;
+  transition:transform .44s cubic-bezier(.22,1,.36,1),opacity .24s ease-out,visibility 0s;
+}
+#moreMenu button{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  width:100%;min-width:0;min-height:44px;padding:6px 3px;border-radius:15px;
+  font-size:13px;color:inherit;background-color:#ffffff09;cursor:pointer;
+  opacity:0;transform:translateX(12px);
+  transition:opacity .15s var(--out),transform .19s var(--out),background-color .18s;
+}
+#moreMenu button:nth-child(1){--in:40ms;--out:75ms}
+#moreMenu button:nth-child(2){--in:80ms;--out:50ms}
+#moreMenu button:nth-child(3){--in:120ms;--out:25ms}
+#moreMenu button:nth-child(4){--in:160ms;--out:0ms}
+#moreMenu.open button{
+  opacity:1;transform:translateX(0);
+  transition:opacity .22s var(--in),transform .29s cubic-bezier(.22,1,.36,1) var(--in),background-color .18s;
+}
+#moreMenu button:is(.active,:active,:focus-visible){background-color:#ffffff1a;border-color:#ffffff29}
+#moreMenu svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#moreMenu #openControl{color:#ffb36b}
+#moreMenu #openControl.active{color:#082924;background:#85ead4}
+#moreMenu [data-tab=vipPane] span{color:#ffaf52}
+#moreMenu #vipBadge{padding:3px 5px;border-radius:7px;background:#ff912219;font-size:10px;line-height:1.2}
+@media(prefers-reduced-motion:reduce){
+  #burger,#burger span,#moreMenu,#moreMenu button{transition:none!important}
+}
+#regGate{background:#191c25;color:#f6f7fa;border:1px solid #ffffff16;border-radius:18px;padding:10px;box-shadow:0 12px 35px #0006}
 #learnTopBtn,#openControl{grid-column:span 2}
 #vipBadge,#vipState,#vipTotal{color:#ffb36b}
 #regGate{max-width:90vw;padding:20px}
@@ -6185,10 +6252,15 @@ panel.addEventListener("click", async (e) => {
 
 let returnTab="", vipData=null, selectedPlan="1m", billId="", vipBusy=false, vipOffset=0, nextCheck=0;
 function toggleMenu(on){
-  $("moreMenu").hidden=!on;
-  $("burger").setAttribute("aria-expanded",String(on));
+  const menu=$("moreMenu"), trigger=$("burger");
+  if(menu.classList.contains("open")===on)return;
+  if(!on && menu.contains(document.activeElement))trigger.focus({preventScroll:true});
+  menu.classList.toggle("open",on);
+  menu.toggleAttribute("inert",!on);
+  menu.setAttribute("aria-hidden",String(!on));
+  trigger.setAttribute("aria-expanded",String(on));
 }
-$("burger").onclick=()=>toggleMenu($("moreMenu").hidden);
+$("burger").onclick=()=>toggleMenu(!$("moreMenu").classList.contains("open"));
 document.addEventListener("click",e=>{if(!e.target.closest("#burger,#moreMenu"))toggleMenu(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")toggleMenu(false)});
 function gate(tab){
