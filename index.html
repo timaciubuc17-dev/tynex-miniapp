@@ -1667,8 +1667,8 @@
     .admin-tools-disclosure { margin-top: 16px; border: 1px solid rgba(255,106,0,.24); border-radius: 16px; background: rgba(5,8,13,.42); overflow: hidden; }
     .admin-tools-disclosure > summary { list-style: none; display:flex; flex-direction:column; gap:3px; padding:13px 14px; cursor:pointer; position:relative; }
     .admin-tools-disclosure > summary::-webkit-details-marker, .admin-tool-section > summary::-webkit-details-marker { display:none; }
-    .admin-tools-disclosure > summary::after { content:"＋"; position:absolute; right:14px; top:14px; color:var(--accent); font:700 16px var(--font-mono); }
-    .admin-tools-disclosure[open] > summary::after { content:"－"; }
+    .admin-tools-disclosure > summary::after { content:"+"; position:absolute; right:14px; top:14px; color:var(--accent); font:700 16px var(--font-mono); }
+    .admin-tools-disclosure[open] > summary::after { content:"-"; }
     .admin-tools-summary-title { color:var(--ink); font:700 11px var(--font-mono); letter-spacing:.08em; }
     .admin-tools-summary-subtitle { color:var(--muted); font-size:11px; padding-right:22px; }
     .admin-tools-body { display:grid; gap:8px; padding:0 9px 10px; }
@@ -1798,12 +1798,12 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             <button id="brandBtn" class="logo" type="button">TYNEX</button>
             <div class="language-switcher" id="languageSwitcher">
               <button class="language-trigger" id="languageTrigger" type="button" aria-label="Выбрать язык" aria-haspopup="true" aria-expanded="false">
-                <span class="language-current-flag" id="currentLanguageFlag" aria-hidden="true">🇷🇺</span><span id="currentLanguageCode">RU</span><span class="language-chevron" aria-hidden="true">⌄</span>
+                <span class="language-current-flag" id="currentLanguageFlag" aria-hidden="true">🇷🇺</span><span id="currentLanguageCode">RU</span><span class="language-chevron" aria-hidden="true">▾</span>
               </button>
               <div class="language-menu" id="languageMenu" role="menu" aria-label="Язык интерфейса">
-                <button class="language-option active" type="button" data-language="ru" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇷🇺</span><span class="language-option-code">RU</span><span>Русский</span><span class="language-check">✓</span></button>
-                <button class="language-option" type="button" data-language="en" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇬🇧</span><span class="language-option-code">EN</span><span>English</span><span class="language-check">✓</span></button>
-                <button class="language-option" type="button" data-language="de" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇩🇪</span><span class="language-option-code">DE</span><span>Deutsch</span><span class="language-check">✓</span></button>
+                <button class="language-option active" type="button" data-language="ru" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇷🇺</span><span class="language-option-code">RU</span><span>Русский</span><span class="language-check">▾</span></button>
+                <button class="language-option" type="button" data-language="en" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇬🇧</span><span class="language-option-code">EN</span><span>English</span><span class="language-check">▾</span></button>
+                <button class="language-option" type="button" data-language="de" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇩🇪</span><span class="language-option-code">DE</span><span>Deutsch</span><span class="language-check">▾</span></button>
               </div>
             </div>
             <button type="button" class="seg-btn" id="cabinetIcon" data-tab="profilePane" title="Кабинет" aria-label="Кабинет"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></button>
@@ -1829,7 +1829,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <button class="btn-ghost" id="regPhone">Телефон</button>
 <button class="action-link" id="regBack">Отмена</button></dialog>
 <section id="vipPane" class="pane" hidden>
-<div class="panel vip-box"><div class="field-head"><strong>✦ TYNEX VIP</strong><button class="action-link" id="vipReload">Обновить</button></div>
+<div class="panel vip-box"><div class="field-head"><strong>★ TYNEX VIP</strong><button class="action-link" id="vipReload">Обновить</button></div>
 <div role="status" id="vipMsg"></div>
 <div id="vipBody" hidden>
 <h3 id="vipState"></h3><p id="vipBenefits"></p>
@@ -1838,10 +1838,11 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <div id="vipBill" hidden><strong id="vipTotal"></strong><p id="vipTime"></p>
 <button class="btn-ghost" id="vipPay">Перейти к оплате</button>
 <button class="action-link" id="vipCheck">Проверить оплату</button></div>
-<div id="vipOptions" hidden><label><input id="vipAlerts" type="checkbox"> Уведомления об обменах в боте</label>
+<div id="vipOptions" hidden><label><input id="vipAlerts" type="checkbox"> Статусы обменов и напоминание об окончании VIP в боте</label>
 <button id="vipSupport" class="btn-ghost">[VIP] Поддержка</button></div>
 <h4>История оплат</h4><div id="vipHistory"></div></div></div></section>
 <div role="status" id="notice"></div>
+<div id="serviceNotice" class="recovery" role="status" hidden></div>
 
       <div id="supportPane" class="pane" hidden>
         <div id="supportBox" class="panel">
@@ -1949,7 +1950,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             <label for="payoutAddr">Адрес кошелька получения</label>
             <div class="field-tools">
               <button id="useSavedBtn" class="action-link" type="button" hidden>Подставить сохранённый</button>
-              <button id="clearAddrBtn" class="clear-inline-btn" type="button" aria-label="Очистить адрес получения">✕ Очистить</button>
+              <button id="clearAddrBtn" class="clear-inline-btn" type="button" aria-label="Очистить адрес получения">× Очистить</button>
             </div>
           </div>
           <div class="input-with-tools">
@@ -1965,7 +1966,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
               <label id="memoLabel" for="payoutMemo">Memo / Tag / Comment</label>
               <div class="field-tools">
                 <span id="memoReqBadge" class="mono" style="font-size: 11px; color: var(--warn);">важно для бирж</span>
-                <button id="clearMemoBtn" class="clear-inline-btn" type="button" aria-label="Очистить Memo или Tag">✕ Очистить</button>
+                <button id="clearMemoBtn" class="clear-inline-btn" type="button" aria-label="Очистить Memo или Tag">× Очистить</button>
               </div>
             </div>
             <div class="input-with-tools">
@@ -1999,9 +2000,10 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
         <div class="panel">
           <div class="field-head">
             <label for="addrAsset">Сохранить адрес для актива</label>
-            <button id="clearSavedAddrInputBtn" class="clear-inline-btn" type="button" aria-label="Очистить поле адреса">✕ Очистить</button>
+            <button id="clearSavedAddrInputBtn" class="clear-inline-btn" type="button" aria-label="Очистить поле адреса">× Очистить</button>
           </div>
           <select id="addrAsset" style="margin-bottom: 8px;"></select>
+          <input id="addrLabel" maxlength="40" placeholder="Метка адреса (необязательно)" aria-label="Метка адреса" style="margin-bottom:8px">
           <div class="input-with-tools">
             <input id="addrInput" type="text" placeholder="Адрес кошелька без пробелов" autocomplete="off" spellcheck="false" />
             <button id="pasteSavedAddrBtn" class="paste-btn" type="button">Вставить</button>
@@ -2055,7 +2057,19 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <input type="search" id="historyFilter" placeholder="Поиск по активу, дате или режиму" aria-label="Поиск по расчётам">
 <div id="historyCount" class="inline-check" role="status"></div>
 <div id="localHistory"></div></div>
-<input hidden id="vipFilter" type="search" placeholder="VIP · статус, ID, актив или дата" aria-label="Фильтр обменов"><div id="histList"></div>
+<div id="orderFilters">
+  <div class="order-filter-row">
+    <select id="filterAsset" aria-label="Актив"><option value="">Все активы</option></select>
+    <select id="filterStatus" aria-label="Статус"><option value="">Все статусы</option></select>
+  </div>
+  <div class="order-filter-row">
+    <label>С<input type="date" id="filterFrom"></label>
+    <label>По<input type="date" id="filterTo"></label>
+  </div>
+  <input hidden id="vipFilter" type="search" placeholder="VIP · статус, ID, актив или дата" aria-label="Фильтр обменов">
+  <div class="field-head"><span class="entry-meta" id="orderCount" role="status"></span>
+  <button class="action-link" type="button" id="clearFilters">Сбросить</button></div>
+</div><div id="histList"></div>
         </div>
       </div>
 
@@ -2068,6 +2082,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             <button id="profileRefreshBtn" class="action-link" type="button">Обновить</button>
           </div>
           <div id="profileGreeting" class="entry-meta">Загружаем профиль...</div>
+          <div class="entry-meta" id="inviteHint" hidden>Пригласить друзей и посмотреть регистрации — команда /invite в боте.</div>
           <div class="profile-stats" id="profileStats">
             <div class="profile-stat"><span>Всего обменов</span><strong>—</strong></div>
             <div class="profile-stat"><span>Завершено</span><strong>—</strong></div>
@@ -2169,7 +2184,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             </summary>
             <div class="admin-tools-body">
               <details id="adminAuditDisclosure" class="admin-tool-section">
-                <summary><span>📜 Журнал действий администратора</span><span class="admin-tool-hint">Кто · когда · что изменил</span></summary>
+                <summary><span>📋 Журнал действий администратора</span><span class="admin-tool-hint">Кто · когда · что изменил</span></summary>
                 <div class="admin-tool-content">
                   <div class="admin-tool-head"><span>Последние действия</span><button id="adminAuditRefreshBtn" class="action-link" type="button">Обновить</button></div>
                   <div id="adminAuditList" class="admin-audit-list"><div class="empty">Журнал ещё не загружен.</div></div>
@@ -2177,7 +2192,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
               </details>
 
               <details id="adminAmlDisclosure" class="admin-tool-section">
-                <summary><span>🛡️ AML-контроль заявок</span><span class="admin-tool-hint">Проверка перед созданием</span></summary>
+                <summary><span>??? AML-контроль заявок</span><span class="admin-tool-hint">Проверка перед созданием</span></summary>
                 <div class="admin-tool-content">
                   <label class="admin-toggle-row" for="adminAmlManualToggle">
                     <span><strong>Ручная проверка перед обменом</strong><small>Новые заявки будут ждать решения администратора. Адрес депозита не выдаётся до одобрения.</small></span>
@@ -2248,7 +2263,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
           <div class="mono" style="font-size: 11px; color: var(--accent);">TYNEX EXPORT</div>
           <h3 id="exportModalTitle" class="export-modal-title">Экспорт истории заявок</h3>
         </div>
-        <button id="exportModalClose" class="export-modal-close" type="button" aria-label="Закрыть окно экспорта">✕</button>
+        <button id="exportModalClose" class="export-modal-close" type="button" aria-label="Закрыть окно экспорта">×</button>
       </div>
 
       <div class="export-format-tabs" role="tablist">
@@ -2277,7 +2292,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
   <div id="tourPopover" class="tour-popover" role="dialog" aria-live="polite">
     <div class="tour-top">
       <span id="tourStepLabel" class="tour-step-tag">STEP 1 OF 5</span>
-      <button id="tourCloseBtn" class="tour-close" type="button" aria-label="Закрыть тур">✕</button>
+      <button id="tourCloseBtn" class="tour-close" type="button" aria-label="Закрыть тур">×</button>
     </div>
     <div id="tourProgress" class="tour-progress">
       <div class="tour-seg"></div>
@@ -2360,6 +2375,11 @@ body:has(#control[open]){overflow:hidden}
 #vipBuy,#vipPay{background:#ff994f;color:#15121a;font-weight:700;width:100%}
 #vipBill{border-radius:16px;background:#ffffff08;padding:14px}
 #vipAlerts{width:auto}
+.order-filter-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.order-filter-row>* , .order-filter-row input{min-width:0;width:100%;box-sizing:border-box;font-size:13px}
+#walletPicker{width:100%;max-width:100%;margin-bottom:8px;text-overflow:ellipsis}
+#decisionText,#addrList .entry,#profileWallets .entry{overflow-wrap:anywhere}
+#serviceNotice[hidden],#orderFilters[hidden],#walletPicker[hidden]{display:none!important}
 #vipMsg{font-size:13px;color:#ffbe87}
 </style><dialog id="decision"><form method="dialog"><h3>Подтвердите действие</h3><div id="decisionText"></div><br><div class="line"><button value="no" autofocus>Назад</button><button value="yes">Подтвердить</button></div></form></dialog>
   <script>
@@ -2470,6 +2490,12 @@ click("toggleRegistration", () => {
   $("toggleRegistration").setAttribute("aria-expanded", String(!panel.hidden));
 });
 function locked() {
+  clearOrderFilters();
+  for(const id of ["filterAsset","filterStatus"]) $(id).options.length=1;
+  $("walletPicker").replaceChildren();
+  $("walletPicker").hidden=true;
+  $("addrLabel").value="";
+  $("inviteHint").hidden=$("serviceNotice").hidden=true;
   $("accountActions").hidden=true;
   vipData=null;billId="";$("vipBody").hidden=true;vipBadge(false);
   clearControl();
@@ -2800,6 +2826,8 @@ async function refreshProfile() {
       for (const k of ["orders", "cases", "intents"]) d[k] = profileData[k];
     }
     profileData = d;
+    showMaintenance(d.maintenance);
+    $("inviteHint").hidden=!d.profile.is_registered;
     ownerSession = d.owner_session || "";
     const p = d.profile,
       st = d.stats;
@@ -2860,10 +2888,44 @@ function methods(p) {
   );
 }
 const date = (v) => (v ? new Date(v).toLocaleString("ru-RU") : "—");
+function showMaintenance(items){
+  const box=$("serviceNotice");
+  box.hidden=!items?.length;
+  box.textContent=items?.length?"Временно недоступно · "+items.join(", ")+". Созданные заявки отслеживаются.":"";
+}
+function clearOrderFilters(){
+  for(const id of ["filterFrom","filterTo","filterAsset","filterStatus","vipFilter"])$(id).value="";
+}
+function matchingOrders(orders){
+  const from=$("filterFrom").value, to=$("filterTo").value, asset=$("filterAsset").value,
+    status=$("filterStatus").value, search=profileData?.profile.is_vip?$("vipFilter").value.trim().toLowerCase():"";
+  return orders.filter(o=>{
+    if(asset && o.give!==asset && o.get!==asset || status && o.status!==status)return false;
+    if(from||to){
+      const t=new Date(o.created_at);
+      if(!Number.isFinite(t.getTime()))return false;
+      const day=[t.getFullYear(),String(t.getMonth()+1).padStart(2,"0"),String(t.getDate()).padStart(2,"0")].join("-");
+      if(from && day<from || to && day>to)return false;
+    }
+    return !search||[o.id,o.status,o.label,o.give,o.get,date(o.created_at)].join(" ").toLowerCase().includes(search);
+  });
+}
+function filterOptions(id,items){
+  const sel=$(id), value=sel.value, options=new Map(items);
+  if(value&&!options.has(value))options.set(value,sel.selectedOptions[0].textContent);
+  const key=JSON.stringify([...options]);
+  if(sel.dataset.list===key && sel.options.length===options.size+1)return;
+  sel.dataset.list=key;
+  sel.options.length=1;
+  for(const [code,label] of options)sel.add(new Option(label,code));
+  sel.value=value;
+}
+for(const id of ["filterAsset","filterStatus","filterFrom","filterTo"])$(id).onchange=renderOrders;
+$("clearFilters").onclick=()=>{clearOrderFilters();renderOrders()};
 function exportHistory() {
   if ($("historySource").value === "quotes" && $("historyFilter").value.trim()) return filteredHistory();
   if ($("historySource").value === "quotes") return localQuotes();
-  return (profileData?.orders || []).map((o) => ({
+  return matchingOrders(profileData?.orders || []).map((o) => ({
     id: o.id,
     time: o.created_at,
     status: o.status,
@@ -2904,7 +2966,7 @@ function orderHTML(o) {
   return (
     '<article class="entry"><b>' +
     esc(o.give) +
-    " → " +
+    " > " +
     esc(o.get) +
     "</b> · " +
     esc(o.label) +
@@ -2916,7 +2978,7 @@ function orderHTML(o) {
     esc(date(o.created_at)) +
     "<br>Заявка " +
     esc(o.amount_give) +
-    " → " +
+    " > " +
     esc(o.amount_get) +
     "<br>Получено " +
     esc(o.actual_in || "—") +
@@ -2962,6 +3024,11 @@ const caseLabels = {
 function renderOrders() {
   if (!profileData) return;
   const { orders, cases, intents } = profileData;
+  filterOptions("filterAsset",orders.flatMap(o=>[[o.give,o.give],[o.get,o.get]]));
+  filterOptions("filterStatus",orders.map(o=>[o.status,o.label||o.status]));
+  const visible=matchingOrders(orders);
+  text("orderCount",$("filterTo").value && $("filterFrom").value>$("filterTo").value ?
+    "Проверьте диапазон дат" : "Заявок: "+visible.length+" из "+orders.length);
   const select = $("supportOrderSelect"),
     old = select.value;
   select.replaceChildren(new Option("Без привязки к заявке", ""), ...orders.map((o) => new Option(o.id, o.id)));
@@ -2995,18 +3062,18 @@ function renderOrders() {
             : "") +
           "</div>",
       )
-      .join("") +
-    orders.filter(o=>!profileData.profile.is_vip||[o.id,o.status,o.give,o.get,o.give_asset,o.get_asset,date(o.created_at)].join(" ").toLowerCase().includes($("vipFilter").value.trim().toLowerCase())).map(orderHTML).join("");
+      .join("");
   for (const id of ["profileOrders", "histList"]) {
+    const markup=html+(id==="histList"?visible:orders).map(orderHTML).join("");
     const box = $(id);
-    if (box._rendered === html && box.childElementCount) continue;
+    if (box._rendered === markup && box.childElementCount) continue;
     const opened = new Set();
     for (const article of box.querySelectorAll("article")) {
       const id = article.querySelector("[data-id]")?.dataset.id;
       article.querySelectorAll("details[open]").forEach(el => opened.add(id + ":" + el.querySelector("summary").textContent));
     }
-    box.innerHTML = html || '<div class="empty">Заявок пока нет.</div>';
-    box._rendered = html;
+    box.innerHTML = markup || (orders.length?'<div class="empty">Нет совпадений.</div>':'<div class="empty">Заявок пока нет.</div>');
+    box._rendered = markup;
     box.querySelectorAll("article").forEach((el) => {
       const id = el.querySelector("[data-id]")?.dataset.id;
       for (const detail of el.querySelectorAll("details"))
@@ -3050,6 +3117,7 @@ async function pollOrders(id) {
        previous.get(o.id).deposit_expired !== o.deposit_expired || previous.get(o.id).refund_hash !== o.refund_hash));
     if (updates.length) notify(updates.map(o => o.id+" · "+(o.deposit_expired && ["new","waiting"].includes(o.status) ? "Срок депозита истёк. Не переводите средства." : o.label)+(o.issue_label ? " · "+o.issue_label : "")).join(" / "));
     Object.assign(profileData, d);
+    if(d.maintenance)showMaintenance(d.maintenance);
     renderOrders();
   } catch (e) {
     if (n !== orderRun || !profileData) return;
@@ -3077,7 +3145,10 @@ for (const id of ["histList", "profileOrders"])
     if (!button) return;
     const o = profileData?.orders.find((r) => r.id === button.dataset.id);
     if (!o) return;
-    if (button.dataset.action === "0") pollOrders(o.id);
+    if (button.dataset.action === "0" && !button.disabled) {
+      button.disabled=true;
+      pollOrders(o.id).finally(()=>{button.disabled=false});
+    }
     if (button.dataset.action === "1") choosePair(o.give, o.get, o.amount_give);
     if (button.dataset.action === "2") {
       openAppTab("supportPane");
@@ -3124,6 +3195,7 @@ async function boot() {
   if (profileData) initFirebaseAuth();
   const intent=new URL(location.href).searchParams.get("open");
   if(intent==="vip")openAppTab("vipPane");
+  else if(intent==="addresses")openAppTab("addrPane");
   else if(intent==="register"&&profileData&&!allowed())gate("swapPane");
   else if (allowed() && !administrator()) openAppTab("swapPane");
   if (profileData && !allowed() && !administrator()) notify(profileData.registration_message);
@@ -3203,7 +3275,7 @@ function updatePair() {
   $("reverseBtn").classList.toggle("active", mode === "reverse");
   $("directBtn").classList.toggle("active", mode === "direct");
   text("netLabel", assets[get()].net_name);
-  text("netNote", "Отправка · " + assets[give()].net_name + " → получение · " + assets[get()].net_name);
+  text("netNote", "Отправка · " + assets[give()].net_name + " > получение · " + assets[get()].net_name);
   text("payoutNetVal", assets[get()].net_name);
   text("checkNetText", assets[get()].net_name);
   text("checkMemoText", memoNeeded() ? "Уточните у получателя" : "Не требуется");
@@ -3213,7 +3285,7 @@ function updatePair() {
   $("payoutMemo").value = "";
   $("payoutAddr").value = "";
   refreshAddressHints();
-  show("useSavedBtn", !!profileData.wallets[get()]);
+  refreshWalletPicker();
   const asset = mode === "direct" ? give() : get();
   const presets = assets[asset].presets;
   $("presetChips").replaceChildren(
@@ -3317,14 +3389,14 @@ function selectFlow(f) {
   $("fixCard").classList.toggle("active", flow === "fixed-rate");
   $("fromAmt").value = q.fromAmount;
   $("toAmt").value = q.toAmount;
-  text("rateLabel", "1 " + q.give + " ≈ " + q.unit_rate + " " + q.get);
+  text("rateLabel", "1 " + q.give + " ? " + q.unit_rate + " " + q.get);
   text("feeVal", q.networkFee === null ? "Нет разбивки" : q.networkFee + " " + q.get);
   text("rateIdVal", date(q.rate_expires_at));
 
   text("minLabel", "Мин. " + q.minAmount + " · макс. " + (q.maxAmount ?? "—"));
   currentLimits = q;
   showMinimum();
-  text("quoteMsg", "Комиссия в курсе "+q.feePercent+"% · ≈ "+q.serviceFee+" "+q.give+" "+(q.warning||""));
+  text("quoteMsg", "Комиссия в курсе "+q.feePercent+"% · ? "+q.serviceFee+" "+q.give+" "+(q.warning||""));
   tick();
 }
 async function calculate() {
@@ -3482,15 +3554,35 @@ for (const [id, input] of [
     resetChecks();
   });
 }
-click("useSavedBtn", () => {
-  $("payoutAddr").value = profileData.wallets[get()]?.address || "";
+const picker=document.createElement("select");
+picker.id="walletPicker";
+picker.hidden=true;
+picker.setAttribute("aria-label","Выберите сохранённый адрес");
+$("payoutAddr").parentElement.before(picker);
+function refreshWalletPicker(){
+  const asset=get(), w=profileData?.wallets[asset];
+  const old=picker.dataset.asset===asset?picker.value:"";
+  picker.dataset.asset=asset;
+  const rows=w?[w,...(w.extra||[])]:[];
+  picker.replaceChildren(...rows.map((entry,i)=>new Option(
+    (entry.label_name||(!i?"Основной":"Адрес "+(i+1)))+" · "+entry.address,entry.address)));
+  if(rows.some(r=>r.address===old))picker.value=old;
+  picker.hidden=rows.length<2;
+  show("useSavedBtn",!!w);
+}
+function useSelectedAddress(){
+  $("payoutAddr").value = picker.value;
+  $("payoutMemo").value="";
   refreshAddressHints();
   resetChecks();
-});
+}
+picker.onchange=useSelectedAddress;
+click("useSavedBtn",useSelectedAddress);
 click(
   "saveAddrBtn",
   async () => {
-    await api("/api/wallets", { asset: $("addrAsset").value, address: $("addrInput").value.trim() });
+    await api("/api/wallets", { action:"add", asset: $("addrAsset").value, address: $("addrInput").value.trim(),label:$("addrLabel").value.trim() });
+    $("addrLabel").value="";
     $("addrInput").value = "";
     refreshAddressHints();
     text("addrMsg", "Адрес сохранён.");
@@ -3500,25 +3592,27 @@ click(
 );
 function renderSaved() {
   const d = profileData;
-  show("useSavedBtn", !!d.wallets[get()]);
+  refreshWalletPicker();
   show("favoriteCurrentPairBtn", allowed());
   for (const id of ["addrList", "profileWallets"]) {
     const list = $(id);
     text(id, "");
-    for (const [asset, w] of Object.entries(d.wallets)) {
+    for (const [asset, primary] of Object.entries(d.wallets)) for(const w of [primary,...(primary.extra||[])]) {
       const row = document.createElement("div");
       row.className = "entry";
-      row.textContent = asset + " · " + w.address + " ";
+      row.textContent = asset + (w===primary?" · Основной":"")+(w.label_name?" · "+w.label_name:"")+" · " + w.address + " ";
       const b = document.createElement("button");
       b.className = "action-link";
       b.textContent = "Удалить";
       b.onclick = async () => {
         try {
-          await api("/api/wallets", { action: "delete", asset });
+          if(!await decision("Удалить адрес "+asset+"? "+w.address))return;
+          b.disabled=true;
+          await api("/api/wallets", { action: w===primary?"delete":"delete_extra", asset,address:w.address,revision:primary.revision });
           await refreshProfile();
         } catch (e) {
           notify(e.message);
-        }
+        } finally {b.disabled=false}
       };
       row.append(b);
       list.append(row);
@@ -3531,7 +3625,7 @@ function renderSaved() {
     row.className = "entry";
     const b = document.createElement("button");
     b.className = "action-link";
-    b.textContent = f.give + " → " + f.get;
+    b.textContent = f.give + " > " + f.get;
     b.onclick = () => choosePair(f.give, f.get);
     const del = document.createElement("button");
     del.className = "action-link";
@@ -3588,7 +3682,7 @@ async function loadUsers() {
         "</summary>" +
         '<div class="readout">' +
         esc(totals(u)) +
-        (u.is_vip ? "\nVIP до " + esc(date(u.vip_until)) + " · ×" + esc(u.bonus_multiplier) : "") +
+        (u.is_vip ? "\nVIP до " + esc(date(u.vip_until)) + " · ?" + esc(u.bonus_multiplier) : "") +
         "</div>" +
         (/^[1-9]\d*$/.test(u.user_id)
           ? (u.is_vip ? ["extend", "revoke"] : ["grant"])
@@ -3734,7 +3828,7 @@ async function aml() {
               c.user_id,
               c.give,
               c.amount_give,
-              "→",
+              ">",
               c.get,
               c.amount_get,
               c.wallet,
@@ -3808,7 +3902,7 @@ click(
                 o.user_id,
                 o.amount_give,
                 o.give,
-                "→",
+                ">",
                 o.amount_get,
                 o.get,
                 o.status,
@@ -3917,7 +4011,7 @@ function renderTourStep() {
   const prevBtn = document.getElementById("tourPrevBtn");
   prevBtn.style.visibility = tourIndex === 0 ? "hidden" : "visible";
   document.getElementById("tourNextBtn").textContent =
-    tourIndex === TOUR_STEPS.length - 1 ? "Готово ✓" : "Далее >";
+    tourIndex === TOUR_STEPS.length - 1 ? "Готово ?" : "Далее >";
 
   document.querySelectorAll("#tourProgress .tour-seg").forEach((seg, idx) => {
     seg.classList.toggle("done", idx <= tourIndex);
@@ -4022,7 +4116,7 @@ function formatHistoryAsCsv(hist) {
 function formatHistoryAsTxt(hist) {
   return hist
     .map((o) =>
-      [o.id, o.time, o.status, o.amount_give + " " + o.give + " → " + o.amount_get + " " + o.get].join(" · "),
+      [o.id, o.time, o.status, o.amount_give + " " + o.give + " > " + o.amount_get + " " + o.get].join(" · "),
     )
     .join("\n");
 }
@@ -4109,8 +4203,8 @@ function renderExportModal(fmtType = activeExportFmt) {
         txt: "Auftragsbericht (TXT)",
         pdf: "Kursverlauf (PDF)",
       },
-      records: "Einträge",
-      pdfPreview: `Ein PDF-Dokument mit ${payload.count} Einträgen wird erstellt. Tippen Sie auf „Datei herunterladen“.`,
+      records: "Eintrage",
+      pdfPreview: `Ein PDF-Dokument mit ${payload.count} Eintragen wird erstellt. Tippen Sie auf „Datei herunterladen“.`,
     },
   };
   const currentLabels = exportLabels[lang] || exportLabels.ru;
@@ -4150,7 +4244,7 @@ async function downloadLocalPdf(records, owner, filename) {
   const lang = document.documentElement.lang;
   const labels = ({
     en:["Exchange history","Order","Status","Wallet","Network fee","No records","Mode"],
-    de:["Verlauf","Auftrag","Status","Adresse","Netzwerkgebühr","Keine Einträge","Modus"],
+    de:["Verlauf","Auftrag","Status","Adresse","Netzwerkgebuhr","Keine Eintrage","Modus"],
     ru:["История обмена","Заявка","Статус","Кошелёк","Комиссия сети","Нет записей","Режим"]
   })[lang] || ["Tynex","ID","Status","Wallet","Fee","—","Mode"];
   const parts = [], offsets = [0], pages = [];
@@ -4207,7 +4301,7 @@ async function downloadLocalPdf(records, owner, filename) {
     for (const [i,r] of records.entries()) {
       if (profileData?.profile?.user_id !== owner) throw new Error("session");
       const rows = [
-        "#"+(i+1)+"   "+r.amount_give+" "+r.give+"  →  "+r.amount_get+" "+r.get,
+        "#"+(i+1)+"   "+r.amount_give+" "+r.give+"  >  "+r.amount_get+" "+r.get,
         date(r.time)+"   ·   "+labels[2]+" · "+(r.status || "—"),
         labels[6]+" · "+r.flow+" / "+r.calc_mode+"    "+labels[4]+" · "+(r.network_fee ?? "—"),
         r.id && labels[1]+" · "+r.id, r.wallet && labels[3]+" · "+r.wallet,
@@ -4390,7 +4484,7 @@ const TYNEX_TRANSLATIONS = {
     "ID котировки (rateId)": "Quote ID (rateId)",
     "Адрес кошелька получения": "Recipient wallet address",
     "Подставить сохранённый": "Use saved",
-    "✕ Очистить": "✕ Clear",
+    "× Очистить": "× Clear",
     Вставить: "Paste",
     "важно для бирж": "important for exchanges",
     "Тег / Memo": "Tag / Memo",
@@ -4401,6 +4495,13 @@ const TYNEX_TRANSLATIONS = {
       "I separately confirm that the Memo / Destination Tag is correct.",
     "Создать заявку": "Send order to bot",
     "Сохранить адрес для актива": "Save address for asset",
+    "Все активы": "All assets",
+    "Все статусы": "All statuses",
+    "С": "From",
+    "По": "Until",
+    "Сбросить": "Reset",
+    "Статусы обменов и напоминание об окончании VIP в боте": "Exchange updates and VIP expiry reminder in Telegram",
+    "Пригласить друзей и посмотреть регистрации — команда /invite в боте.": "Use /invite in the bot to invite friends and see sign-ups.",
     "Сохранить адрес": "Save address",
     "Сохранённые адреса": "Saved addresses",
     "История расчётов": "Quote history",
@@ -4449,7 +4550,7 @@ const TYNEX_TRANSLATIONS = {
   de: {
     "Обмен активов без кастодиального хранения": "Krypto-Tausch ohne Verwahrung",
     "Сверяйте курсы обмена ChangeNOW в режимах Standard и Fixed-rate, рассчитывайте сумму от отдачи или получения и создавайте заявки в Mini App.":
-      "Vergleichen Sie ChangeNOW-Kurse im Standard- und Fixed-Rate-Modus, berechnen Sie nach Sende- oder Empfangsbetrag und übermitteln Sie den Auftrag an den Bot.",
+      "Vergleichen Sie ChangeNOW-Kurse im Standard- und Fixed-Rate-Modus, berechnen Sie nach Sende- oder Empfangsbetrag und ubermitteln Sie den Auftrag an den Bot.",
     "Перейти к обмену": "Zum Tausch",
 
     Обмен: "Tausch",
@@ -4458,11 +4559,11 @@ const TYNEX_TRANSLATIONS = {
     Кабинет: "Konto",
     Гид: "Guide",
     Поддержка: "Support",
-    Закрыть: "Schließen",
+    Закрыть: "Schlie?en",
     "Выберите свою заявку и опишите вопрос. Обращение попадёт в закрытый чат поддержки; ответ оператора придёт вам в Telegram.":
-      "Wählen Sie Ihren Auftrag und beschreiben Sie das Problem. Ihre Anfrage geht an den privaten Support; die Antwort erhalten Sie in Telegram.",
-    "Связанная заявка": "Zugehöriger Auftrag",
-    "Без привязки к заявке": "Kein Auftrag verknüpft",
+      "Wahlen Sie Ihren Auftrag und beschreiben Sie das Problem. Ihre Anfrage geht an den privaten Support; die Antwort erhalten Sie in Telegram.",
+    "Связанная заявка": "Zugehoriger Auftrag",
+    "Без привязки к заявке": "Kein Auftrag verknupft",
     Сообщение: "Nachricht",
     "Отправить обращение": "Anfrage senden",
     "Логика расчёта:": "Berechnungsmodus:",
@@ -4474,21 +4575,28 @@ const TYNEX_TRANSLATIONS = {
     "Рассчитать курс": "Kurs berechnen",
     плавающий: "variabel",
     "Сеть выплаты": "Auszahlungsnetzwerk",
-    "Комиссия сети (est.)": "Netzwerkgebühr (ca.)",
+    "Комиссия сети (est.)": "Netzwerkgebuhr (ca.)",
     "ID котировки (rateId)": "Kurs-ID (rateId)",
-    "Адрес кошелька получения": "Empfänger-Wallet-Adresse",
+    "Адрес кошелька получения": "Empfanger-Wallet-Adresse",
     "Подставить сохранённый": "Gespeicherten nutzen",
-    "✕ Очистить": "✕ Löschen",
-    Вставить: "Einfügen",
-    "важно для бирж": "wichtig für Börsen",
+    "× Очистить": "× Löschen",
+    Вставить: "Einfugen",
+    "важно для бирж": "wichtig fur Borsen",
     "Тег / Memo": "Tag / Memo",
     "не требуется": "nicht erforderlich",
     "Подтверждаю, что сеть кошелька совпадает с выбранной сетью получения.":
-      "Ich bestätige, dass das Wallet-Netzwerk dem ausgewählten Auszahlungsnetzwerk entspricht.",
+      "Ich bestatige, dass das Wallet-Netzwerk dem ausgewahlten Auszahlungsnetzwerk entspricht.",
     "Отдельно подтверждаю корректность Memo / Destination Tag.":
-      "Ich bestätige zusätzlich, dass Memo / Destination Tag korrekt ist.",
+      "Ich bestatige zusatzlich, dass Memo / Destination Tag korrekt ist.",
     "Создать заявку": "Auftrag an Bot senden",
-    "Сохранить адрес для актива": "Adresse für Asset speichern",
+    "Сохранить адрес для актива": "Adresse fur Asset speichern",
+    "Все активы": "Alle Assets",
+    "Все статусы": "Alle Status",
+    "С": "Von",
+    "По": "Bis",
+    "Сбросить": "Zurücksetzen",
+    "Статусы обменов и напоминание об окончании VIP в боте": "Tauschstatus und Erinnerung vor Ablauf von VIP in Telegram",
+    "Пригласить друзей и посмотреть регистрации — команда /invite в боте.": "Mit /invite im Bot Freunde einladen und Anmeldungen ansehen.",
     "Сохранить адрес": "Adresse speichern",
     "Сохранённые адреса": "Gespeicherte Adressen",
     "История расчётов": "Kursverlauf",
@@ -4497,28 +4605,28 @@ const TYNEX_TRANSLATIONS = {
     "Таблица CSV": "CSV-Tabelle",
     "Отчёт TXT": "TXT-Bericht",
     "Документ PDF": "PDF-Dokument",
-    Очистить: "Löschen",
+    Очистить: "Loschen",
     "ЛИЧНЫЙ КАБИНЕТ": "MEIN KONTO",
     Обновить: "Aktualisieren",
     "Всего обменов": "Tausche gesamt",
     Завершено: "Abgeschlossen",
     Активные: "Aktiv",
-    "Комиссия сервиса": "Servicegebühr",
-    "Привязка аккаунта": "Kontoverknüpfung",
+    "Комиссия сервиса": "Servicegebuhr",
+    "Привязка аккаунта": "Kontoverknupfung",
     Telegram: "Telegram",
     "Продолжить с Google": "Mit Google fortfahren",
     "Вход по номеру телефона": "Mit Telefonnummer anmelden",
     "Получить SMS-код": "SMS-Code erhalten",
     "Код из SMS": "SMS-Code",
-    "Подтвердить номер": "Nummer bestätigen",
+    "Подтвердить номер": "Nummer bestatigen",
     "Выйти из аккаунта": "Abmelden",
     СТАТИСТИКА: "STATISTIK",
     "АНАЛИТИКА TYNEX · АДМИНИСТРАТОР": "TYNEX-ANALYTIK · ADMIN",
     "ПОИСК ЗАЯВОК": "AUFTRAGSSUCHE",
     "РЕЗЕРВНАЯ КОПИЯ": "SICHERUNGSKOPIE",
-    "Проверить восстановление": "Wiederherstellung prüfen",
+    "Проверить восстановление": "Wiederherstellung prufen",
     "Открытия Mini App · 24 ч": "Mini-App-Aufrufe · 24 Std.",
-    "Создано заявок · 24 ч": "Erstellte Aufträge · 24 Std.",
+    "Создано заявок · 24 ч": "Erstellte Auftrage · 24 Std.",
     "ИСТОРИЯ ОБМЕНОВ": "TAUSCHVERLAUF",
     "СОХРАНЁННЫЕ КОШЕЛЬКИ": "GESPEICHERTE WALLETS",
     "ИЗБРАННЫЕ ПАРЫ": "FAVORITENPAARE",
@@ -4531,7 +4639,7 @@ const TYNEX_TRANSLATIONS = {
     Копировать: "Kopieren",
     "Скачать файл": "Datei herunterladen",
     Выйти: "Beenden",
-    "< Назад": "< Zurück",
+    "< Назад": "< Zuruck",
     "Далее >": "Weiter >",
   },
 };
@@ -4557,7 +4665,7 @@ function translateInterfaceText(root = document) {
       activeInterfaceLanguage === "en"
         ? "Choose language"
         : activeInterfaceLanguage === "de"
-          ? "Sprache wählen"
+          ? "Sprache wahlen"
           : "Выбрать язык",
   };
   root.querySelectorAll?.("[title], [aria-label]").forEach((el) =>
@@ -4716,7 +4824,7 @@ function buildHistoryPdfReport(hist) {
   const copy = {
     ru: { title: "История расчётов", generated: "Сформировано", records: "Записей", empty: "История расчётов пока пуста.", sent: "Отдаёте", received: "Получаете", fee: "Комиссия", mode: "Режим", wallet: "Кошелёк", memo: "Memo / Tag", fixed: "FIXED-RATE", standard: "STANDARD", reverse: "Получу ровно", direct: "Отдам ровно", footer: "TYNEX · Данные сформированы из выбранной истории." },
     en: { title: "Quote history", generated: "Generated", records: "Records", empty: "Quote history is empty.", sent: "You send", received: "You receive", fee: "Fee", mode: "Mode", wallet: "Wallet", memo: "Memo / Tag", fixed: "FIXED-RATE", standard: "STANDARD", reverse: "Exact amount received", direct: "Exact amount sent", footer: "TYNEX · Generated from the selected history in this Mini App." },
-    de: { title: "Kursverlauf", generated: "Erstellt", records: "Einträge", empty: "Der Kursverlauf ist noch leer.", sent: "Sie senden", received: "Sie erhalten", fee: "Gebühr", mode: "Modus", wallet: "Wallet", memo: "Memo / Tag", fixed: "FIXED-RATE", standard: "STANDARD", reverse: "Exakter Empfangsbetrag", direct: "Exakter Sendebetrag", footer: "TYNEX · Erstellt aus dem gewählten Verlauf dieser Mini-App." }
+    de: { title: "Kursverlauf", generated: "Erstellt", records: "Eintrage", empty: "Der Kursverlauf ist noch leer.", sent: "Sie senden", received: "Sie erhalten", fee: "Gebuhr", mode: "Modus", wallet: "Wallet", memo: "Memo / Tag", fixed: "FIXED-RATE", standard: "STANDARD", reverse: "Exakter Empfangsbetrag", direct: "Exakter Sendebetrag", footer: "TYNEX · Erstellt aus dem gewahlten Verlauf dieser Mini-App." }
   };
   const labels = copy[lang] || copy.ru;
   const locale = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "ru-RU";
@@ -4736,7 +4844,7 @@ function buildHistoryPdfReport(hist) {
     ];
     return `<div class="tynex-pdf-card" style="break-inside:avoid;page-break-inside:avoid;border:1px solid #dfe4ea;border-radius:12px;padding:18px 20px;margin:0 0 14px;background:#fff;">
       <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid #edf0f3;padding-bottom:10px;margin-bottom:10px;">
-        <strong style="font-size:16px;color:#17202b;">#${idx + 1} · ${escapeHtml(h.give || "—")} → ${escapeHtml(h.get || "—")}</strong>
+        <strong style="font-size:16px;color:#17202b;">#${idx + 1} · ${escapeHtml(h.give || "—")} > ${escapeHtml(h.get || "—")}</strong>
         <span style="font-size:11px;color:#657080;text-align:right;">${escapeHtml(h.time || "")}</span>
       </div>
       ${fields.map(([label, value]) => `<div style="display:flex;justify-content:space-between;gap:18px;padding:4px 0;font-size:12px;"><span style="color:#687586;">${escapeHtml(label)}</span><strong style="color:#17202b;text-align:right;max-width:65%;overflow-wrap:anywhere;">${escapeHtml(value)}</strong></div>`).join("")}
@@ -4911,6 +5019,7 @@ function rememberQuote(q) {
 function renderLocalHistory() {
   const local = $("historySource").value === "quotes";
   $("localPanel").hidden = !local;
+  $("orderFilters").hidden = local;
   $("histList").hidden = local;
   const list = $("localHistory");
   list.replaceChildren();
@@ -4920,7 +5029,7 @@ function renderLocalHistory() {
   for (const q of filtered) {
     const row = document.createElement("div");
     row.className = "entry";
-    row.textContent = [date(q.time),q.amount_give,q.give,"→",q.amount_get,q.get,q.flow].join(" ");
+    row.textContent = [date(q.time),q.amount_give,q.give,">",q.amount_get,q.get,q.flow].join(" ");
     const repeat = document.createElement("button");
     repeat.type = "button";
     repeat.className = "action-link";
@@ -4982,7 +5091,7 @@ function renderCommission(config) {
     remove.type = "button";
     remove.textContent = "Убрать";
     remove.onclick = () => saveCommission("delete_pair",{give,get}).catch(e=>text("feeResult",e.message));
-    row.append(give+" → "+get+" · "+value+"% ",remove);
+    row.append(give+" > "+get+" · "+value+"% ",remove);
     list.append(row);
   }
 }
@@ -5521,7 +5630,7 @@ function dashboard(d) {
             date(x.scheduled) +
               " · " +
               (deliveryName[x.status] || x.status) +
-              " × " +
+              " ? " +
               x.total +
               " · повторов " +
               x.retries,
@@ -5635,9 +5744,9 @@ function orders(d) {
           ) +
             row(
               date(o.created_at),
-              o.amount_give + " " + o.give_asset + " → " + o.amount_get + " " + o.get_asset,
+              o.amount_give + " " + o.give_asset + " > " + o.amount_get + " " + o.get_asset,
             ) +
-            row("Факт", (o.actual_in || "—") + " → " + (o.actual_out || "—")) +
+            row("Факт", (o.actual_in || "—") + " > " + (o.actual_out || "—")) +
             row(
               "Оператор / разбор",
               (o.operator || "—") + " / " + (o.stage === "closed" ? "закрыт" : "открыт"),
@@ -5659,7 +5768,7 @@ function orders(d) {
                   ? "<details><summary>Котировка</summary>" + row("", desc(o.quote)) + "</details>"
                   : "") +
                 "<h3>История статусов</h3>" +
-                (o.history.map((x) => row(date(x.created_at), x.before_json + " → " + x.after_json)).join("") ||
+                (o.history.map((x) => row(date(x.created_at), x.before_json + " > " + x.after_json)).join("") ||
                   empty) +
                 (writable()
                   ? line(
@@ -5714,7 +5823,7 @@ function settingsView(d) {
   );
 }
 function pairFill() {
-  const p = config.pairs?.[val("give") + " → " + val("get")] || {};
+  const p = config.pairs?.[val("give") + " > " + val("get")] || {};
   $("ccmin").value = p.min || "";
   $("ccmax").value = p.max || "";
   $("ccdisabled").checked = !!p.disabled;
@@ -5849,7 +5958,7 @@ panel.addEventListener("click", async (e) => {
         text(
           "probe",
           Object.entries(h.checks)
-            .map(([k, v]) => k + " · " + (v ? "OK" : "нет ответа"))
+            .map(([k, v]) => k + " · " + (v ? "OK" : "проверка не пройдена"))
             .join(" / "),
         );
       feedback();
@@ -5969,7 +6078,7 @@ function drawVip(){
   const feeInfo=Number(d.discounted)<Number(d.standard)
     ? "С VIP комиссия вдвое ниже — "+d.discounted+"% вместо "+d.standard+"%."
     : "Сейчас комиссия с VIP и без него одинаковая.";
-  text("vipBenefits","Ваша комиссия "+d.fee+"%. Обмен доступен и без VIP.\n"+feeInfo+"\n"+(d.active?"✓ ":"")+"Приоритетная поддержка, расширенные лимиты и фильтры, уведомления.\nСейчас до "+d.daily+" заявок в сутки · история до "+d.history+".");
+  text("vipBenefits","Ваша комиссия "+d.fee+"%. Обмен доступен и без VIP.\n"+feeInfo+"\n"+(d.active?"✓ ":"")+"Приоритетная поддержка, расширенные лимиты и фильтры, уведомления.\nСейчас до "+d.daily+" заявок в сутки · история до "+d.history+".\nРазовая оплата без автосписаний. Продление добавляет дни к оставшемуся сроку.");
   $("vipPlans").replaceChildren(...d.plans.map((p,n)=>{
     const b=document.createElement("button"), saving=100*(1-p.cents/(d.plans[0].cents*[1,6,12][n]));
     b.innerHTML=planNames[p.code]+"<strong>"+euros(p.cents)+"</strong>"+p.days+" дн."+(saving>0?"<br>−"+Math.round(saving)+"%":"");
