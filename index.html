@@ -1858,7 +1858,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
                 <button class="language-option" type="button" data-language="de" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇩🇪</span><span class="language-option-code">DE</span><span>Deutsch</span><span class="language-check" aria-hidden="true">✓</span></button>
               </div>
             </div>
-            <button type="button" class="seg-btn" id="cabinetIcon" data-tab="profilePane" title="Кабинет" aria-label="Кабинет"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg></button>
+<button type="button" class="seg-btn" id="cabinetIcon" data-tab="profilePane" title="Кабинет" aria-label="Кабинет">T</button>
           </div>
         </div>
         <div class="nav-strip">
@@ -2058,7 +2058,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
       </div>
 
       <div id="addrPane" class="pane" hidden>
-        <div class="panel">
+<div class="panel" id="identityCard">
           <div class="field-head">
             <label for="addrAsset">Сохранить адрес для актива</label>
             <button id="clearSavedAddrInputBtn" class="clear-inline-btn" type="button" aria-label="Очистить поле адреса">× Очистить</button>
@@ -2135,6 +2135,41 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
       </div>
 
 
+<style>
+#cabinetIcon,#largeInitial{position:relative;display:grid;place-items:center;border-radius:50%;color:#fff4dc;font-weight:800;background:linear-gradient(145deg,#ffa64e88,#ff700029 60%,#ffffff18);border:1px solid #ffc18494;box-shadow:inset 0 2px 3px #ffffff38,0 0 17px #ff780029}
+#cabinetIcon{font-size:18px}
+#cabinetIcon[data-member]::after{content:"";position:absolute;right:0;bottom:1px;width:10px;height:10px;border-radius:50%;background:#59e7ba;border:2px solid #151821}
+#cabinetIcon[data-member=vip]::after{background:#ffbf47;box-shadow:0 0 9px #ffa028}
+#largeInitial{flex:none;width:58px;height:58px;font-size:26px}
+#profilePane>.panel{margin:0;padding:16px;min-width:0;border-radius:23px}
+#identityCard{background:radial-gradient(ellipse at 0 0,#ff790038,transparent 70%),linear-gradient(130deg,#ffffff10,#389bcb20);backdrop-filter:blur(24px)}
+.identityLine,#memberTags,.profileQuick,#profileTabs{display:flex;align-items:center;gap:10px}
+.identityLine{margin:14px 0}
+#profileGreeting{font-size:20px;font-weight:800;overflow-wrap:anywhere;line-height:1.3}
+#profileGreeting small{display:block;color:#ced6df;font-size:13px;font-weight:500;margin-top:4px}
+#memberTags{flex-wrap:wrap;gap:6px}
+#memberTags span,#memberTags button{font-weight:600;font-size:12px;padding:7px 10px;background:#ffffff0d;border:1px solid #ffffff24;border-radius:20px;color:inherit}
+#profileWallets .entry{display:flex;flex-wrap:wrap;gap:8px}
+#profileWallets details{width:100%}
+#profileWallets summary{cursor:pointer;line-height:1.6}
+#memberTags button{color:#ffbe80;background:#ff780018;cursor:pointer}
+.profileQuick button,#accountActions button{min-width:0;flex:1;margin:0;font-size:13px;padding:10px 4px;min-height:46px}
+#profileTabs{background:#070b1655;border:1px solid #ffffff20;border-radius:17px;padding:4px;gap:0}
+#profileTabs button{flex:1 1 auto;padding:0 4px;min-height:42px;font-size:clamp(11px,3.2vw,14px);border:1px solid transparent;border-radius:13px;color:#cbd2dc;background:none;cursor:pointer}
+#profileTabs button[aria-pressed=true]{color:white;background:linear-gradient(145deg,#ff953b50,#ffffff12);border-color:#ffb87777;box-shadow:inset 0 1px #ffffff30}
+#profileStats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 14px}
+#profileStats button{border:1px solid #ffffff1f;border-radius:16px;background:#ffffff09;color:#dce1ec;padding:12px;text-align:left;cursor:pointer;font-size:13px}
+#profileStats button:active{background:#ff780025}
+#profileStats strong{display:block;color:white;font-size:23px;margin-top:5px}
+#profileStats i{float:right;color:#ffa352;font-style:normal}
+#overviewCard details{border-top:1px solid #ffffff1c}
+#overviewCard summary{cursor:pointer;padding:14px 0;font-size:14px}
+#overviewCard p,#profileFavorites{white-space:pre-line;overflow-wrap:anywhere;color:#c6ceda;line-height:1.6;font-size:13px}
+#profilePane .entry{overflow-wrap:anywhere}
+#allProfileOrders,#addProfileWallet{margin-bottom:14px}
+#accountActions{margin-top:5px}
+@media(prefers-reduced-motion:no-preference){#profilePane:not([hidden]){animation:memberIn .32s ease-out}@keyframes memberIn{from{opacity:0;transform:translateY(12px)}}}
+</style>
       <div id="profilePane" class="pane" hidden>
 
         <div class="panel">
@@ -2142,16 +2177,8 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             <span class="profile-section-title">ЛИЧНЫЙ КАБИНЕТ</span>
             <button id="profileRefreshBtn" class="action-link" type="button">Обновить</button>
           </div>
-          <div id="profileGreeting" class="entry-meta">Загружаем профиль...</div>
-          <div class="entry-meta" id="inviteHint" hidden>Пригласить друзей и посмотреть регистрации — команда /invite в боте.</div>
-          <div class="profile-stats" id="profileStats">
-            <div class="profile-stat"><span>Всего обменов</span><strong>—</strong></div>
-            <div class="profile-stat"><span>Завершено</span><strong>—</strong></div>
-            <div class="profile-stat"><span>Активные</span><strong>—</strong></div>
-            <div class="profile-stat"><span>Баллы</span><strong>—</strong></div>
-          </div>
-
-<div id="profileStatsExtra" class="entry-meta"></div>
+<div class="identityLine"><span id="largeInitial" aria-hidden="true">T</span><div id="profileGreeting">Загружаем профиль…</div></div>
+<div id="memberTags"></div>
 <button id="toggleRegistration" type="button" class="action-link" aria-controls="registration" aria-expanded="false" hidden>Регистрация для обмена</button>
 <div id="registration" hidden>
           <div class="field-head"><span>Привязка аккаунта</span><span id="authStatus" class="entry-meta">Telegram</span></div>
@@ -2181,17 +2208,27 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <button id="retryFirebase" class="action-link" type="button" hidden>Повторить подключение Firebase</button>
 <div id="smsCountdown" class="inline-check"></div>
 <p class="entry-meta">Достаточно Google или SMS. За SMS оператор может взять плату.</p></div>
-        </div>
-
-        <div class="panel">
+</div>
+<div class="profileQuick"><button class="btn-main" id="profileSwap">Начать обмен</button><button class="btn-ghost" id="profileList">Мои заявки</button></div>
+<div id="profileTabs"><button>Обзор</button><button>Обмены</button><button>Кошельки</button><button>Пары</button></div>
+<div class="panel" id="overviewCard">
+<div id="profileStats"></div>
+<details><summary>Подробная статистика</summary><p id="statDetails"></p></details>
+<details><summary>Данные аккаунта</summary><p id="userDetails"></p></details>
+<details id="inviteHint" hidden><summary>Приглашения</summary><p>Отправьте /invite в боте, чтобы пригласить друзей и посмотреть регистрации.</p></details>
+<details><summary>Уведомления в Telegram</summary><p id="profileStatsExtra"></p></details>
+</div>
+<div class="panel" hidden id="ordersCard">
+<button type="button" id="allProfileOrders" class="action-link">Все заявки</button>
           <div class="field-head"><span class="profile-section-title">ИСТОРИЯ ОБМЕНОВ</span></div>
           <div id="profileOrders"><div class="empty">Загружаем серверную историю...</div></div>
         </div>
-        <div class="panel">
+<div class="panel" hidden id="walletCard">
+<button type="button" id="addProfileWallet" class="action-link">＋ Добавить кошелёк</button>
           <div class="field-head"><span class="profile-section-title">СОХРАНЁННЫЕ КОШЕЛЬКИ</span></div>
           <div id="profileWallets"><div class="empty">Загружаем адреса...</div></div>
         </div>
-        <div class="panel">
+<div class="panel" hidden id="pairsCard">
           <div class="field-head"><span class="profile-section-title">ИЗБРАННЫЕ ПАРЫ</span>
             <button id="favoriteCurrentPairBtn" class="action-link" type="button">+ Текущая пара</button>
           </div>
@@ -2641,6 +2678,7 @@ function locked() {
   $("walletPicker").hidden=true;
   $("addrLabel").value="";
   $("inviteHint").hidden=$("serviceNotice").hidden=true;
+  resetMember();
   $("accountActions").hidden=true;
   vipData=null;billId="";$("vipBody").hidden=true;vipBadge(false);
   clearControl();
@@ -2760,6 +2798,64 @@ function click(id, fn, feedback = "notice") {
     } finally {
       button.disabled = false;
     }
+  });
+}
+let profileFilter="all",memberIndex=0;
+const memberCards=["overviewCard","ordersCard","walletCard","pairsCard"];
+function selectProfile(i,filter="all"){
+  profileFilter=filter;
+  const tabs=$("profileTabs").children;
+  memberCards.forEach((id,j)=>{
+    $(id).hidden=i!==j;
+    tabs[j].setAttribute("aria-pressed",String(i===j));
+  });
+  if(i===1){
+    $("allProfileOrders").textContent=filter==="all"?"Открыть всю историю ↗":(filter==="finished"?"Завершённые":"Активные")+" · Показать все";
+    if(profileData)renderOrders();
+  }
+  if(i!==memberIndex && matchMedia("(prefers-reduced-motion:no-preference)").matches)
+    $(memberCards[i]).animate?.([{opacity:0,transform:"translateX("+(i>memberIndex?18:-18)+"px)"},{opacity:1,transform:"none"}],{duration:280,easing:"ease-out"});
+  memberIndex=i;
+}
+Array.from($("profileTabs").children).forEach((b,i)=>b.onclick=()=>selectProfile(i));
+$("profileSwap").onclick=()=>openAppTab("swapPane");
+$("profileList").onclick=()=>selectProfile(1);
+$("addProfileWallet").onclick=()=>openAppTab("addrPane");
+$("allProfileOrders").onclick=()=>profileFilter==="all"?openAppTab("histPane"):selectProfile(1);
+selectProfile(0);
+function resetMember(){
+  for(const id of ["memberTags","userDetails","statDetails"])text(id,"");
+  for(const id of ["cabinetIcon","largeInitial"])text(id,"T");
+  delete $("cabinetIcon").dataset.member;
+  selectProfile(0);
+}
+function paintMember(p,st){
+  const user=window.Telegram?.WebApp?.initDataUnsafe?.user;
+  const tgUser=String(user?.id)===String(p.user_id)?user:null;
+  const name=p.name||tgUser?.first_name||"";
+  const initial=(name.match(/\p{L}/u)?.[0]||"T").toUpperCase();
+  for(const id of ["cabinetIcon","largeInitial"])text(id,initial);
+  if(p.is_registered)$("cabinetIcon").dataset.member=p.is_vip?"vip":"standard";
+  else delete $("cabinetIcon").dataset.member;
+  text("profileGreeting",name||"Telegram");
+  const handle=tgUser?.username||p.username;
+  if(handle){const sub=document.createElement("small");sub.textContent="@"+handle.replace(/^@/,"");$("profileGreeting").append(sub)}
+  const tags=$("memberTags");tags.replaceChildren();
+  for(const label of ["Telegram",methods(p)]){const tag=document.createElement("span");tag.textContent=label;tags.append(tag)}
+  if(p.is_registered){
+    const plan=document.createElement("button");
+    plan.textContent=p.is_vip?"★ VIP"+(p.vip_until?" до "+date(p.vip_until).split(",")[0]:""):"Стандарт";
+    plan.onclick=()=>openAppTab("vipPane");tags.append(plan);
+  }
+  text("userDetails","Telegram ID · "+p.user_id+"\n"+methods(p));
+  text("statDetails","Среднее время · "+(st.avg_completion_seconds==null?"пока нет данных":st.avg_completion_seconds+" с")+"\nКомиссии · "+(describe(st.fee_income_by_asset||{})||"пока нет данных")+"\nБаллы за завершённые обмены"+(p.bonus_multiplier?" · ×"+p.bonus_multiplier:""));
+  const stats=$("profileStats");stats.replaceChildren();
+  [st.total_orders,st.finished_orders,st.active_orders,p.points].forEach((value,i)=>{
+    const b=document.createElement("button"),v=document.createElement("strong"),icon=document.createElement("i");
+    icon.textContent=["⇄","✓","◷","✧"][i];icon.setAttribute("aria-hidden","true");v.textContent=value??"—";
+    b.append(icon,["Заявки","Завершено","Активные","Баллы"][i],v);
+    b.onclick=()=>{if(i===3){$("statDetails").parentElement.open=true;$("statDetails").scrollIntoView({block:"nearest"})}else selectProfile(1,["all","finished","active"][i])};
+    stats.append(b);
   });
 }
 function openAppTab(id) {
@@ -2983,25 +3079,7 @@ async function refreshProfile() {
     show("toggleRegistration", administrator() && !p.is_registered);
     $("registration").hidden = p.is_registered ||
       (administrator() && $("toggleRegistration").getAttribute("aria-expanded") !== "true");
-    text(
-      "profileGreeting",
-      (p.name ? p.name+" · " : "") + "Telegram " +
-        p.user_id +
-        " · " +
-        methods(p) +
-        " · " +
-        (p.is_vip ? "VIP ×" + p.bonus_multiplier + " до " + date(p.vip_until) : "Стандарт"),
-    );
-    $("profileStats").innerHTML = [
-      ["Заявки", st.total_orders],
-      ["Завершено", st.finished_orders],
-      ["Активные", st.active_orders],
-      ["Баллы", p.points],
-      ["Среднее время, с", st.avg_completion_seconds ?? "—"],
-      ["Комиссии", describe(st.fee_income_by_asset || {}) || "—"],
-    ]
-      .map(([k, v]) => '<div class="profile-stat"><span>' + k + "</span><strong>" + esc(v) + "</strong></div>")
-      .join("");
+    paintMember(p,st);
     text(
       "profileStatsExtra",
       p.hide_bot_ads
@@ -3208,7 +3286,8 @@ function renderOrders() {
       )
       .join("");
   for (const id of ["profileOrders", "histList"]) {
-    const markup=html+(id==="histList"?visible:orders).map(orderHTML).join("");
+    const selected=id==="histList"?visible:orders.filter(o=>profileFilter==="all"||(profileFilter==="finished"?o.status==="finished":!["finished","failed","refunded","expired","cancelled","canceled"].includes(o.status)));
+    const markup=(id==="profileOrders"&&profileFilter==="finished"?"":html)+selected.map(orderHTML).join("");
     const box = $(id);
     if (box._rendered === markup && box.childElementCount) continue;
     const opened = new Set();
@@ -3650,7 +3729,7 @@ async function submitExchange(asDraft) {
       renderOrders();
     }
     await refreshProfile();
-    $("profileOrders").scrollIntoView({ block: "start" });
+    if(currentTab==="profilePane"){selectProfile(1);$("profileOrders").scrollIntoView({block:"start"})}
   } catch (e) {
     if (e.code === "registration_required") {
       notify(regWarning);
@@ -3673,6 +3752,7 @@ async function submitExchange(asDraft) {
     orderSubmitting = false;
     tick();
   }
+  if(!d.favorites.length)text("profileFavorites","Выберите направление в обмене и нажмите «+ Текущая пара».");
 };
 for (const [id, input] of [
   ["pasteAddrBtn", "payoutAddr"],
@@ -3759,6 +3839,22 @@ function renderSaved() {
           notify(e.message);
         } finally {b.disabled=false}
       };
+      if(id==="profileWallets"){
+        const detail=document.createElement("details"),summary=document.createElement("summary");
+        summary.textContent=[asset,w.label_name,w===primary?"Основной":"",w.address.length>18?w.address.slice(0,8)+"…"+w.address.slice(-6):w.address].filter(Boolean).join(" · ");
+        detail.append(summary,w.address);
+        row.replaceChildren(detail);
+        if(allowed() && asset===get()){
+          const use=document.createElement("button");
+          use.className="action-link";use.textContent="Подставить";
+          use.onclick=()=>{
+            if(!allowed()||asset!==get())return;
+            refreshWalletPicker();picker.value=w.address;
+            if(picker.value===w.address){openAppTab("swapPane");useSelectedAddress()}
+          };
+          row.append(use);
+        }
+      }
       row.append(b);
       list.append(row);
     }
