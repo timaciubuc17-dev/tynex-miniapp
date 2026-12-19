@@ -6762,6 +6762,9 @@ boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify(ui("Could n
    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
    opacity:var(--mo,1);transition:transform .36s cubic-bezier(.22,.85,.25,1.05),width .32s,height .32s,opacity .18s
  }
+ #profileTabs.motion-track>button[aria-pressed=true],
+ #vipPlans.motion-track>button[aria-pressed=true]{background:transparent;border-color:transparent;box-shadow:none}
+ #vipPlans.motion-track::before{border-color:#ffa361}
  .motion-track>button.active{background:transparent;border-color:transparent;box-shadow:none}
  #learnPane details.folding summary:after{transform:rotate(0)}
  #learnPane details{overflow:hidden}
@@ -6798,11 +6801,13 @@ boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify(ui("Could n
      };
    });
  }
- for(const bar of document.querySelectorAll(".nav-strip>.seg,.mode-toggle")){
-   const buttons=[...bar.querySelectorAll("button[data-tab],.mode-pill")];
-   let previous=buttons.findIndex(b=>b.classList.contains("active")),slide;
+ for(const bar of document.querySelectorAll(".nav-strip>.seg,.mode-toggle,#profileTabs,#vipPlans")){
+   const pressed=bar.matches("#profileTabs,#vipPlans");
+   const buttons=pressed?bar.children:[...bar.querySelectorAll("button[data-tab],.mode-pill")];
+   const selected=()=>Array.from(buttons).findIndex(b=>pressed?b.getAttribute("aria-pressed")==="true":b.classList.contains("active"));
+   let previous=selected(),slide;
    function align(){
-     const index=buttons.findIndex(b=>b.classList.contains("active"));
+     const index=selected();
      const button=buttons[index],from=previous;
      previous=index;
      bar.style.setProperty("--mo",button?"1":"0");
@@ -6818,8 +6823,9 @@ boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify(ui("Could n
    }
    const observer=new MutationObserver(align);
    const resize=new ResizeObserver(align);
+   if(pressed)observer.observe(bar,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed"]});
    for(const button of buttons){
-     observer.observe(button,{attributes:true,attributeFilter:["class"]});
+     if(!pressed)observer.observe(button,{attributes:true,attributeFilter:["class"]});
      resize.observe(button);
    }
    resize.observe(bar);align();
