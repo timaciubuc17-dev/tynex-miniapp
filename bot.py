@@ -7095,6 +7095,8 @@ def deliver(item):
         return
     data = json.loads(item["payload_json"])
     if kind == "vip_reminder":
+        if data.get("week") and parse_created_at(data["until"]) <= utcnow()+timedelta(days=1):
+            return "skipped"
         with db._lock:
             row = account(db._conn,uid)
             if (not row or row["vip_until"] != data["until"] or not row["vip_alerts"]
@@ -8219,6 +8221,26 @@ def vip_status():
             standard=str(STANDARD),discounted=str(VIP_FEE),now=int(time.time()),invoices=invoices(c,uid),
             plans=[dict(code=k,days=v[0],cents=v[1]) for k,v in PLANS.items()])
 
+@api_app.post("/api/vip/confirmation")
+def vip_confirmation():
+    uid = request.tg_user["id"]
+    throttle(("vip_confirmation", uid), 5)
+    with tx() as c:
+        require_exchange(uid, c)
+        row = c.execute("""SELECT id, days, cents, paid_at FROM vip_invoices
+            WHERE uid=? AND id=? AND status='paid' AND paid_at IS NOT NULL""",
+            (uid, str(body().get("id", "")))).fetchone()
+    if not row:
+        raise Problem("Confirmed payment not found.", 404)
+    stamp = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(row["paid_at"]))
+    content = (f"Tynex VIP | Payment confirmation\nInvoice: {row['id']}\n"
+               f"Confirmed: {stamp}\nVIP duration: {row['days']} days\n"
+               f"Plan price: EUR {row['cents']/100:.2f}\nStatus: Paid\n")
+    doc = io.BytesIO(content.encode("utf-8"))
+    doc.name = f"tynex-vip-{row['id']}.txt"
+    bot.send_document(int(uid), doc, caption="Tynex VIP payment confirmation")
+    return jsonify(ok=True)
+
 @api_app.post("/api/vip/alerts")
 def vip_alerts():
     uid=request.tg_user["id"]
@@ -8251,6 +8273,14 @@ def stripe_webhook():
 
 def queue_vip_reminders(c):
     now = utcnow()
+    tomorrow = (now + timedelta(days=1)).isoformat()
+    for uid, end in c.execute("""SELECT user_id,vip_until FROM accounts WHERE
+            vip_alerts=1 AND deleted_at IS NULL AND vip_until>? AND vip_until<=?
+            AND NOT EXISTS (SELECT 1 FROM notification_outbox
+                WHERE event_key='vip:week:'||accounts.user_id||':'||accounts.vip_until)
+            ORDER BY vip_until LIMIT 100""",
+            (tomorrow, (now+timedelta(days=7)).isoformat())).fetchall():
+        queue(c,uid,f"vip:week:{uid}:{end}","vip_reminder",data={"until":end,"week":True})
     for uid, end in c.execute("""SELECT user_id,vip_until FROM accounts WHERE
             vip_alerts=1 AND deleted_at IS NULL AND vip_until>? AND vip_until<=?
             AND NOT EXISTS (SELECT 1 FROM notification_outbox
