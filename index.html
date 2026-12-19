@@ -2164,8 +2164,15 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 #profileStats button:active{background:#ff780025}
 #profileStats strong{display:block;color:white;font-size:23px;margin-top:5px}
 #profileStats i{float:right;color:#ffa352;font-style:normal}
-#overviewCard details{border-top:1px solid #ffffff1c}
-#overviewCard summary{cursor:pointer;padding:14px 0;font-size:14px}
+#overviewCard details{border-top:1px solid #ffffff1c;overflow:hidden}
+#overviewCard summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;min-height:48px;padding:14px 0;font-size:14px}
+#overviewCard summary::-webkit-details-marker{display:none}
+#overviewCard summary::after{content:"";flex:none;width:8px;height:8px;margin:0 6px 4px;border:solid #ffac59;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#overviewCard details[open]:not(.folding) summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+#overviewCard details p{margin:0 0 14px}
+@media(hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference){
+ #overviewCard summary::after{transition:transform .22s}
+}
 #overviewCard p,#profileFavorites{white-space:pre-line;overflow-wrap:anywhere;color:#c6ceda;line-height:1.6;font-size:13px}
 #profilePane .entry{overflow-wrap:anywhere}
 #allProfileOrders,#addProfileWallet{margin-bottom:14px}
@@ -6765,7 +6772,7 @@ boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify(ui("Could n
  const mobile=matchMedia("(hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference)");
  if(!mobile.matches || !Element.prototype.animate)return;
  const timing={duration:310,easing:"cubic-bezier(.22,.75,.22,1)"};
- for(const item of document.querySelectorAll("#learnPane details")){
+ for(const item of document.querySelectorAll("#learnPane details, #overviewCard > details")){
    const head=item.querySelector("summary"),answer=item.querySelector("p");
    let size,fade;
    head.addEventListener("click",event=>{
