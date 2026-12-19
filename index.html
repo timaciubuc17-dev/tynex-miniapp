@@ -256,28 +256,28 @@
     }
 
     .brand-cluster {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 7px;
-      flex: 0 0 auto;
+      gap: clamp(8px, 3.5vw, 16px);
+      width: 100%;
       min-width: 0;
     }
 
     .language-switcher { position: relative; z-index: 30; flex: 0 0 auto; }
     .language-trigger {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-      min-width: 54px; min-height: 34px; padding: 6px 8px;
-      border: 1px solid var(--line); border-radius: 10px;
+      min-width: 72px; min-height: 44px; padding: 6px 11px;
+      border: 1px solid var(--line); border-radius: 22px;
       color: var(--ink); background: rgba(255,255,255,.055);
       box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
-      font: 700 10px var(--font-mono); letter-spacing: .04em; cursor: pointer;
+      font: 700 12px var(--font-sans); letter-spacing: .02em; cursor: pointer;
       transition: border-color .18s ease, background .18s ease;
     }
     .language-trigger:active, .language-trigger[aria-expanded="true"] { border-color: rgba(255,106,0,.7); background: var(--accent-dim); }
     .language-current-flag { font-size: 15px; line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
     .language-chevron { color: var(--muted); font-size: 13px; margin-left: 1px; }
     .language-menu {
-      position: absolute; top: calc(100% + 8px); left: 0; width: 154px; padding: 5px;
+      position: absolute; top: calc(100% + 6px); left: 50%; width: 168px; margin-left: -84px; padding: 5px;
       border: 1px solid var(--line-bright); border-radius: 13px;
       background: rgba(13,17,24,.97); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
       box-shadow: 0 14px 36px rgba(0,0,0,.45); display: none;
@@ -286,7 +286,7 @@
     @keyframes languagePop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .language-option {
       display: grid; grid-template-columns: 19px 25px 1fr 14px; align-items: center; gap: 7px;
-      width: 100%; min-height: 37px; padding: 7px 8px; border: 0; border-radius: 8px;
+      width: 100%; min-height: 44px; padding: 7px 8px; border: 0; border-radius: 8px;
       background: transparent; color: var(--muted); text-align: left; font: 600 12px var(--font-sans); cursor: pointer;
     }
     .language-option:hover, .language-option.active { background: rgba(255,106,0,.12); color: var(--ink); }
@@ -296,22 +296,34 @@
     .language-option.active .language-check { opacity: 1; }
 
     .logo {
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 44px;
+      font: 800 20px/1.1 var(--font-sans);
+      letter-spacing: -.045em;
       color: var(--ink);
-      background: var(--glass-1);
-      backdrop-filter: var(--blur);
-      -webkit-backdrop-filter: var(--blur);
-      border: 1px solid var(--line);
-      box-shadow: inset 0 1px 0 0 var(--line-bright);
-      border-radius: 12px;
-      padding: 8px 12px;
+      background: transparent;
+      border: 0;
+      border-radius: 22px;
+      padding: 0 3px 0 1px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
     }
+    .brand-mark {
+      display: grid; place-items: center;
+      width: 40px; height: 40px; border-radius: 50%;
+      background:
+        radial-gradient(ellipse at 48% 110%, #ff8a10b8, transparent 62%),
+        linear-gradient(150deg,#ffffff5c,#ffac562b 32%,#3219058c 61%,#ff7a0026);
+      border: 1px solid #ffdcad85;
+      box-shadow: inset 0 1px 2px #ffffff80,inset 0 -2px 4px #ffae5761,0 3px 10px #180a003d;
+      transition: transform .2s ease;
+    }
+    .brand-mark svg { width: 27px; height: 27px; filter: drop-shadow(0 1px 2px #4a19006b); }
+    .logo:active .brand-mark { transform: scale(.93); }
+    .top-bar button:focus-visible { outline: 2px solid #ffbc79; outline-offset: 2px; }
 
     .seg {
       display: inline-flex;
@@ -1458,16 +1470,6 @@
         align-items: center;
       }
 
-      .brand-cluster { gap: 5px; }
-      .language-trigger { min-width: 50px; min-height: 33px; padding: 5px 6px; }
-      .language-menu { left: 0; width: 148px; }
-
-
-
-      .logo {
-        padding: 8px 10px;
-        font-size: 14px;
-      }
 
       .icon-pill {
         padding: 8px 10px;
@@ -1591,8 +1593,9 @@
     @media (max-width: 380px) {
       .view { padding-left: 9px; padding-right: 9px; }
       .app-wrap { width: 100%; }
-      .logo { font-size: 13px; padding: 7px 8px; }
-      .language-trigger { min-width: 47px; font-size: 9px; gap: 3px; }
+      .logo { font-size: 18px; gap: 7px; }
+      .brand-mark { width: 37px; height: 37px; }
+      .language-trigger { padding: 6px 8px; gap: 4px; }
 
 
       .nav-strip { align-items: stretch; }
@@ -1945,7 +1948,15 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
       <header class="top-bar">
         <div class="top-bar-row">
           <div class="brand-cluster">
-            <button id="brandBtn" class="logo" type="button">TYNEX</button>
+            <button id="brandBtn" class="logo" type="button">
+              <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 72 72" fill="none" focusable="false">
+                  <path fill="#fff9ee" d="M12 12H68L54 25H5Z M30 29H45L37 53L19 65Z"/>
+                  <path fill="#ff921f" d="M46 28L60 23L42 41Z"/>
+                </svg>
+              </span>
+              <span>Tynex</span>
+            </button>
             <div class="language-switcher" id="languageSwitcher">
               <button class="language-trigger" id="languageTrigger" type="button" aria-label="Выбрать язык" aria-haspopup="true" aria-expanded="false">
                 <span class="language-current-flag" id="currentLanguageFlag" aria-hidden="true">🇷🇺</span><span id="currentLanguageCode">RU</span><span class="language-chevron" aria-hidden="true">▾</span>
@@ -2512,8 +2523,11 @@ body:has(#control[open]){overflow:hidden}
 
 <style>
 .top-bar,.nav-strip{overflow:visible;position:relative;z-index:20}
-.nav-strip>.seg{grid-template-columns:repeat(3,minmax(0,1fr)) 42px!important}
-#cabinetIcon,#burger{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:#ffffff09;color:inherit;border:1px solid #ffffff20}
+.nav-strip>.seg{grid-template-columns:repeat(3,minmax(0,1fr)) 44px!important}
+.nav-strip>.seg>.seg-btn{min-height:44px}
+#cabinetIcon,#burger{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:#ffffff09;color:inherit;border:1px solid #ffffff20}
+#cabinetIcon{margin-left:auto;box-shadow:inset 0 1px 1px #ffffff18}
+#cabinetIcon:is(.active,:active){background:#ffffff17;border-color:#ffffff45}
 #burger{
   border-radius:13px;padding:0;cursor:pointer;
   transition:background-color .28s,color .28s,border-color .28s;
@@ -4927,6 +4941,7 @@ function closeLanguageMenu() {
 }
 languageTrigger.addEventListener("click", (event) => {
   event.stopPropagation();
+  toggleMenu(false);
   const open = !languageMenu.classList.contains("open");
   languageMenu.classList.toggle("open", open);
   languageTrigger.setAttribute("aria-expanded", String(open));
