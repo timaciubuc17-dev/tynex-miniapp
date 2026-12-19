@@ -1819,6 +1819,13 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <style>
 .swap-options{margin:12px 0;font-size:13px;color:var(--muted)}
 .swap-options summary{cursor:pointer;color:var(--accent)}
+@media (hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference){
+  .swap-options{overflow:hidden}
+  .swap-options summary{display:flex;align-items:center;justify-content:space-between;list-style:none}
+  .swap-options summary::-webkit-details-marker{display:none}
+  .swap-options summary::after{content:"";width:8px;height:8px;margin:0 6px 4px;border:solid #ffac59;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .22s}
+  .swap-options[open]:not(.folding) summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+}
 .swap-options label{display:flex;align-items:center;gap:8px;margin:12px 0}
 .swap-options input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
 .inline-check{font-size:12px;line-height:1.55;margin-top:6px;overflow-wrap:anywhere;color:var(--muted)}
@@ -1931,10 +1938,12 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
       <div id="swapPane" class="pane" hidden>
         <div id="calcPanel" class="panel">
           <details class="swap-options"><summary>Quote settings</summary>
+            <div class="quote-settings-body">
             <label><input type="checkbox" id="autoQuotes" checked>Recalculate after typing</label>
             <label><input type="checkbox" id="keepPair" checked>Remember last pair</label>
             <label><input type="checkbox" id="keepHistory" checked>Save quotes on this device</label>
             <button type="button" class="action-link" id="resetPrefs">Reset settings</button>
+            </div>
           </details>
           <div class="dir-bar">
             <span class="dir-label">Amount mode:</span>
@@ -6840,8 +6849,8 @@ boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify(ui("Could n
  const mobile=matchMedia("(hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference)");
  if(!mobile.matches || !Element.prototype.animate)return;
  const timing={duration:310,easing:"cubic-bezier(.22,.75,.22,1)"};
- for(const item of document.querySelectorAll("#learnPane details, #overviewCard > details")){
-   const head=item.querySelector("summary"),answer=item.querySelector("p");
+ for(const item of document.querySelectorAll("#learnPane details, #overviewCard > details, details.swap-options")){
+   const head=item.querySelector("summary"),answer=item.querySelector("p, .quote-settings-body");
    let size,fade;
    head.addEventListener("click",event=>{
      if(!mobile.matches)return;
