@@ -2297,23 +2297,46 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
         </div>
 </section>
 </section>
-      <div id="learnPane" class="pane" hidden>
-        <div class="panel">
-          <h2 class="learn-section-title">Быстрый гид по терминалу</h2>
-          <p style="margin: 0 0 12px; color: var(--muted); font-size: 13px;">
-            Пройдите интерактивный тур по ключевым элементам или следуйте шагам ниже.
-          </p>
-          <div class="learn-step">
-            <span class="learn-badge">1</span>
-            <div>Выберите режим расчёта («Отдам ровно» или «Получу ровно»), пару активов и сумму.</div>
-          </div>
-          <div class="learn-step">
-            <span class="learn-badge">2</span>
-            <div>Сравните котировки STANDARD и FIXED-RATE, проверьте сеть и Memo/Tag, укажите адрес и создайте заявку в Mini App.</div>
-          </div>
-          <button id="startTourBtn" class="btn-main" type="button" style="margin-top: 12px;">Запустить интерактивный тур</button>
-        </div>
-      </div>
+<div id="learnPane" class="pane" hidden>
+<style>
+#learnPane{overflow-wrap:anywhere}
+#learnPane article,#tourPopover{background:linear-gradient(130deg,#ffffff0d,#6dacff0a),#101622ed;border:1px solid #ffffff24;border-radius:22px;box-shadow:inset 0 1px #ffffff12,0 10px 24px #0002;padding:17px;margin-bottom:12px}
+@supports ((backdrop-filter:blur(24px)) or (-webkit-backdrop-filter:blur(24px))){
+#learnPane article,#tourPopover{background:linear-gradient(130deg,#ffffff10,#448aff0c),#0b111cbf;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}}
+#learnPane h2,#learnPane h3{margin:0 0 8px;letter-spacing:-.03em}
+#learnPane h2{font-size:24px}
+#learnPane h3{font-size:17px}
+#learnPane p{font-size:14px;line-height:1.5;color:#d4d8e1;margin:4px 0 0}
+#learnPane ol{list-style:none;padding:0;margin:18px 0}
+#learnPane li{display:flex;gap:12px;font-size:15px;position:relative;padding-bottom:16px}
+#learnPane li:last-child{padding:0}
+#learnPane li:not(:last-child):before{content:"";position:absolute;left:17px;top:36px;bottom:0;border-left:1px dashed #ff933d70}
+#learnPane svg{flex:none;width:35px;height:35px;padding:7px;border-radius:12px;background:#ff78001c;color:#ffab60;border:1px solid #ff912345}
+#learnPane .safety{border-color:#ff963955;background:linear-gradient(115deg,#68330c88,#151521aa)}
+#learnPane .safety h3,#learnPane b{color:#ffb36b}
+#learnPane .rates{display:grid;grid-template-columns:repeat(auto-fit,minmax(134px,1fr));gap:12px;margin-top:14px}
+#learnPane details{border-top:1px solid #ffffff20}
+#learnPane summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-size:14px;font-weight:700;min-height:48px;padding:10px 0}
+#learnPane summary::-webkit-details-marker{display:none}
+#learnPane summary:after{content:"+";font-size:20px;color:#ffac59;transition:transform .22s}
+#learnPane details[open] summary:after{transform:rotate(45deg)}
+#learnPane details p{margin:0 0 14px}
+#learnPane button{min-height:44px;width:100%}
+#tourPopover{max-height:58dvh;overflow:auto;margin:0;padding:13px}
+#tourPopover .tour-actions{flex-wrap:wrap;gap:5px}
+#tourPopover button{min-height:38px}
+</style>
+<article><h2><span data-guide="0">Обмен за 4 шага</span></h2><p><span data-guide="1">Для обмена войдите через Google или по SMS. VIP по желанию.</span></p><ol>
+<li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18l-4-4M21 17H3l4 4"/></svg><div><strong>1. <span data-guide="2">Выберите монеты</span></strong><p><span data-guide="3">Укажите, что отдаёте и что хотите получить. Проверьте сеть каждой монеты.</span></p></div></li>
+<li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18H4zM8 7h8M8 12h1m6 0h1M8 16h1m6 0h1"/></svg><div><strong>2. <span data-guide="4">Рассчитайте сумму</span></strong><p><span data-guide="5">Введите сумму отправки или получения. Нажмите «Рассчитать курс» и выберите доступный вариант.</span></p></div></li>
+<li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v14H3zM3 6l14-4v4M21 11h-7v4h7"/></svg><div><strong>3. <span data-guide="6">Укажите адрес получения</span></strong><p><span data-guide="7">Скопируйте адрес из кошелька получателя. Если рядом указан Memo или Tag, перенесите и его.</span></p></div></li>
+<li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><div><strong>4. <span data-guide="8">Создайте заявку</span></strong><p><span data-guide="9">Дождитесь реквизитов. Отправьте указанную сумму на адрес из заявки до истечения срока.</span></p></div></li>
+</ol><button id="startTourBtn" class="btn-ghost"><span data-guide="10">Показать подсказки</span></button></article>
+<article class="safety"><h3><span data-guide="11">Проверьте обе сети</span></h3><p><span data-guide="12">Сеть отправки в кошельке должна совпадать с сетью депозита в заявке. Сеть выплаты должна подходить кошельку получателя. Они могут отличаться друг от друга.</span></p></article>
+<article><h3><span data-guide="13">Какой курс выбрать?</span></h3><div class="rates"><div><b>Standard</b><p><span data-guide="14">Курс меняется вместе с рынком. Итоговая сумма может отличаться от расчёта.</span></p></div><div><b>Fixed-rate</b><p><span data-guide="15">Курс фиксируется на время. Проверьте срок и точную сумму перед переводом.</span></p></div></div></article>
+<article><h3><span data-guide="16">Частые вопросы</span></h3><details><summary><span data-guide="17">Где мои средства во время обмена?</span></summary><p><span data-guide="18">Обмен проводит ChangeNOW. Tynex не хранит средства на балансе пользователя.</span></p></details><details><summary><span data-guide="19">Что такое Memo или Tag?</span></summary><p><span data-guide="20">Это дополнительная метка для зачисления. Если она нужна, а вы её не нашли, уточните у получателя до перевода.</span></p></details><details><summary><span data-guide="21">Где проверить статус?</span></summary><p><span data-guide="22">Откройте «История» и выберите «Серверные заявки». Расчёты на устройстве не подтверждают перевод.</span></p></details><details><summary><span data-guide="23">Ошибся сетью или перевод задержался</span></summary><p><span data-guide="24">Не отправляйте средства повторно. В поддержке выберите заявку и укажите ID транзакции (TXID). Никому не сообщайте seed-фразу и приватный ключ.</span></p></details>
+<button class="action-link" id="guideSupport"><span data-guide="25">Написать в поддержку</span></button></article>
+<button class="btn-main" id="guideSwap"><span data-guide="26">Начать обмен</span></button></div>
     </div>
   </section>
 
@@ -4069,38 +4092,11 @@ async function refreshToolsMetrics(){
   finally{overviewRequest=null}
 }
 
-const TOUR_STEPS = [
-  {
-    tab: "swapPane",
-    targetId: "directBtn",
-    title: "1. Выберите логику расчёта",
-    desc: "Переключайте «Отдам ровно» или «Получу ровно», чтобы задать точную сумму на входе или на выходе.",
-  },
-  {
-    tab: "swapPane",
-    targetId: "calcPanel",
-    title: "2. Укажите активы и свою сумму",
-    desc: "Выберите монеты и сети в списках, впишите сумму вручную или нажмите на быстрый пресет.",
-  },
-  {
-    tab: "swapPane",
-    targetId: "quoteBtn",
-    title: "3. Рассчитайте курс и режим",
-    desc: "Нажмите «Рассчитать курс», чтобы получить котировки ChangeNOW и сравнить режимы STANDARD и FIXED-RATE.",
-  },
-  {
-    tab: "addrPane",
-    targetId: "addrAsset",
-    title: "4. Сохраните адрес кошелька",
-    desc: "В разделе «Адреса» можно сохранить кошелёк по сети и быстро подставить его при обмене.",
-  },
-  {
-    tab: "histPane",
-    targetId: "histList",
-    title: "5. Отслеживайте историю расчётов",
-    desc: "Здесь показаны последние 100 заявок из общей базы.",
-  },
-];
+const guideCopy=[["Обмен за 4 шага","Exchange in 4 steps","Tausch in 4 Schritten"],["Для обмена войдите через Google или по SMS. VIP по желанию.","Sign in with Google or by SMS to exchange. VIP is optional.","Melde dich per Google oder SMS an. VIP ist optional."],["Выберите монеты","Choose your coins","Coins wählen"],["Укажите, что отдаёте и что хотите получить. Проверьте сеть каждой монеты.","Choose what to send and receive. Check the network for each coin.","Wähle die Coins zum Senden und Empfangen. Prüfe beide Netzwerke."],["Рассчитайте сумму","Get a quote","Betrag berechnen"],["Введите сумму отправки или получения. Нажмите «Рассчитать курс» и выберите доступный вариант.","Enter the amount to send or receive. Calculate the rate and choose an available offer.","Gib den Sende- oder Empfangsbetrag ein. Berechne den Kurs und wähle ein Angebot."],["Укажите адрес получения","Enter the receiving address","Empfangsadresse eingeben"],["Скопируйте адрес из кошелька получателя. Если рядом указан Memo или Tag, перенесите и его.","Copy the address from the receiving wallet. Include the Memo or Tag if shown.","Kopiere die Adresse aus der Ziel-Wallet. Übernimm auch Memo oder Tag, falls angegeben."],["Создайте заявку","Create an order","Auftrag erstellen"],["Дождитесь реквизитов. Отправьте указанную сумму на адрес из заявки до истечения срока.","Wait for deposit details. Send the exact amount to the order’s deposit address before it expires.","Warte auf die Einzahlungsdaten. Sende den genauen Betrag fristgerecht an die Einzahlungsadresse des Auftrags."],["Показать подсказки","Show me around","Rundgang starten"],["Проверьте обе сети","Check both networks","Beide Netzwerke prüfen"],["Сеть отправки в кошельке должна совпадать с сетью депозита в заявке. Сеть выплаты должна подходить кошельку получателя. Они могут отличаться друг от друга.","Match your sending network to the order’s deposit network. Match the payout network to the receiving wallet. The two networks can differ.","Das Sendenetz muss zur Einzahlung im Auftrag passen, das Auszahlungsnetz zur Ziel-Wallet. Die beiden Netze können verschieden sein."],["Какой курс выбрать?","Which rate should I choose?","Welcher Kurs passt?"],["Курс меняется вместе с рынком. Итоговая сумма может отличаться от расчёта.","The rate follows the market. The final amount may differ from the quote.","Der Kurs folgt dem Markt. Der Endbetrag kann abweichen."],["Курс фиксируется на время. Проверьте срок и точную сумму перед переводом.","The rate is locked for a limited time. Check the deadline and exact amount before sending.","Der Kurs gilt für begrenzte Zeit. Prüfe Frist und Betrag vor dem Senden."],["Частые вопросы","Common questions","Häufige Fragen"],["Где мои средства во время обмена?","Who handles my funds?","Wer führt den Tausch aus?"],["Обмен проводит ChangeNOW. Tynex не хранит средства на балансе пользователя.","ChangeNOW processes the exchange. Tynex does not hold a user balance.","ChangeNOW führt den Tausch aus. Tynex verwahrt kein Guthaben."],["Что такое Memo или Tag?","What is a Memo or Tag?","Was ist ein Memo oder Tag?"],["Это дополнительная метка для зачисления. Если она нужна, а вы её не нашли, уточните у получателя до перевода.","It identifies the recipient of a deposit. If required but missing, ask the recipient before sending.","Diese Kennung ordnet eine Zahlung zu. Fehlt eine erforderliche Kennung, frage vor dem Senden beim Empfänger nach."],["Где проверить статус?","Where is my order status?","Wo sehe ich den Status?"],["Откройте «История» и выберите «Серверные заявки». Расчёты на устройстве не подтверждают перевод.","Open History and select server orders. Local quotes do not confirm a transfer.","Öffne den Verlauf und wähle die Serveraufträge. Lokale Berechnungen bestätigen keine Überweisung."],["Ошибся сетью или перевод задержался","Wrong network or delayed transfer","Falsches Netz oder Verzögerung"],["Не отправляйте средства повторно. В поддержке выберите заявку и укажите ID транзакции (TXID). Никому не сообщайте seed-фразу и приватный ключ.","Do not send again. Select the order in Support and include the transaction ID (TXID). Never share your seed phrase or private key.","Sende nicht erneut. Wähle im Support den Auftrag und gib die Transaktions-ID (TXID) an. Teile niemals Seed-Phrase oder privaten Schlüssel."],["Написать в поддержку","Contact support","Support kontaktieren"],["Начать обмен","Start exchange","Tausch starten"],["Сумма отправки или получения?","Send or receive amount?","Senden oder empfangen?"],["Выберите, какую сумму хотите задать сами.","Choose which amount you want to set.","Wähle, welchen Betrag du festlegen möchtest."],["Монета и сеть","Coin and network","Coin und Netzwerk"],["Здесь выбирают монету отправки. Ниже выберите монету получения.","Choose the coin to send here and the coin to receive below.","Wähle hier den Sendecoin und darunter den Empfangscoin."],["Сравните курсы","Compare rates","Kurse vergleichen"],["После расчёта появятся доступные варианты обмена.","Calculate to see available offers.","Nach der Berechnung siehst du die Angebote."],["Сохранённые адреса","Saved addresses","Gespeicherte Adressen"],["Выберите монету и сеть, чтобы сохранить адрес для следующего обмена.","Choose a coin and network to save an address for next time.","Wähle Coin und Netzwerk, um eine Adresse für später zu speichern."],["История заявок","Order history","Auftragsverlauf"],["Здесь можно переключаться между заявками и расчётами на устройстве.","Switch between orders and quotes saved on this device.","Wechsle zwischen Aufträgen und lokalen Berechnungen."],["Шаг","Step","Schritt"],["Назад","Back","Zurück"],["Далее","Next","Weiter"],["Выйти","Exit","Beenden"],["К обмену","Exchange","Zum Tausch"]];
+function guideText(i){return guideCopy[i][["ru","en","de"].indexOf(document.documentElement.lang)]||guideCopy[i][0]}
+$("guideSupport").onclick=()=>$("supportTopBtn").click();
+$("guideSwap").onclick=()=>openAppTab("swapPane");
+const TOUR_STEPS=["directBtn","fromAsset","quoteBtn","addrAsset","historySource"].map((targetId,i)=>({targetId,tab:i<3?"swapPane":i===3?"addrPane":"histPane"}));
 
 let tourIndex = -1;
 let highlightedEl = null;
@@ -4117,7 +4113,7 @@ function renderTourStep() {
   if (tourIndex < 0) tourIndex = 0;
   if (tourIndex >= TOUR_STEPS.length) {
     stopTour();
-    return;
+    return openAppTab("swapPane");
   }
   if (!allowed()) return stopTour();
   const step = TOUR_STEPS[tourIndex];
@@ -4126,14 +4122,17 @@ function renderTourStep() {
   document.getElementById("tourBackdrop").classList.add("active");
   document.getElementById("tourPopover").classList.add("active");
 
-  document.getElementById("tourStepLabel").textContent = `STEP ${tourIndex + 1} OF ${TOUR_STEPS.length}`;
-  document.getElementById("tourTitle").textContent = step.title;
-  document.getElementById("tourDesc").textContent = step.desc;
+  $("tourStepLabel").textContent=guideText(37)+" "+(tourIndex+1)+" / "+TOUR_STEPS.length;
+  $("tourTitle").textContent=guideText(27+tourIndex*2);
+  $("tourDesc").textContent=guideText(28+tourIndex*2);
+  $("tourPrevBtn").textContent=guideText(38);
+  $("tourSkipBtn").textContent=guideText(40);
+  $("tourCloseBtn").setAttribute("aria-label",guideText(40));
 
   const prevBtn = document.getElementById("tourPrevBtn");
   prevBtn.style.visibility = tourIndex === 0 ? "hidden" : "visible";
   document.getElementById("tourNextBtn").textContent =
-    tourIndex === TOUR_STEPS.length - 1 ? "Готово ?" : "Далее >";
+    guideText(tourIndex===TOUR_STEPS.length-1?41:39);
 
   document.querySelectorAll("#tourProgress .tour-seg").forEach((seg, idx) => {
     seg.classList.toggle("done", idx <= tourIndex);
@@ -4143,7 +4142,9 @@ function renderTourStep() {
   if (el) {
     highlightedEl = el;
     el.classList.add("tour-spotlight");
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.body.style.setProperty("--guide-gap",$("tourPopover").offsetHeight+40+"px");
+    $("appView").style.paddingBottom="var(--guide-gap)";
+    el.scrollIntoView({behavior:"instant",block:"start"});
   }
 }
 
@@ -4159,6 +4160,8 @@ function startTour() {
 
 function stopTour() {
   tourIndex = -1;
+  $("appView").style.removeProperty("padding-bottom");
+  document.body.style.removeProperty("--guide-gap");
   clearTourHighlight();
   document.getElementById("tourBackdrop").classList.remove("active");
   document.getElementById("tourPopover").classList.remove("active");
@@ -4817,6 +4820,7 @@ function setInterfaceLanguage(lang) {
     option.setAttribute("aria-current", selected ? "true" : "false");
   });
   translateInterfaceText();
+  document.querySelectorAll("[data-guide]").forEach(el=>el.textContent=guideText(+el.dataset.guide));
 }
 const languageSwitcher = document.getElementById("languageSwitcher");
 const languageTrigger = document.getElementById("languageTrigger");
