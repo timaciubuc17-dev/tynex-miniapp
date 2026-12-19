@@ -266,7 +266,7 @@ STATUS_DESCRIPTIONS = {
 
 
 STATUS_DESCRIPTIONS.update(
-    cancelled="order cancelled", hold="support review required", confirming="ChangeNOW is waiting for network confirmations"
+    cancelled="order cancelled", hold="support review required", confirming="waiting for network confirmations"
 )
 STATUS_ICONS.update(cancelled="⛔", hold="🔎")
 FINAL_STATUSES = {"finished", "refunded", "failed", "expired", "rejected", "cancelled"}
@@ -387,13 +387,13 @@ LEGACY_TZ = ZoneInfo(os.getenv("TYNEX_LEGACY_TZ", "UTC"))
 SUPPORT_URL = "https://support.changenow.io/hc/en-us/requests/new"
 HELP = (
     "If you sent funds without a required Memo/Tag (TON, XRP, XLM), sent less than the minimum or more than requested, or used the wrong network, do not send more funds. "
-    "Contact ChangeNOW Support with the exchange ID, transaction hash, network, amount, time in UTC, deposit address and any missing tag. "
+    "Contact the exchange provider’s support team with the exchange ID, transaction hash, network, amount, time in UTC, deposit address and any missing tag. "
     "Ask whether the transfer can be credited or refunded. Refunds and processing times are not guaranteed. Fees may apply. Never share your seed phrase, private key or SMS code."
 )
 REGISTER = "Registration is required to swap. Open Account and verify your Google account or phone number. Either method is sufficient."
 EXPIRED = "Quote expired. Refresh the rate and check the amounts."
 UNKNOWN = "We could not confirm whether your order was created. Do not retry or send funds. Contact Tynex."
-UNAVAILABLE = "ChangeNOW could not confirm the details. Try getting a new quote later."
+UNAVAILABLE = "The exchange provider could not confirm the details. Try getting a new quote later."
 
 
 class Problem(Exception):
@@ -2570,7 +2570,7 @@ def check_pair(data, params, required=False):
     for k in ("fromCurrency", "toCurrency", "fromNetwork", "toNetwork", "flow"):
         if k in data or (required and k != "flow"):
             if str(data.get(k)).lower() != params[k]:
-                raise Problem("Pair or network mismatch in the ChangeNOW response.", 502)
+                raise Problem("Pair or network mismatch in the exchange provider’s response.", 502)
 
 
 def cn_range_limits(give_label, get_label, flow="standard", active=False):
@@ -2745,7 +2745,7 @@ def cn_create_exchange(
                 error = None
             if isinstance(error, dict) and error.get("error") and not error.get("id"):
                 raise Problem(
-                    "ChangeNOW rejected the request. Check the amount, network, address and quote expiry.", 422, "declined"
+                    "The exchange provider rejected the request. Check the amount, network, address and quote expiry.", 422, "declined"
                 )
         return provider_response(response)
     except requests.RequestException:
@@ -3204,7 +3204,7 @@ def normalize_status(raw):
         "processing": "exchanging",
     }.get(s, s)
     if s not in STATUS_DESCRIPTIONS:
-        raise Problem("Unknown ChangeNOW status.", 502)
+        raise Problem("Unknown exchange status.", 502)
     return s
 
 
@@ -3250,7 +3250,7 @@ def apply_status(c, uid, oid, data):
     new = normalize_status(data.get("status"))
     ts = provider_date(data["updatedAt"]) if data.get("updatedAt") else None
     if ts and r["provider_at"] and ts < provider_date(r["provider_at"]):
-        raise Problem("Outdated ChangeNOW response.", 502)
+        raise Problem("The exchange provider’s response is out of date.", 502)
     rank = {"new": 0, "waiting": 1, "confirming": 2, "exchanging": 3, "sending": 4, "finished": 5}
     if old == "chain_check" and new in ("new","waiting","confirming","exchanging","sending"):
         return
@@ -3268,7 +3268,7 @@ def apply_status(c, uid, oid, data):
         and new in rank
         and rank[new] < rank[old]
     ):
-        raise Problem("ChangeNOW returned an inconsistent status.", 502)
+        raise Problem("The exchange provider returned an inconsistent status.", 502)
     # A provider update may shorten a deposit window, never silently reopen it.
     deadline = r["deposit_until"]
     if data.get("validUntil") and new in ("new", "waiting"):
@@ -5241,7 +5241,7 @@ def render_order_card_text(item, title="Tynex order"):
         f"Order: {fmt_amount(o['amount_give'])} {esc(o['give'])} → {fmt_amount(o['amount_get'])} {esc(o['get'])}",
     ]
     if o["actual_in"] or o["actual_out"]:
-        lines.append(f"According to ChangeNOW: {o['actual_in'] or '—'} → {o['actual_out'] or '—'}")
+        lines.append(f"Reported amounts: {o['actual_in'] or '—'} → {o['actual_out'] or '—'}")
     if o["can_pay"]:
         lines.append(
             f"Deposit network: <b>{esc(ASSETS[o['give']]['net_name'])}</b>\nSend exactly {fmt_amount(o['amount_give'])} {esc(o['give'])} once.\n<code>{esc(o['payin'])}</code>"
@@ -5260,7 +5260,7 @@ def render_order_card_text(item, title="Tynex order"):
             lines.append(key + " <code>" + esc(o[key]) + "</code>")
     if o["issue_label"] or o["payin_extra_id"] or (o["give"] in MEMO_REQUIRED_ASSETS and o["status"] != "finished") or o["status"] in ("refunded", "failed", "expired", "hold", "refunding", "rejected", "cancelled"):
         lines.append(o["issue_label"] + "\n" + HELP)
-    lines.append(f'<a href="{SUPPORT_URL}">ChangeNOW Support</a>')
+    lines.append(f'<a href="{SUPPORT_URL}">Exchange provider support</a>')
     return "\n".join(lines)
 
 
@@ -5677,7 +5677,7 @@ def cmd_start(message):
         message.chat.id,
         "<b>Tynex — digital asset exchange</b>\n"
         "━━━━━━━━━━━━━━\n"
-        "Non-custodial swaps via ChangeNOW. Calculate in either direction and compare <b>Standard</b> and <b>Fixed-rate</b>. "
+        "Swap crypto without holding a balance in Tynex. Calculate in either direction and compare <b>Standard</b> and <b>Fixed-rate</b>. "
         "Get QR codes for addresses without tags, save wallets and track orders automatically.\n\n"
         "<b>Your bot profile:</b>\n"
         f"• Available assets and networks: <b>{len(ASSETS)}</b>\n"
@@ -5847,7 +5847,7 @@ def cmd_rates(message):
         ("USDT (TRC20)", "BTC", 500),
     ]
     headers = [
-        "<b>Current quotes · Tynex × ChangeNOW</b>\n━━━━━━━━━━━━━━\n",
+        "<b>Current quotes · Tynex</b>\n━━━━━━━━━━━━━━\n",
         "<b>Latest rates for popular pairs</b>\n━━━━━━━━━━━━━━\n",
     ]
     lines = [random.choice(headers)]
@@ -6260,7 +6260,7 @@ def cmd_about(message):
         message.chat.id,
         "<b>About Tynex</b>\n"
         "━━━━━━━━━━━━━━\n"
-        "<b>Tynex</b> — a non-custodial Telegram interface for cryptocurrency swaps powered by the ChangeNOW API.\n\n"
+        "<b>Tynex</b> — a Telegram interface for non-custodial crypto swaps through an external provider.\n\n"
         "<b>How it works:</b>\n"
         "• <b>Non-custodial:</b> the bot does not hold your funds. After confirmation, you receive a "
         "QR code and a deposit address. Your payout goes directly to your wallet.\n"
@@ -7144,7 +7144,7 @@ def deliver(item):
         "uncertain": UNKNOWN,
         "pending": "Manual review in progress. Do not send funds until your order is created. To cancel before approval, send /cancel_aml "
         + str(data.get("case", "")),
-        "cancelled": "Review cancelled. No ChangeNOW order was created.",
+        "cancelled": "Review cancelled. No exchange order was created.",
         "rejected": rules().get("rejected") or "Order rejected. Contact Tynex support for details.",
         "expired": EXPIRED,
         "declined": "Order not created. Check transfer details and limits, then refresh your quote.",
