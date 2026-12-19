@@ -2088,7 +2088,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
           <div class="field-head">
 <span>История заявок</span>            <div class="hist-header-actions">
               <div id="exportMenuWrap" class="export-menu-wrap">
-                <button id="exportMenuBtn" class="export-trigger-btn" type="button" aria-expanded="false">Экспорт</button>
+                <button id="exportMenuBtn" class="export-trigger-btn" type="button" aria-haspopup="dialog" aria-controls="exportModalBackdrop">Экспорт<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
                 <div id="exportDropdown" class="export-dropdown" role="menu">
                   <button class="export-menu-item" data-export-fmt="json" type="button">
                     <span>Формат JSON</span>
@@ -2389,8 +2389,8 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 
       <div class="export-format-tabs" role="tablist">
         <button class="export-fmt-btn active" data-fmt="json" type="button" role="tab">JSON</button>
-        <button class="export-fmt-btn" data-fmt="csv" type="button" role="tab">CSV (таблицы)</button>
-        <button class="export-fmt-btn" data-fmt="txt" type="button" role="tab">TXT (отчёт)</button>
+        <button class="export-fmt-btn" data-fmt="csv" type="button" role="tab">CSV</button>
+        <button class="export-fmt-btn" data-fmt="txt" type="button" role="tab">TXT</button>
         <button class="export-fmt-btn" data-fmt="pdf" type="button" role="tab">PDF</button>
       </div>
 
@@ -4384,7 +4384,6 @@ function setExportMenuOpen(open) {
   const menu = document.getElementById("exportDropdown");
   if (!btn || !menu) return;
   menu.classList.toggle("open", open);
-  btn.setAttribute("aria-expanded", open ? "true" : "false");
 }
 
 function renderExportModal(fmtType = activeExportFmt) {
@@ -4393,6 +4392,7 @@ function renderExportModal(fmtType = activeExportFmt) {
 
   document.querySelectorAll(".export-fmt-btn").forEach((b) => {
     b.classList.toggle("active", b.getAttribute("data-fmt") === activeExportFmt);
+    b.setAttribute("aria-selected",String(b.dataset.fmt===activeExportFmt));
   });
 
   const lang = document.documentElement.lang || "ru";
@@ -4449,10 +4449,12 @@ function openExportModal(fmtType = "json") {
   setExportMenuOpen(false);
   renderExportModal(fmtType);
   document.getElementById("exportModalBackdrop").classList.add("active");
+  $("exportModalClose").focus({preventScroll:true});
 }
 
 function closeExportModal() {
   document.getElementById("exportModalBackdrop").classList.remove("active");
+  $("exportMenuBtn").focus({preventScroll:true});
 }
 
 // A4 pages are rendered independently so a long history never needs a single tall canvas.
@@ -4640,8 +4642,7 @@ async function copyCurrentExport() {
 
 document.getElementById("exportMenuBtn").addEventListener("click", (e) => {
   e.stopPropagation();
-  const menu = document.getElementById("exportDropdown");
-  setExportMenuOpen(!menu.classList.contains("open"));
+  openExportModal(activeExportFmt);
 });
 
 document.querySelectorAll(".export-menu-item").forEach((item) => {
@@ -6444,6 +6445,27 @@ boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify("Не уд�
 })();
 </script>
 <style>
+#exportMenuBtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 13px;border-radius:15px;color:#ffd2a5;border:1px solid #ffab5c66;background:linear-gradient(145deg,#ff953b42,#ffffff0a);box-shadow:inset 0 1px #ffffff38,0 4px 15px #ff780012}
+#exportMenuBtn:active{transform:scale(.97)}
+#exportMenuBtn:after{display:none}
+html:has(#exportModalBackdrop.active){overflow:hidden}
+#exportModalBackdrop{display:flex;align-items:flex-end;padding:0;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .24s,visibility 0s .27s;background:#03071199}
+#exportModalBackdrop.active{visibility:visible;opacity:1;pointer-events:auto;transition-delay:0s}
+#exportModalBackdrop .export-modal{max-width:480px;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border-radius:28px 28px 0 0;padding:10px 15px calc(16px + env(safe-area-inset-bottom,0px));transform:translateY(102%);transition:transform .26s ease-in;background:radial-gradient(ellipse at 0 0,#ff790034,transparent 58%),radial-gradient(ellipse at 100% 30%,#148faf25,transparent 63%),#101522ef;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid #ffffff36;box-shadow:inset 0 1px #ffffff38,0 -10px 60px #0005}
+#exportModalBackdrop.active .export-modal{transform:none;transition:transform .36s cubic-bezier(.2,.8,.2,1)}
+#exportModalBackdrop .export-modal:before{content:"";flex:none;width:38px;height:4px;margin:0 auto 12px;border-radius:9px;background:#ffffff45}
+#exportModalBackdrop .export-modal>*{flex-shrink:0}
+#exportModalTitle{font-size:18px;line-height:1.3}
+#exportModalClose{width:42px;height:42px;border-radius:50%;background:#ffffff0d}
+#exportModalBackdrop .export-format-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:17px;background:#05091455;border:1px solid #ffffff1c}
+#exportModalBackdrop .export-fmt-btn{min-width:0;padding:0;height:42px;border-radius:13px;font-size:13px;background:transparent;border:1px solid transparent;transition:background .22s,color .22s}
+#exportModalBackdrop .export-fmt-btn.active{background:linear-gradient(145deg,#ff922e52,#ff79001a);border-color:#ff9d5080;box-shadow:inset 0 1px #ffffff38;color:#ffce99}
+#exportModalBackdrop .export-meta-bar{flex-wrap:wrap;overflow-wrap:anywhere;margin:4px 0 12px}
+#exportCountLabel{color:#ffb975}
+#exportPreview{min-height:100px;max-height:30dvh;background:#05091475;border-radius:16px;overscroll-behavior:contain}
+#exportModalBackdrop .export-modal-actions button{margin:0;min-width:0;padding:11px 4px;font-size:13px;border-radius:15px;min-height:46px}
+#exportCopyBtn{background:#ffffff0b}
+@media(prefers-reduced-motion:reduce){#exportModalBackdrop,#exportModalBackdrop .export-modal{transition:none!important}}
 .coinField{position:relative;min-width:0}
 .coinField>button{position:absolute;inset:0;width:100%;border:none;border-radius:12px;background:transparent;cursor:pointer}
 .coinField>button:focus-visible,#coinSheet button:focus-visible{outline:2px solid #ff9842;outline-offset:-2px}
@@ -6528,7 +6550,7 @@ html:has(#coinSheet[open]){overflow:hidden}
    const r=sheet.getBoundingClientRect();
    if(e.target===sheet&&(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right))dismiss();
  };
- ["fromAsset","toAsset"].forEach((id,index)=>{
+ ["fromAsset","toAsset","addrAsset"].forEach((id,index)=>{
    const select=el(id),wrap=document.createElement("div"),button=document.createElement("button");
    wrap.className="coinField";button.type="button";
    button.setAttribute("aria-haspopup","dialog");button.setAttribute("aria-controls","coinSheet");
@@ -6536,14 +6558,15 @@ html:has(#coinSheet[open]){overflow:hidden}
    select.before(wrap);wrap.append(select,button);
    select.tabIndex=-1;select.setAttribute("aria-hidden","true");
    const copy=()=>labels[document.documentElement.lang]||labels.ru;
-   const sync=()=>button.setAttribute("aria-label",copy()[index]+" · "+select.value);
+   const side=()=>index===2?document.querySelector('label[for="addrAsset"]').textContent.trim():copy()[index];
+   const sync=()=>button.setAttribute("aria-label",side()+" · "+select.value);
    sync();button.onfocus=sync;select.addEventListener("change",sync);
    new MutationObserver(sync).observe(select,{childList:true});
    button.onclick=()=>{
      if(select.disabled||sheet.open)return;
      source=select;trigger=button;
      const t=copy();
-     el("coinSide").textContent=t[index];el("coinTitle").textContent=t[2];
+     el("coinSide").textContent=side();el("coinTitle").textContent=t[2];
      search.value="";search.placeholder=t[3];search.setAttribute("aria-label",t[3]);
      el("coinEmpty").textContent=t[4];el("coinClose").setAttribute("aria-label",t[5]);
      draw();sheet.showModal();button.setAttribute("aria-expanded","true");
