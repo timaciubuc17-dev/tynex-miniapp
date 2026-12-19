@@ -726,6 +726,8 @@ class TynexDatabase:
         if not valid:
             raise ValueError(re.sub(r"<[^>]+>", "", validation_error))
         with self._lock, self._conn:
+            self._conn.execute("DELETE FROM wallet_extras WHERE user_id=? AND asset_label=? AND address=?",
+                               (uid,asset,addr))
             if overwrite_label:
                 self._conn.execute(
                     """
@@ -801,17 +803,25 @@ class TynexDatabase:
             for r in rows
         }
 
-    def delete_wallet(self, user_id, asset_label=None):
+    def delete_wallet(self, user_id, asset_label=None, expected=None):
         uid = str(user_id).strip()
-        with self._lock, self._conn:
+        with tx() as c:
+            if expected is not None and wallet_revision(c, uid, asset_label) != expected:
+                raise Problem("Адреса изменились. Обновите список.", 409)
             if asset_label is None:
+                c.execute("DELETE FROM wallet_extras WHERE user_id=?", (uid,))
                 self._conn.execute("DELETE FROM saved_wallets WHERE user_id = ?", (uid,))
             else:
                 self._conn.execute(
                     "DELETE FROM saved_wallets WHERE user_id = ? AND asset_label = ?",
                     (uid, str(asset_label).strip()),
                 )
-            self._conn.commit()
+                next_row = c.execute("SELECT * FROM wallet_extras WHERE user_id=? AND asset_label=? ORDER BY id LIMIT 1",
+                                     (uid, asset_label)).fetchone()
+                if next_row:
+                    c.execute("INSERT INTO saved_wallets(user_id,asset_label,address,label_name,updated_at) VALUES(?,?,?,?,?)",
+                              (uid, asset_label, next_row["address"], next_row["label_name"], now_str()))
+                    c.execute("DELETE FROM wallet_extras WHERE id=?", (next_row["id"],))
 
     @staticmethod
     def _row_to_order_dict(row):
@@ -1606,6 +1616,13 @@ def migrate():
             vip_until TEXT, hide_bot_ads INTEGER NOT NULL DEFAULT 0, bonus_multiplier TEXT NOT NULL DEFAULT '1',
             promo_opt_in INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 0)""")
         db._ensure_columns("accounts", {"deleted_at": "TEXT"})
+        c.execute("""CREATE TABLE IF NOT EXISTS wallet_extras(
+            id INTEGER PRIMARY KEY, user_id TEXT NOT NULL, asset_label TEXT NOT NULL,
+            address TEXT NOT NULL, label_name TEXT NOT NULL, updated_at TEXT NOT NULL,
+            UNIQUE(user_id,asset_label,address))""")
+        c.execute("CREATE TABLE IF NOT EXISTS invite_codes(uid TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL)")
+        c.execute("CREATE TABLE IF NOT EXISTS referrals(uid TEXT PRIMARY KEY, inviter TEXT NOT NULL, created TEXT NOT NULL)")
+        c.execute("CREATE INDEX IF NOT EXISTS ix_referrals_inviter ON referrals(inviter)")
         c.execute("""CREATE TABLE IF NOT EXISTS signed_out_sessions(
             session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires INTEGER NOT NULL)""")
         c.execute("""CREATE TABLE IF NOT EXISTS quotes(quote_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,
@@ -1677,9 +1694,13 @@ def migrate():
         c.execute("UPDATE orders SET chat_id=NULL WHERE user_id GLOB '*[^0-9]*' OR CAST(chat_id AS TEXT)<>user_id")
 
 
-def touch(uid, username=None):
+def touch(uid, username=None, invite=None):
     with tx() as c:
-        c.execute("INSERT OR IGNORE INTO accounts(user_id,created_at) VALUES(?,?)", (str(uid), now_str()))
+        fresh = c.execute("INSERT OR IGNORE INTO accounts(user_id,created_at) VALUES(?,?)", (str(uid), now_str())).rowcount
+        if fresh and invite:
+            sender = c.execute("SELECT uid FROM invite_codes WHERE code=?", (invite,)).fetchone()
+            if sender and sender[0] != str(uid) and flags(c,sender[0])["is_registered"] and not db_blocked_in(c,sender[0]):
+                c.execute("INSERT OR IGNORE INTO referrals VALUES(?,?,?)", (str(uid),sender[0],now_str()))
 
 
         c.execute("""INSERT INTO directory(uid,username,last_seen) VALUES(?,?,?)
@@ -3729,6 +3750,23 @@ def api_auth_link():
     return jsonify(ok=True, linked=True, **f)
 
 
+def wallet_revision(c, uid, asset):
+    rows = []
+    for table in ("saved_wallets", "wallet_extras"):
+        rows.append([tuple(r) for r in c.execute(
+            f"SELECT id,asset_label,address,label_name,updated_at FROM {table} WHERE user_id=? AND (? IS NULL OR asset_label=?) ORDER BY id",
+            (str(uid),asset,asset))])
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:16]
+
+
+def paused_sections():
+    cfg = rules()
+    if cfg.get("maintenance"):
+        return ["Обмен", "Адреса", "Избранное"]
+    return [label for key,label in (("pause_exchange","Обмен"),("pause_wallets","Адреса"),
+            ("pause_fixed","Фиксированный курс"),("pause_favorites","Избранное")) if cfg.get(key)]
+
+
 @api_app.get("/api/me")
 def api_me():
     uid = request.tg_user["id"]
@@ -3737,6 +3775,15 @@ def api_me():
         v = vip(account(db._conn, uid))
     pts = sum((Decimal(r[0]) for r in many("SELECT points FROM bonus_ledger WHERE user_id=?", (uid,))), Decimal(0))
     allowed = can_exchange(uid)
+    with db._lock:
+        wallets = db.get_all_wallets(uid) if allowed else {}
+        if wallets:
+            for entry in many("SELECT * FROM wallet_extras WHERE user_id=? ORDER BY id",(str(uid),)):
+                if entry["asset_label"] in wallets:
+                    wallets[entry["asset_label"]].setdefault("extra", []).append(dict(
+                        address=entry["address"],label_name=entry["label_name"]))
+            for asset, entry in wallets.items():
+                entry["revision"] = wallet_revision(db._conn,uid,asset)
     return jsonify(
         ok=True,
         owner_session=request.tg_user.get("owner_session", ""),
@@ -3751,7 +3798,8 @@ def api_me():
             **v,
         ),
         stats=db.get_user_order_stats(uid),
-        wallets=db.get_all_wallets(uid) if allowed else {},
+        wallets=wallets,
+        maintenance=paused_sections(),
         favorites=db_get_favorites(uid) if allowed else [],
         assets={k:dict(v,presets=list(map(str,quick_presets_for_asset(k)))) for k,v in ASSETS.items()},
         registration_message=REGISTER,
@@ -3792,7 +3840,7 @@ def order_list():
                      ON i.quote_id=q.quote_id AND i.user_id=q.user_id
                      WHERE q.user_id=? AND q.quote_id=?""", (uid,qid))
         states[qid] = (row["state"] or ("expired" if stale(row) else "live")) if row and allowed else "unavailable"
-    return jsonify(ok=True, can_exchange=allowed, quote_states=states, **account_orders(uid, allowed))
+    return jsonify(ok=True, can_exchange=allowed, maintenance=paused_sections(), quote_states=states, **account_orders(uid, allowed))
 
 
 @api_app.get("/api/orders/<oid>")
@@ -3936,16 +3984,40 @@ def api_wallets():
     action = str(body.get("action") or "save")
     if not uid or asset not in ASSETS:
         return jsonify({"ok": False, "error": "Некорректный пользователь или актив."}), 400
-    if action not in ("save", "delete"):
+    if action not in ("save", "add", "delete", "delete_extra"):
         raise Problem("Неизвестная операция.")
     if action == "delete":
-        db.delete_wallet(uid, asset)
+        db.delete_wallet(uid, asset, body.get("revision"))
         return jsonify({"ok": True, "deleted": True})
     address = str(body.get("address") or "").strip()
+    if action == "delete_extra":
+        with tx() as c:
+            if body.get("revision") != wallet_revision(c,uid,asset):
+                raise Problem("Адреса изменились. Обновите список.",409)
+            if not c.execute("DELETE FROM wallet_extras WHERE user_id=? AND asset_label=? AND address=?",
+                             (uid,asset,address)).rowcount:
+                raise Problem("Адрес уже удалён.",409)
+        return jsonify(ok=True,deleted=True)
     valid, err = validate_wallet_format(asset, address)
     if not valid:
         return jsonify({"ok": False, "error": re.sub(r"<[^>]+>", "", err)}), 400
-    db.upsert_wallet(uid, asset, address, label_name=str(body.get("label") or "")[:40])
+    label = str(body.get("label") or "").strip()[:40]
+    if action == "add":
+        with tx() as c:
+            first = c.execute("SELECT address FROM saved_wallets WHERE user_id=? AND asset_label=?", (uid,asset)).fetchone()
+            if not first:
+                c.execute("INSERT INTO saved_wallets(user_id,asset_label,address,label_name,updated_at) VALUES(?,?,?,?,?)",
+                          (uid,asset,address,label,now_str()))
+            elif first[0] != address and not c.execute(
+                "SELECT 1 FROM wallet_extras WHERE user_id=? AND asset_label=? AND address=?",
+                (uid,asset,address)
+            ).fetchone():
+                if c.execute("SELECT count(*) FROM wallet_extras WHERE user_id=? AND asset_label=?", (uid,asset)).fetchone()[0] >= 19:
+                    raise Problem("Можно сохранить до 20 адресов на актив.")
+                c.execute("INSERT INTO wallet_extras(user_id,asset_label,address,label_name,updated_at) VALUES(?,?,?,?,?)",
+                          (uid,asset,address,label,now_str()))
+        return jsonify(ok=True)
+    db.upsert_wallet(uid, asset, address, label_name=label)
     return jsonify({"ok": True, "wallet": db.get_wallet_entry(uid, asset)})
 
 
@@ -4471,8 +4543,8 @@ def vip_action():
     return jsonify(ok=True, vip=new)
 
 
-@api_app.post("/api/admin/reconcile")
-def reconcile():
+@api_app.post("/api/admin/reconcile",endpoint="reconcile")
+def admin_reconcile():
     """Record a provider-confirmed non-creation. Never cancel a provider order or repeat a POST."""
     actor = request.tg_user["id"]
     if actor != TYNEX_OWNER_ID:
@@ -4773,6 +4845,8 @@ def orders_menu_keyboard(last_order_id=None, active_filter="all"):
 
 def wallets_menu_keyboard(wallets_map):
     kb = types.InlineKeyboardMarkup(row_width=1)
+    if WEBAPP_URL:
+        kb.add(types.InlineKeyboardButton("Все адреса · Mini App", web_app=types.WebAppInfo(url=section_link("addresses"))))
     kb.add(types.InlineKeyboardButton("➕ Добавить / изменить адрес", callback_data="add_wallet_start"))
     for asset_label in list(wallets_map.keys())[:8]:
         kb.row(
@@ -4809,13 +4883,19 @@ def render_wallets_message(user_id):
             "или они сохранятся автоматически при создании заявки.",
             wallets_menu_keyboard(wallets_map),
         )
-    lines = [f"<b>Адресная книга кошельков</b> ({len(wallets_map)})\n━━━━━━━━━━━━━━"]
+    lines = [f"<b>Основные адреса</b> ({len(wallets_map)})\n━━━━━━━━━━━━━━"]
+    count_extra = one("SELECT count(*) FROM wallet_extras WHERE user_id=?", (str(user_id),))[0]
+    if count_extra:
+        lines.append(f"Дополнительные адреса в Mini App: {count_extra}")
     for asset_label, info in wallets_map.items():
         addr = html.escape(info.get("address", ""))
         tag_name = info.get("label_name", "")
         updated = html.escape(info.get("updated_at") or "не указана")
         net_name = html.escape(ASSETS.get(asset_label, {}).get("net_name", asset_label))
         badge = f" — <i>{html.escape(tag_name)}</i>" if tag_name else ""
+        if sum(map(len,lines)) + len(addr) + len(badge) + len(net_name) > 3100:
+            lines.append("Полный список — в разделе «Адреса» Mini App.")
+            break
         lines.append(
             f"• <b>{html.escape(asset_label)}</b> ({net_name}){badge}:\n"
             f"<code>{addr}</code>\n"
@@ -5349,7 +5429,8 @@ def private_gate(message):
     if db_is_blocked(uid) and str(uid) not in ADMIN_IDS:
         pop_user_state(uid)
         return bot.send_message(uid, "Доступ ограничен.")
-    touch(uid,getattr(message.from_user,"username",""))
+    invite = re.fullmatch(r"/start(?:@\w+)?\s+ref_([A-Za-z0-9_-]{16})", (message.text or "").strip())
+    touch(uid,getattr(message.from_user,"username",""),invite[1] if invite else None)
     if os.getenv("TYNEX_MESSAGE_REACTIONS","1") == "1":
         try:
             bot.set_message_reaction(uid, message.message_id, [types.ReactionTypeEmoji(emoji="🫡")])
@@ -5520,6 +5601,7 @@ def cmd_help(message):
     bot.send_message(
         message.chat.id,
         "<b>Справка и возможности Tynex</b>\n"
+        "• /invite — пригласить друзей и посмотреть число регистраций\n"
         "━━━━━━━━━━━━━━\n"
         "<b>1. Процесс обмена (4 шага):</b>\n"
         "• Выбор валюты и сети отправки (категории: <i>Популярные</i>, <i>Стейблкоины</i>, <i>Сети EVM</i>, <i>Все</i>)\n"
@@ -5540,11 +5622,33 @@ def cmd_help(message):
     )
 
 
+@bot.message_handler(commands=["invite"])
+def invite_link(message):
+    uid = str(message.from_user.id)
+    if not can_exchange(uid):
+        return registration_prompt(int(uid))
+    with tx() as c:
+        c.execute("INSERT OR IGNORE INTO invite_codes VALUES(?,?)",(uid,secrets.token_urlsafe(12)))
+        code = c.execute("SELECT code FROM invite_codes WHERE uid=?",(uid,)).fetchone()[0]
+        total, registered = c.execute("""SELECT count(*), count(nullif(d.registered,''))
+            FROM referrals r LEFT JOIN directory d ON d.uid=r.uid WHERE r.inviter=?""",(uid,)).fetchone()
+    try:
+        username = bot.get_me().username
+    except Exception:
+        return bot.reply_to(message,"Не удалось получить ссылку. Повторите /invite позже.")
+    bot.send_message(int(uid), f"Ваша ссылка для новых пользователей\nhttps://t.me/{username}?start=ref_{code}\n\n"
+                     f"Запустили бота впервые: {total} · Зарегистрировались: {registered}",
+                     disable_web_page_preview=True)
+
+
 @bot.message_handler(commands=["start"])
 def cmd_start(message):
     uid = message.from_user.id
     pop_user_state(uid)
-    welcome=rules().get("welcome")
+    cfg = rules()
+    if cfg.get("maintenance") or cfg.get("pause_exchange"):
+        bot.send_message(uid,"Обмен временно остановлен. Созданные заявки продолжают отслеживаться.")
+    welcome=cfg.get("welcome")
     if welcome:
         bot.send_message(uid,welcome,disable_web_page_preview=True)
     orders_cnt = len(db.get_user_orders(str(uid)))
@@ -5912,12 +6016,33 @@ def on_wallet_label_entered(message):
 @bot.callback_query_handler(func=lambda call: call.data.startswith("del_wallet:"))
 def on_delete_wallet(call):
     target = call.data.split(":", 1)[1]
-    if target == "__ALL__":
-        db.delete_wallet(call.from_user.id, None)
-        bot.answer_callback_query(call.id, "Все адреса удалены")
+    asset = None if target == "__ALL__" else target
+    uid = call.from_user.id
+    with db._lock:
+        revision = wallet_revision(db._conn,uid,asset)
+        entry = db.get_wallet_entry(uid,asset) if asset else None
+    if asset and not entry:
+        return bot.answer_callback_query(call.id,"Адрес уже удалён.")
+    prompt = ("Удалить основной адрес " + html.escape(asset) + "?\n<code>" + html.escape(entry["address"]) + "</code>"
+              if asset else "Удалить все сохранённые адреса, включая дополнительные?")
+    kb = types.InlineKeyboardMarkup()
+    kb.row(types.InlineKeyboardButton("Назад",callback_data="cancel_wallet_edit"),
+           types.InlineKeyboardButton("Удалить",callback_data=f"wallet_rm:{revision}:{target}"))
+    bot.answer_callback_query(call.id)
+    safe_edit_message(uid,call.message.message_id,prompt,reply_markup=kb)
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith("wallet_rm:"))
+def confirm_delete_wallet(call):
+    revision, _, target = call.data[len("wallet_rm:"):].partition(":")
+    if target not in ASSETS and target != "__ALL__":
+        return bot.answer_callback_query(call.id,"Кнопка устарела.")
+    try:
+        db.delete_wallet(call.from_user.id,None if target=="__ALL__" else target,revision)
+    except Problem as exc:
+        bot.answer_callback_query(call.id,str(exc))
     else:
-        db.delete_wallet(call.from_user.id, target)
-        bot.answer_callback_query(call.id, f"Удалено: {target}")
+        bot.answer_callback_query(call.id,"Удалено")
 
     text, kb = render_wallets_message(call.from_user.id)
     try:
@@ -6925,8 +7050,13 @@ def status_watcher_loop():
                     ORDER BY last_checked_at ASC""",
                     ((utcnow() - timedelta(days=7)).isoformat(), (utcnow() - timedelta(days=1)).isoformat()),
                 )
-                from functools import partial
-                for _ in pool.map(partial(poll_one,interval=rules().get("poll",18)), rows):
+                interval = rules().get("poll",18)
+                def check_row(row):
+                    try:
+                        poll_one(row,interval=interval)
+                    except Exception as exc:
+                        monitor("sync_error",row["user_id"],type(exc).__name__)
+                for _ in pool.map(check_row, rows):
                     pass
             except Exception:
                 monitor("sync_error")
@@ -6950,6 +7080,14 @@ def deliver(item):
     ):
         return
     data = json.loads(item["payload_json"])
+    if kind == "vip_reminder":
+        with db._lock:
+            row = account(db._conn,uid)
+            if (not row or row["vip_until"] != data["until"] or not row["vip_alerts"]
+                    or not premium(db._conn,uid) or db_blocked_in(db._conn,uid)):
+                return "skipped"
+        end = parse_created_at(data["until"]).strftime("%d.%m.%Y %H:%M UTC")
+        return bot.send_message(int(uid),f"VIP заканчивается {end}. Продлить вручную — /vip. Автосписаний нет.")
     if kind in ("pending", "uncertain", "cancelled", "rejected", "expired", "declined"):
         qid = item["event_key"].rsplit(":", 1)[0]
         if not one("SELECT 1 FROM intents WHERE quote_id=? AND user_id=? AND state=? AND case_id IS ?",
@@ -7841,6 +7979,13 @@ def console_health():
         try:
             if name == "Telegram":
                 return bool(bot.get_me())
+            if name == "Stripe Checkout":
+                if not STRIPE:
+                    return False
+                response = requests.get("https://api.stripe.com/v1/checkout/sessions",
+                    params={"limit":1},headers={"Authorization":"Bearer "+STRIPE},
+                    timeout=(3,5),allow_redirects=False)
+                return response.status_code == 200 and response.json().get("object") == "list"
             if name == "ChangeNOW":
                 cn_get("/exchange/range", pair_params("BTC", "ETH", "standard"))
                 return True
@@ -7856,8 +8001,8 @@ def console_health():
         except Exception:
             return False
 
-    names = ["Telegram", "ChangeNOW", "Firebase · сертификаты"]
-    with ThreadPoolExecutor(3) as pool:
+    names = ["Telegram", "ChangeNOW", "Firebase · сертификаты", "Stripe Checkout"]
+    with ThreadPoolExecutor(len(names)) as pool:
         return jsonify(ok=True, checks=dict(zip(names, pool.map(probe, names))))
 
 
@@ -7890,6 +8035,7 @@ with tx() as c:
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS vip_pending ON vip_invoices(uid,plan) WHERE status='pending'")
     c.execute("CREATE INDEX IF NOT EXISTS vip_recent ON vip_invoices(uid,created)")
     c.execute("CREATE TABLE IF NOT EXISTS vip_commands(k TEXT PRIMARY KEY)")
+    c.execute("CREATE INDEX IF NOT EXISTS ix_vip_expiry ON accounts(vip_until) WHERE vip_until IS NOT NULL")
 
 def premium(c,uid):
     return flags(c,uid)["is_registered"] and vip(account(c,uid))["is_vip"]
@@ -8089,16 +8235,33 @@ def stripe_webhook():
             reconcile(i,s)
     return "",200
 
+def queue_vip_reminders(c):
+    now = utcnow()
+    for uid, end in c.execute("""SELECT user_id,vip_until FROM accounts WHERE
+            vip_alerts=1 AND deleted_at IS NULL AND vip_until>? AND vip_until<=?
+            AND NOT EXISTS (SELECT 1 FROM notification_outbox
+                WHERE event_key='vip:end:'||accounts.user_id||':'||accounts.vip_until)
+            ORDER BY vip_until LIMIT 100""",(now.isoformat(),(now+timedelta(days=1)).isoformat())).fetchall():
+        queue(c,uid,f"vip:end:{uid}:{end}","vip_reminder",data={"until":end})
+
+
 def vip_watch():
+    next_reminder = 0
     while not stopping.wait(25):
         try:
             with tx() as c:
                 expire_invoices(c)
+                if time.monotonic() >= next_reminder:
+                    queue_vip_reminders(c)
+                    next_reminder = time.monotonic()+300
                 batch=c.execute("""SELECT uid,id FROM vip_invoices WHERE sid IS NOT NULL AND
                   (status='pending' OR (status='expired' AND checked<=expires))
                   AND checked<? ORDER BY checked LIMIT 8""",(int(time.time())-55,)).fetchall()
             for item in batch:
-                check_payment(*item)
+                try:
+                    check_payment(*item)
+                except Exception as exc:
+                    monitor("vip_check_error",item["uid"],type(exc).__name__)
         except Exception as exc:
             monitor("vip_check_error","",type(exc).__name__)
 
