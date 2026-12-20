@@ -823,6 +823,8 @@
     .phone-recaptcha { min-height: 0; overflow: hidden; }
     .phone-code-group { display: grid; gap: 8px; }
     .phone-code-group .btn-main { margin-top: 0; }
+    /* Phone sign-in is kept server-side for existing accounts, but hidden from the user flow. */
+    #regPhone, .phone-auth-fields { display: none !important; }
     .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
     .profile-actions button { width: auto; margin-top: 0; }
     .profile-entry-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 7px; }
