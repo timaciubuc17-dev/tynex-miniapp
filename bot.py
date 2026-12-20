@@ -1623,6 +1623,9 @@ def migrate():
         c.execute("CREATE TABLE IF NOT EXISTS invite_codes(uid TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL)")
         c.execute("CREATE TABLE IF NOT EXISTS referrals(uid TEXT PRIMARY KEY, inviter TEXT NOT NULL, created TEXT NOT NULL)")
         c.execute("CREATE INDEX IF NOT EXISTS ix_referrals_inviter ON referrals(inviter)")
+        c.execute("CREATE TABLE IF NOT EXISTS logout_limits(uid TEXT PRIMARY KEY, cutoff INTEGER)")
+        c.execute("CREATE TABLE IF NOT EXISTS device_access(uid TEXT, token TEXT PRIMARY KEY, expiry INTEGER)")
+        c.execute("CREATE TABLE IF NOT EXISTS login_log(uid TEXT, session TEXT, stamp INTEGER, method TEXT, device TEXT, PRIMARY KEY(uid,session))")
         c.execute("""CREATE TABLE IF NOT EXISTS signed_out_sessions(
             session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires INTEGER NOT NULL)""")
         c.execute("""CREATE TABLE IF NOT EXISTS quotes(quote_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,
@@ -3600,7 +3603,7 @@ def secure_response(resp):
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "strict-origin",
             "Access-Control-Allow-Origin": ORIGIN,
-            "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data, X-Admin-Session, X-Owner-Session, Authorization",
+            "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data, X-Admin-Session, X-Owner-Session, Authorization, X-Tynex-Device",
             "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
             "Vary": "Origin",
         }
@@ -3648,6 +3651,8 @@ def google_proof():
         until = min(exp, google_ticket(ticket))
         with tx() as c:
             owner = account(c, ticket.split(".", 1)[0])
+            if authenticated <= logout_limit(c, ticket.split(".", 1)[0]):
+                raise Problem("Signed out. Sign in again with Google or your phone.",401,"signed_out")
             if owner and owner["deleted_at"] and authenticated <= parse_created_at(owner["deleted_at"]).timestamp():
                 raise Problem("Link expired. Restart sign-in in Telegram.", 409)
             consume_token(c, key, exp)
@@ -3666,9 +3671,28 @@ def google_proof():
     return jsonify(ok=True, code=code)
 
 
+def logout_limit(c, uid):
+    row = c.execute("SELECT cutoff FROM logout_limits WHERE uid=?", (uid,)).fetchone()
+    return row[0] if row else 0
+
+
+def record_login(c, uid, method):
+    if method == "Telegram" and c.execute("SELECT 1 FROM login_log WHERE uid=? AND session=?", (uid,request.login_key)).fetchone():
+        return
+    ua = request.headers.get("User-Agent","")
+    device = next((x for x in ("Android","iPhone","iPad","Windows","Macintosh","Linux") if x in ua), "")
+    c.execute("INSERT OR REPLACE INTO login_log VALUES(?,?,?,?,?)",
+              (uid, request.login_key, int(time.time()), method, device))
+    c.execute("DELETE FROM login_log WHERE rowid IN (SELECT rowid FROM login_log WHERE uid=? ORDER BY stamp DESC,rowid DESC LIMIT -1 OFFSET 20)", (uid,))
+
+
 def check_login(c, uid, allow_link=False):
     if not allow_link and account_deleted(c, uid):
         raise Problem("Account deactivated.", 403, "account_deleted")
+    if not allow_link and logout_limit(c,uid) and not c.execute(
+        "SELECT 1 FROM device_access WHERE uid=? AND token=? AND expiry>?",
+        (uid,digest(request.headers.get("X-Tynex-Device","")),int(time.time()))).fetchone():
+        raise Problem("Signed out. Sign in again with Google or your phone.",401,"signed_out")
     if not allow_link and c.execute(
         "SELECT 1 FROM signed_out_sessions WHERE session_id=? AND user_id=?",
         (request.login_key, uid)
@@ -3681,12 +3705,20 @@ def check_login(c, uid, allow_link=False):
 def end_account_session():
     uid = request.tg_user["id"]
     deleting = request.path == "/api/auth/delete"
+    everywhere = not deleting and body().get("all") is True
+    if everywhere and body().get("confirm") is not True:
+        raise Problem("Confirm sign-out.",400)
     if deleting and body().get("confirm") is not True:
         raise Problem("Confirm account deletion.", 400)
     with tx() as c:
         check_login(c, uid)
         if not flags(c, uid)["is_registered"]:
             raise Problem(REGISTER, 403, "registration_required")
+        if everywhere or deleting:
+            c.execute("INSERT OR REPLACE INTO logout_limits VALUES(?,?)",(uid,int(time.time())))
+            c.execute("DELETE FROM device_access WHERE uid=?", (uid,))
+        else:
+            c.execute("DELETE FROM device_access WHERE uid=? AND token=?", (uid,digest(request.headers.get("X-Tynex-Device",""))))
         if deleting:
             changed = c.execute("""UPDATE accounts SET deleted_at=?, revision=revision+1
                 WHERE user_id=? AND deleted_at IS NULL""", (now_str(), uid))
@@ -3701,7 +3733,7 @@ def end_account_session():
         pop_user_state(int(uid))
     if uid == TYNEX_OWNER_ID:
         with _entry_lock:
-            if deleting or _entry.get("raw") == request.headers["X-Telegram-Init-Data"]:
+            if deleting or everywhere or _entry.get("raw") == request.headers["X-Telegram-Init-Data"]:
                 _entry.clear()
     return jsonify(ok=True, deleted=deleting)
 
@@ -3764,11 +3796,21 @@ def api_auth_link():
             if not matches:
                 raise Problem("Use your original Google account or phone number to restore access.", 409)
             c.execute("UPDATE accounts SET deleted_at=NULL, revision=revision+1 WHERE user_id=?", (uid,))
+        limit = logout_limit(c,uid)
+        device = ""
+        if limit:
+            if code is not None or authenticated <= limit:
+                raise Problem("Signed out. Sign in again with Google or your phone.",401,"signed_out")
+            device = secrets.token_urlsafe(32)
+            c.execute("DELETE FROM device_access WHERE expiry<=? OR (uid=? AND token=?)",
+                      (int(time.time()),uid,digest(request.headers.get("X-Tynex-Device",""))))
+            c.execute("INSERT INTO device_access VALUES(?,?,?)",(uid,digest(device),int(time.time())+90*86400))
         f = db_link_firebase_account(c, fid, uid, p)
+        record_login(c,uid,"Google" if p=="google.com" else "SMS")
         c.execute("DELETE FROM signed_out_sessions WHERE session_id=? AND user_id=?",
                   (request.login_key, uid))
         queue(c, uid, "linked:" + uid + ":" + p, "linked")
-    return jsonify(ok=True, linked=True, **f)
+    return jsonify(ok=True, linked=True, device_token=device, **f)
 
 
 def wallet_revision(c, uid, asset):
@@ -3792,7 +3834,11 @@ def paused_sections():
 def api_me():
     uid = request.tg_user["id"]
     with db._lock, db._conn:
+        check_login(db._conn,uid)
         f = flags(db._conn, uid)
+        if f["is_registered"]:
+            record_login(db._conn,uid,"Telegram")
+        log = [list(r) for r in db._conn.execute("SELECT stamp,method,device FROM login_log WHERE uid=? ORDER BY stamp DESC,rowid DESC LIMIT 20",(uid,))]
         v = vip(account(db._conn, uid))
     pts = sum((Decimal(r[0]) for r in many("SELECT points FROM bonus_ledger WHERE user_id=?", (uid,))), Decimal(0))
     allowed = can_exchange(uid)
@@ -3807,6 +3853,7 @@ def api_me():
                 entry["revision"] = wallet_revision(db._conn,uid,asset)
     return jsonify(
         ok=True,
+        login_history=log,
         owner_session=request.tg_user.get("owner_session", ""),
         profile=dict(
             user_id=uid,
