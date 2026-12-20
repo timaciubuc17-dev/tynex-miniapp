@@ -1782,14 +1782,14 @@
     const b=event.target.closest?.("button:enabled");
     if(!b||!event.isTrusted||quiet.matches||!b.animate)return;
     taps.get(b)?.cancel();
-    const frames=light?[{scale:"1"},{scale:".97"},{scale:"1"}]:[
+    const frames=light?[{scale:"1"},{scale:".985"},{scale:"1"}]:[
       {scale:"1",rotate:"0deg"},
-      {scale:".965 .94",rotate:"-.65deg",boxShadow:"0 0 14px #ff790066",offset:.24},
-      {scale:"1.012 1.028",rotate:".45deg",offset:.54},
-      {scale:".995 1",rotate:"-.16deg",offset:.78},
+      {scale:".985 .975",rotate:"-.18deg",boxShadow:"0 0 10px #ff790044",offset:.28},
+      {scale:"1.006 1.01",rotate:".12deg",offset:.58},
+      {scale:".999 1",rotate:"-.04deg",offset:.8},
       {scale:"1",rotate:"0deg"}
     ];
-    taps.set(b,b.animate(frames,{duration:light?190:300,easing:"ease-out"}));
+    taps.set(b,b.animate(frames,{duration:light?210:330,easing:"cubic-bezier(.22,.75,.28,1)"}));
   },true);
 })();
 </script>
@@ -5506,7 +5506,7 @@ function animatePairFlip() {
   const timing = {duration: lite ? 210 : 300, easing: "cubic-bezier(.32,.08,.23,1)"};
   const button = $("flipBtn");
   const turn = [{transform:"rotate(0deg)"}];
-  if (!lite) turn.push({transform:"rotate(95deg) scale(.94)", color:"#ff9133", borderColor:"#ff7a00", offset:.48});
+  if (!lite) turn.push({transform:"rotate(42deg) scale(.98)", color:"#ff9133", borderColor:"#ff7a00", offset:.5});
   turn.push({transform:"rotate(180deg)"});
   pairMotion.push(button.animate(turn, timing));
   const distance = lite ? 8 : $("toAsset").closest(".leg-main").getBoundingClientRect().top -
