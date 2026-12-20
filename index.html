@@ -65,25 +65,22 @@
     .orb {
       position: absolute;
       border-radius: 50%;
-      filter: blur(68px);
-      will-change: transform;
-      animation: drift 13s ease-in-out infinite alternate;
+      pointer-events:none;
+      --dx:16vw;--dy:12vh;
+      animation: drift 18s ease-in-out infinite alternate;
     }
 
     .orb-lime {
-      width: 240px;
-      height: 240px;
-      top: -40px;
-      left: -30px;
-      background: rgba(255, 106, 0, 0.25);
+      width:clamp(340px,75vw,640px);height:auto;aspect-ratio:1;
+      background:radial-gradient(closest-side,rgba(255,108,12,.27),rgba(255,106,0,.12) 48%,transparent);
+      left:-130px;top:-130px;
     }
 
     .orb-cyan {
-      width: 260px;
-      height: 260px;
       top: 150px;
-      right: -70px;
-      background: rgba(34, 211, 238, 0.19);
+      width:clamp(370px,78vw,720px);height:auto;aspect-ratio:1;right:-165px;
+      background:radial-gradient(closest-side,rgba(26,179,255,.25),rgba(20,126,255,.1) 50%,transparent);
+      --dx:-22vw;--dy:18vh;animation-duration:23s;
       animation-delay: -4.5s;
     }
 
@@ -92,13 +89,25 @@
       height: 280px;
       bottom: -70px;
       left: 20%;
-      background: rgba(129, 140, 248, 0.18);
+      background:radial-gradient(closest-side,rgba(129,140,248,.18),transparent);
+      --dx:-10vw;--dy:-12vh;animation-duration:27s;
       animation-delay: -9s;
     }
 
     @keyframes drift {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(18px, 24px) scale(1.08); }
+      0% { transform: translate3d(0,0,0);opacity:.66 }
+      50% { transform:translate3d(var(--dx),calc(var(--dy) * .35),0) scale(1.09);opacity:1 }
+      100% { transform:translate3d(calc(var(--dx) * .45),var(--dy),0) scale(.96);opacity:.78 }
+    }
+    .liquid-bg.lite .orb{animation:none}
+    @supports not (aspect-ratio:1){.orb-lime{height:340px}.orb-cyan{height:370px}}
+    .liquid-bg.lite .orb-lime{animation:softGlow 16s ease-in-out infinite alternate}
+    @keyframes softGlow{from{opacity:.52}to{opacity:.95}}
+    .liquid-bg.paused .orb{animation-play-state:paused}
+    @media(prefers-reduced-motion:reduce){.liquid-bg .orb{animation:none!important}}
+    @media(max-width:420px){
+      html:is([lang=es],[lang=fr]) #profileTabs button{font-size:clamp(10px,2.8vw,12px);padding:0 2px;min-width:0;overflow-wrap:anywhere}
+      html:is([lang=es],[lang=fr]) .mode-toggle button{white-space:normal;line-height:1.2;min-height:44px}
     }
 
     .view {
@@ -218,6 +227,9 @@
     .language-option:nth-child(1){--enter:45ms;--exit:60ms}
     .language-option:nth-child(2){--enter:95ms;--exit:30ms}
     .language-option:nth-child(3){--enter:145ms;--exit:0ms}
+    .language-option:nth-child(4){--enter:180ms;--exit:0ms}
+    .language-option:nth-child(5){--enter:215ms;--exit:0ms}
+    .language-menu{max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px);overflow-y:auto}
     .language-menu.open .language-option{
       opacity:1;transform:none;
       transition:opacity .22s var(--enter),transform .29s cubic-bezier(.22,1,.36,1) var(--enter);
@@ -1740,9 +1752,11 @@
     const skip=!!new URLSearchParams(location.hash.slice(1)).get("tynex_google");
     let lang="en";
     try {lang=localStorage.getItem("tynex_language")||lang} catch {}
-    if (!["en","ru","de"].includes(lang)) lang="en";
+    if (!["en","ru","de","es","fr"].includes(lang)) lang="en";
     document.documentElement.lang=lang;
     const copy=lang==="en" ? ["Connecting securely…","Checking your profile…","Loading Tynex…","The server is taking longer than usual.","Couldn’t load your profile. Check your connection.","Retry"] :
+      lang==="es" ? ["Conectando de forma segura…","Verificando tu perfil…","Cargando Tynex…","El servidor tarda más de lo normal.","No se pudo cargar tu perfil. Revisa tu conexión.","Reintentar"] :
+      lang==="fr" ? ["Connexion sécurisée…","Vérification du profil…","Chargement de Tynex…","Le serveur met plus de temps que prévu.","Chargement du profil impossible. Vérifiez votre connexion.","Réessayer"] :
       lang==="de" ? ["Sichere Verbindung wird aufgebaut…","Profil wird geprüft…","Tynex wird geladen…","Der Server braucht etwas länger.","Profil konnte nicht geladen werden. Prüfe deine Verbindung.","Erneut versuchen"] :
       ["Подключаем защищённое соединение…","Проверяем профиль…","Загружаем обменник…","Сервер отвечает дольше обычного.","Не удалось загрузить профиль. Проверьте соединение.","Повторить"];
     const start=performance.now(), timers=[];
@@ -1785,6 +1799,14 @@
     <div class="orb orb-cyan"></div>
     <div class="orb orb-violet"></div>
   </div>
+  <script>
+    (()=>{
+      const bg=document.querySelector(".liquid-bg");
+      bg.classList.toggle("lite",navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2||!!navigator.connection?.saveData||!CSS.supports("aspect-ratio:1"));
+      const pause=()=>bg.classList.toggle("paused",document.hidden);
+      document.addEventListener("visibilitychange",pause);pause();
+    })();
+  </script>
 
 
 <style>
@@ -1865,6 +1887,8 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
                 <button class="language-option" type="button" data-language="ru" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇷🇺</span><span class="language-option-code">RU</span><span>Русский</span><span class="language-check" aria-hidden="true">✓</span></button>
                 <button class="language-option active" type="button" data-language="en" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇬🇧</span><span class="language-option-code">EN</span><span>English</span><span class="language-check" aria-hidden="true">✓</span></button>
                 <button class="language-option" type="button" data-language="de" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇩🇪</span><span class="language-option-code">DE</span><span>Deutsch</span><span class="language-check" aria-hidden="true">✓</span></button>
+                <button class="language-option" type="button" data-language="es" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇪🇸</span><span class="language-option-code">ES</span><span>Español</span><span class="language-check" aria-hidden="true">✓</span></button>
+                <button class="language-option" type="button" data-language="fr" role="menuitem"><span class="language-option-flag" aria-hidden="true">🇫🇷</span><span class="language-option-code">FR</span><span>Français</span><span class="language-check" aria-hidden="true">✓</span></button>
               </div>
             </div>
 <button type="button" class="seg-btn" id="cabinetIcon" data-tab="profilePane" title="Account" aria-label="Account">T</button>
@@ -2199,6 +2223,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <div id="memberTags"></div>
 <button id="toggleRegistration" type="button" class="action-link" aria-controls="registration" aria-expanded="false" hidden>Register to swap</button>
 <div id="registration" hidden>
+          <p id="restoreHint" hidden>Sign in with your original Google account or phone number to restore your profile, history and remaining VIP time.</p>
           <div class="field-head"><span>Link account</span><span id="authStatus" class="entry-meta">Telegram</span></div>
           <div class="profile-auth-row">
             <button id="googleAuthBtn" class="btn-ghost" type="button">Continue with Google</button>
@@ -2587,8 +2612,988 @@ body:has(#control[open]){overflow:hidden}
 
 // English is the default. Only an explicit language choice overrides it.
 let activeInterfaceLanguage = document.documentElement.lang;
-const displayLocale = () => ({en:"en-GB",ru:"ru-RU",de:"de-DE"})[activeInterfaceLanguage] || "en-GB";
+const displayLocale = () => ({en:"en-GB",ru:"ru-RU",de:"de-DE",es:"es-ES",fr:"fr-FR"})[activeInterfaceLanguage] || "en-GB";
+const extraCopy = {
+  "STANDARD":["ESTÁNDAR","STANDARD"],
+  "FIXED-RATE":["TIPO FIJO","TAUX FIXE"],
+  "Fixed-rate":["Tipo fijo","Taux fixe"],
+  "OFF":["No","Non"],
+  "TYNEX SUPPORT": ["SOPORTE TYNEX","ASSISTANCE TYNEX"],
+  "TYNEX EXPORT": ["EXPORTAR DESDE TYNEX","EXPORT TYNEX"],
+  "Memo / Tag / Comment": ["Memo / Tag / Comentario","Memo / Tag / Commentaire"],
+  "Destination Tag / Memo / Comment": ["Tag de destino / Memo / Comentario","Tag de destination / Memo / Commentaire"],
+  "STEP 1 OF 5": ["PASO 1 DE 5","ÉTAPE 1 SUR 5"],
+  "Tynex — Exchange terminal": ["Tynex — Terminal de intercambio","Tynex — Terminal d’échange"],
+  "Retry": ["Reintentar","Réessayer"],
+  "Connecting to Google…": ["Conectando con Google…","Connexion à Google…"],
+  "Sign in with Google": ["Iniciar sesión con Google","Se connecter avec Google"],
+  "Choose language": ["Elegir idioma","Choisir la langue"],
+  "Interface language": ["Idioma de la interfaz","Langue de l’interface"],
+  "Account": ["Cuenta","Compte"],
+  "App sections": ["Secciones de la aplicación","Sections de l’application"],
+  "Swap": ["Cambio","Échange"],
+  "Addresses": ["Direcciones","Adresses"],
+  "History": ["Historial","Historique"],
+  "Menu": ["Menú","Menu"],
+  "Control center": ["Centro de control","Centre de contrôle"],
+  "Guide": ["Guía","Guide"],
+  "Support": ["Soporte","Assistance"],
+  "Registration required": ["Registro necesario","Inscription requise"],
+  "Verify your account to swap or use VIP.": ["Verifica tu cuenta para hacer cambios o usar VIP.","Vérifiez votre compte pour effectuer des échanges ou accéder au VIP."],
+  "Phone": ["Teléfono","Téléphone"],
+  "Cancel": ["Cancelar","Annuler"],
+  "Refresh": ["Actualizar","Actualiser"],
+  "Pay by card": ["Pagar con tarjeta","Payer par carte"],
+  "Go to checkout": ["Ir al pago","Passer au paiement"],
+  "Check payment": ["Verificar pago","Vérifier le paiement"],
+  "Get order updates and a VIP expiry reminder in the bot": ["Recibir en el bot novedades de mis órdenes y avisos de vencimiento de VIP","Recevoir dans le bot le suivi des ordres et les rappels d’expiration du VIP"],
+  "[VIP] Support": ["[VIP] Soporte","[VIP] Assistance"],
+  "Payment history": ["Historial de pagos","Historique des paiements"],
+  "Close": ["Cerrar","Fermer"],
+  "Select an order and describe the issue. Your request goes to a private support chat. You will get a reply in Telegram.": ["Elige una orden y describe el problema. Tu consulta se enviará al chat privado de soporte. Recibirás la respuesta en Telegram.","Sélectionnez un ordre et décrivez le problème. Votre demande sera envoyée au service d’assistance en privé. Vous recevrez la réponse dans Telegram."],
+  "Related order": ["Orden relacionada","Ordre associé"],
+  "No linked order": ["Sin orden asociada","Aucun ordre associé"],
+  "Message": ["Mensaje","Message"],
+  "Describe the issue. Never share seed phrases, passwords or private keys.": ["Describe el problema. Nunca compartas frases de recuperación, contraseñas ni claves privadas.","Décrivez le problème. Ne communiquez jamais vos phrases de récupération, mots de passe ou clés privées."],
+  "Send request": ["Enviar solicitud","Envoyer la demande"],
+  "Quote settings": ["Ajustes de cotización","Paramètres de cotation"],
+  "Recalculate after typing": ["Recalcular al terminar de escribir","Recalculer après la saisie"],
+  "Remember last pair": ["Recordar el último par","Mémoriser la dernière paire"],
+  "Save quotes on this device": ["Guardar cotizaciones en este dispositivo","Enregistrer les cotations sur cet appareil"],
+  "Reset settings": ["Restablecer ajustes","Réinitialiser les paramètres"],
+  "Amount mode:": ["Modo de importe:","Mode de saisie :"],
+  "Send exactly": ["Enviar exactamente","Envoi exact"],
+  "Receive exactly": ["Recibir exactamente","Réception exacte"],
+  "YOU SEND": ["ENVÍAS","VOUS ENVOYEZ"],
+  "Min. —": ["Mín. —","Min. —"],
+  "Asset to send": ["Activo que envías","Actif à envoyer"],
+  "Amount to send": ["Importe que envías","Montant à envoyer"],
+  "Reverse pair": ["Invertir par","Inverser la paire"],
+  "Rate: —": ["Tipo de cambio: —","Taux : —"],
+  "YOU RECEIVE": ["RECIBES","VOUS RECEVEZ"],
+  "Network: —": ["Red: —","Réseau : —"],
+  "Asset to receive": ["Activo que recibes","Actif à recevoir"],
+  "Amount to receive": ["Importe que recibes","Montant à recevoir"],
+  "Get quote": ["Obtener cotización","Obtenir une cotation"],
+  "floating": ["variable","variable"],
+  "Market volatility may affect the rate": ["La volatilidad del mercado puede afectar al tipo de cambio","La volatilité du marché peut modifier le taux"],
+  "Deadline set by the exchange provider": ["Plazo fijado por el proveedor de cambio","Délai fixé par le prestataire d’échange"],
+  "Payout network": ["Red de destino","Réseau de destination"],
+  "Estimated network fee": ["Comisión de red estimada","Frais de réseau estimés"],
+  "Quote valid until": ["Cotización válida hasta","Cotation valable jusqu’au"],
+  "Amounts are based on the exchange provider’s quote. Allow for your sending wallet’s fee. The final Standard amount may vary.": ["Los importes se basan en la cotización del proveedor. Ten en cuenta la comisión de tu monedero de origen. El importe final en modo Standard puede variar.","Les montants reposent sur la cotation du prestataire. Prévoyez les frais de votre portefeuille d’envoi. Le montant final en mode Standard peut varier."],
+  "Receiving wallet address": ["Dirección del monedero de destino","Adresse du portefeuille de destination"],
+  "Use saved address": ["Usar dirección guardada","Utiliser une adresse enregistrée"],
+  "Clear receiving address": ["Borrar dirección de destino","Effacer l’adresse de destination"],
+  "× Clear": ["× Borrar","× Effacer"],
+  "Enter the recipient’s wallet address": ["Introduce la dirección del monedero del destinatario","Saisissez l’adresse du portefeuille du destinataire"],
+  "Paste": ["Pegar","Coller"],
+  "important for exchanges": ["importante para los cambios","important pour les échanges"],
+  "Clear Memo or Tag": ["Borrar Memo o Tag","Effacer le Memo ou le Tag"],
+  "CHECK BEFORE SENDING TO THE BOT": ["REVISA ANTES DE ENVIAR AL BOT","VÉRIFIEZ AVANT L’ENVOI AU BOT"],
+  "Tag / Memo": ["Tag / Memo","Tag / Memo"],
+  "not required": ["opcional","facultatif"],
+  "I confirm the wallet network matches the selected receiving network.": ["Confirmo que la red del monedero coincide con la red de destino elegida.","Je confirme que le réseau du portefeuille correspond au réseau de destination choisi."],
+  "I have also checked the Memo / Destination Tag.": ["También he revisado el Memo o Tag de destino.","J’ai aussi vérifié le Memo ou le Tag de destination."],
+  "Send to bot for confirmation": ["Enviar al bot para confirmar","Envoyer au bot pour confirmation"],
+  "Create order": ["Crear orden","Créer un ordre"],
+  "Save address for asset": ["Guardar dirección para el activo","Enregistrer une adresse pour l’actif"],
+  "Clear address field": ["Vaciar el campo de dirección","Effacer le champ d’adresse"],
+  "Address label (optional)": ["Nombre de la dirección (opcional)","Nom de l’adresse (facultatif)"],
+  "Address label": ["Nombre de la dirección","Nom de l’adresse"],
+  "Wallet address without spaces": ["Dirección del monedero sin espacios","Adresse du portefeuille sans espaces"],
+  "Save address": ["Guardar dirección","Enregistrer l’adresse"],
+  "Saved addresses": ["Direcciones guardadas","Adresses enregistrées"],
+  "Order history": ["Historial de órdenes","Historique des ordres"],
+  "Export": ["Exportar","Exporter"],
+  "Format JSON": ["Formato JSON","Format JSON"],
+  "Spreadsheet CSV": ["Hoja de cálculo CSV","Tableur CSV"],
+  "Report TXT": ["Informe TXT","Rapport TXT"],
+  "Document PDF": ["Documento PDF","Document PDF"],
+  "History and export source": ["Origen del historial y la exportación","Source de l’historique et de l’export"],
+  "Server orders": ["Órdenes del servidor","Ordres sur le serveur"],
+  "Quotes on this device": ["Cotizaciones en este dispositivo","Cotations sur cet appareil"],
+  "Up to 100 quotes without payment details. Orders stay in your account.": ["Hasta 100 cotizaciones sin datos de pago. Las órdenes permanecen en tu cuenta.","Jusqu’à 100 cotations sans données de paiement. Vos ordres restent dans votre compte."],
+  "Clear quotes": ["Borrar cotizaciones","Effacer les cotations"],
+  "Search by asset, date or mode": ["Buscar por activo, fecha o modo","Rechercher par actif, date ou mode"],
+  "Search quotes": ["Buscar cotizaciones","Rechercher des cotations"],
+  "Asset": ["Activo","Actif"],
+  "All assets": ["Todos los activos","Tous les actifs"],
+  "Status": ["Estado","Statut"],
+  "All statuses": ["Todos los estados","Tous les statuts"],
+  "From": ["Desde","Du"],
+  "To": ["Hasta","Au"],
+  "VIP · status, ID, asset or date": ["VIP · estado, ID, activo o fecha","VIP · statut, ID, actif ou date"],
+  "Filter exchanges": ["Filtrar cambios","Filtrer les échanges"],
+  "Reset": ["Restablecer","Réinitialiser"],
+  "MY ACCOUNT": ["MI CUENTA","MON COMPTE"],
+  "Loading profile…": ["Cargando perfil…","Chargement du profil…"],
+  "Register to swap": ["Regístrate para cambiar","S’inscrire pour échanger"],
+  "Link account": ["Vincular cuenta","Associer un compte"],
+  "Continue with Google": ["Continuar con Google","Continuer avec Google"],
+  "Check sign-in": ["Comprobar acceso","Vérifier la connexion"],
+  "Sign in by phone": ["Iniciar sesión por teléfono","Se connecter par téléphone"],
+  "Enter your phone number": ["Introduce tu número de teléfono","Saisissez votre numéro de téléphone"],
+  "Phone number with country code": ["Teléfono con prefijo internacional","Téléphone avec indicatif international"],
+  "Choose a country or search by name or calling code. International calling codes are supported.": ["Elige un país o búscalo por nombre o prefijo. Se admiten prefijos internacionales.","Choisissez un pays ou recherchez son nom ou son indicatif. Les indicatifs internationaux sont acceptés."],
+  "I agree to share my number with Firebase/Google to verify my sign-in and prevent abuse.": ["Acepto compartir mi número con Firebase/Google para verificar el acceso y prevenir abusos.","J’accepte de communiquer mon numéro à Firebase/Google pour vérifier ma connexion et prévenir les abus."],
+  "Get SMS code": ["Recibir código por SMS","Recevoir un code par SMS"],
+  "Code from SMS": ["Código del SMS","Code reçu par SMS"],
+  "Enter the code from the message": ["Introduce el código del mensaje","Saisissez le code du message"],
+  "Verification code from SMS": ["Código de verificación del SMS","Code de vérification reçu par SMS"],
+  "Verify number": ["Verificar número","Vérifier le numéro"],
+  "Reconnect to Firebase": ["Reconectar con Firebase","Se reconnecter à Firebase"],
+  "Google or SMS is enough. Your carrier may charge for SMS.": ["Basta con Google o SMS. Tu operador puede cobrar por los SMS.","Google ou un SMS suffit. Votre opérateur peut facturer les SMS."],
+  "Start swap": ["Iniciar cambio","Échanger"],
+  "My orders": ["Mis órdenes","Mes ordres"],
+  "Overview": ["Resumen","Aperçu"],
+  "Swaps": ["Cambios","Échanges"],
+  "Wallets": ["Monederos","Portefeuilles"],
+  "Pairs": ["Pares","Paires"],
+  "Detailed statistics": ["Estadísticas detalladas","Statistiques détaillées"],
+  "Account details": ["Datos de la cuenta","Détails du compte"],
+  "Invitations": ["Invitaciones","Invitations"],
+  "Send /invite to the bot to invite friends and see how many registered.": ["Envía /invite al bot para invitar amigos y ver cuántos se registraron.","Envoyez /invite au bot pour inviter vos amis et voir combien se sont inscrits."],
+  "Notifications in Telegram": ["Notificaciones en Telegram","Notifications Telegram"],
+  "All orders": ["Todas las órdenes","Tous les ordres"],
+  "EXCHANGE HISTORY": ["HISTORIAL DE CAMBIOS","HISTORIQUE DES ÉCHANGES"],
+  "Loading order history...": ["Cargando historial de órdenes...","Chargement des ordres…"],
+  "＋ Add wallet": ["＋ Añadir monedero","＋ Ajouter un portefeuille"],
+  "SAVED WALLETS": ["MONEDEROS GUARDADOS","PORTEFEUILLES ENREGISTRÉS"],
+  "Loading addresses...": ["Cargando direcciones...","Chargement des adresses…"],
+  "FAVORITE PAIRS": ["PARES FAVORITOS","PAIRES FAVORITES"],
+  "+ Current pair": ["+ Par actual","+ Paire actuelle"],
+  "No favorite pairs yet.": ["Todavía no hay pares favoritos.","Aucune paire favorite pour le moment."],
+  "Sign out": ["Cerrar sesión","Se déconnecter"],
+  "Delete account": ["Eliminar cuenta","Supprimer le compte"],
+  "CONTROL CENTER": ["CENTRO DE CONTROL","CENTRE DE CONTRÔLE"],
+  "Users and access": ["Usuarios y acceso","Utilisateurs et accès"],
+  "Refresh all": ["Actualizar todo","Tout actualiser"],
+  "Refresh metrics": ["Actualizar métricas","Actualiser les indicateurs"],
+  "Fee calculator": ["Calculadora de comisiones","Calculateur de frais"],
+  "Rates for estimates only. ChangeNOW sets the actual amounts. Changes here do not affect orders.": ["Tipos orientativos. ChangeNOW fija los importes reales. Los cambios aquí no afectan a las órdenes.","Taux indicatifs. ChangeNOW fixe les montants réels. Les modifications ici n’affectent pas les ordres."],
+  "Base rate, %": ["Tipo base, %","Taux de base, %"],
+  "Save base rate": ["Guardar tipo base","Enregistrer le taux de base"],
+  "You send": ["Envías","Vous envoyez"],
+  "You receive": ["Recibes","Vous recevez"],
+  "Pair rate, %": ["Tipo del par, %","Taux de la paire, %"],
+  "Save pair rate": ["Guardar tipo del par","Enregistrer le taux de la paire"],
+  "Example amount": ["Importe de ejemplo","Exemple de montant"],
+  "Calculate": ["Calcular","Calculer"],
+  "VIP duration in days": ["Duración VIP en días","Durée VIP en jours"],
+  "VIP disables promotional messages and doubles points for completed swaps.": ["VIP desactiva los mensajes promocionales y duplica los puntos por cambios completados.","Le VIP désactive les promotions et double les points des échanges terminés."],
+  "Back": ["Atrás","Retour"],
+  "Next": ["Siguiente","Suivant"],
+  "REVIEWS AND LOGS": ["REVISIONES Y REGISTROS","VÉRIFICATIONS ET JOURNAUX"],
+  "Manual review · Activity log": ["Revisión manual · Registro de actividad","Contrôle manuel · Journal d’activité"],
+  "📋 Admin activity log": ["📋 Actividad de administradores","📋 Activité des administrateurs"],
+  "Who changed what and when": ["Quién cambió qué y cuándo","Qui a modifié quoi et quand"],
+  "Recent actions": ["Acciones recientes","Actions récentes"],
+  "Log not loaded yet.": ["Registro aún sin cargar.","Journal pas encore chargé."],
+  "AML order review": ["Revisión AML de órdenes","Contrôle AML des ordres"],
+  "Review before creation": ["Revisión antes de crear","Contrôle avant création"],
+  "Manual review before exchange": ["Revisión manual antes del cambio","Contrôle manuel avant échange"],
+  "New orders will await admin approval. No deposit address will be issued until approval.": ["Las nuevas órdenes esperarán la aprobación del administrador. Solo entonces se facilitará la dirección de depósito.","Les nouveaux ordres attendront l’approbation d’un administrateur. L’adresse de dépôt sera fournie après validation."],
+  "No automated on-chain AML provider is connected. This queue is for manual review. Sanctions and address history are not checked automatically.": ["No hay un proveedor AML automático en cadena conectado. La revisión de esta cola es manual. Las sanciones y el historial de direcciones no se comprueban automáticamente.","Aucun prestataire AML automatisé sur la blockchain n’est connecté. Cette file est vérifiée manuellement. Les sanctions et l’historique des adresses ne sont pas contrôlés automatiquement."],
+  "Review queue": ["Cola de revisión","File de vérification"],
+  "Comment / reason (required for rejection)": ["Comentario o motivo (obligatorio para rechazar)","Commentaire ou motif (obligatoire en cas de refus)"],
+  "Queue not loaded yet.": ["Cola aún sin cargar.","File pas encore chargée."],
+  "ChangeNOW sets the partner fee. No local markup applies.": ["ChangeNOW fija la comisión de socio. No se aplica ningún recargo local.","ChangeNOW fixe la commission partenaire. Aucune majoration locale."],
+  "TYNEX ANALYTICS · ADMIN": ["ANÁLISIS TYNEX · ADMIN","ANALYSES TYNEX · ADMIN"],
+  "Filter orders with issues": ["Filtrar órdenes con problemas","Filtrer les ordres en difficulté"],
+  "ID, status, error": ["ID, estado, error","ID, statut, erreur"],
+  "Update: —": ["Actualización: —","Mise à jour : —"],
+  "FIND ORDERS": ["BUSCAR ÓRDENES","RECHERCHE D’ORDRES"],
+  "Search by order ID, Telegram ID, deposit or payout address, or TXID.": ["Busca por ID de orden, ID de Telegram, dirección de depósito o destino, o TXID.","Recherchez par ID d’ordre, ID Telegram, adresse de dépôt ou de destination, ou TXID."],
+  "ID / Telegram ID / address / TXID": ["ID / ID de Telegram / dirección / TXID","ID / ID Telegram / adresse / TXID"],
+  "Search": ["Buscar","Rechercher"],
+  "BACKUP": ["COPIA DE SEGURIDAD","SAUVEGARDE"],
+  "Test restore": ["Probar restauración","Tester la restauration"],
+  "Backup verification has not run yet.": ["Todavía no se ha verificado la copia de seguridad.","La sauvegarde n’a pas encore été vérifiée."],
+  "Export order history": ["Exportar historial de órdenes","Exporter l’historique des ordres"],
+  "Close export dialog": ["Cerrar ventana de exportación","Fermer la fenêtre d’export"],
+  "Records: 0": ["Registros: 0","Entrées : 0"],
+  "Copy": ["Copiar","Copier"],
+  "Download file": ["Descargar archivo","Télécharger le fichier"],
+  "Close tour": ["Cerrar recorrido","Fermer la visite"],
+  "< Back": ["< Atrás","< Retour"],
+  "Next >": ["Siguiente >","Suivant >"],
+  "Confirm action": ["Confirmar acción","Confirmer l’action"],
+  "Confirm": ["Confirmar","Confirmer"],
+  "Sign in again to restore your account.": ["Vuelve a iniciar sesión para recuperar tu cuenta.","Reconnectez-vous pour réactiver votre compte."],
+  "Use your original Google account or phone number to restore access.": ["Usa tu cuenta de Google o número de teléfono original para recuperar el acceso.","Utilisez votre compte Google ou numéro de téléphone d’origine pour rétablir l’accès."],
+  "Confirmed payment not found.": ["No se encontró el pago confirmado.","Paiement confirmé introuvable."],
+  "the provider created your order": ["el proveedor ha creado tu orden","le prestataire a créé votre ordre"],
+  "waiting for your deposit": ["esperando tu depósito","en attente de votre dépôt"],
+  "deposit detected, awaiting network confirmations": ["depósito detectado, esperando confirmaciones de la red","dépôt détecté, en attente des confirmations du réseau"],
+  "checking on-chain transfers. Do not send funds again": ["comprobando transferencias en la cadena. No vuelvas a enviar fondos","vérification des transferts sur la blockchain. Ne renvoyez pas de fonds"],
+  "the provider requested additional verification": ["el proveedor solicita una verificación adicional","le prestataire demande une vérification complémentaire"],
+  "deposit confirmed, exchange in progress": ["depósito confirmado, cambio en curso","dépôt confirmé, échange en cours"],
+  "sending the funds to your address": ["enviando los fondos a tu dirección","envoi des fonds à votre adresse"],
+  "the provider is processing your refund": ["el proveedor está procesando el reembolso","le prestataire traite votre remboursement"],
+  "exchange completed": ["cambio completado","échange terminé"],
+  "order processing failed": ["error al procesar la orden","échec du traitement de l’ordre"],
+  "the provider rejected the order": ["el proveedor rechazó la orden","le prestataire a refusé l’ordre"],
+  "funds refunded": ["fondos reembolsados","fonds remboursés"],
+  "the deposit window or rate lock expired": ["venció el plazo de depósito o la garantía del tipo","délai de dépôt ou de garantie du taux expiré"],
+  "order cancelled": ["orden cancelada","ordre annulé"],
+  "support review required": ["se requiere revisión del soporte","vérification par l’assistance requise"],
+  "waiting for network confirmations": ["esperando confirmaciones de la red","en attente des confirmations du réseau"],
+  "Registration is required to swap. Open Account and verify your Google account or phone number. Either method is sufficient.": ["Para cambiar, regístrate en Cuenta con Google o tu teléfono. Basta con uno de los dos métodos.","Pour échanger, ouvrez Compte et vérifiez votre compte Google ou votre téléphone. Une seule méthode suffit."],
+  "Quote expired. Refresh the rate and check the amounts.": ["Cotización caducada. Actualiza el tipo y revisa los importes.","Cotation expirée. Actualisez le taux et vérifiez les montants."],
+  "We could not confirm whether your order was created. Do not retry or send funds. Contact Tynex.": ["No se pudo confirmar la creación de la orden. No vuelvas a intentarlo ni envíes fondos. Contacta con Tynex.","Création de l’ordre impossible à confirmer. Ne réessayez pas et n’envoyez pas de fonds. Contactez Tynex."],
+  "The exchange provider could not confirm the details. Try getting a new quote later.": ["El proveedor no pudo confirmar los datos. Solicita otra cotización más tarde.","Le prestataire n’a pas pu confirmer les détails. Demandez une nouvelle cotation plus tard."],
+  "Invalid number": ["Número no válido","Nombre incorrect"],
+  "Invalid amount": ["Importe no válido","Montant incorrect"],
+  "Addresses have changed. Refresh the list.": ["Las direcciones han cambiado. Actualiza la lista.","Les adresses ont changé. Actualisez la liste."],
+  "Owner mismatch": ["El propietario no coincide","Propriétaire différent"],
+  "No backups yet.": ["Aún no hay copias de seguridad.","Aucune sauvegarde disponible."],
+  "Table missing from the test restore orders.": ["Falta la tabla de órdenes en la restauración de prueba.","Table des ordres absente de la restauration de test."],
+  "Test restore successful.": ["Prueba de restauración correcta.","Test de restauration réussi."],
+  "Invalid favorite pair.": ["Par favorito no válido.","Paire favorite incorrecte."],
+  "Invalid ticket status.": ["Estado de solicitud no válido.","Statut de demande incorrect."],
+  "Access restricted.": ["Acceso restringido.","Accès restreint."],
+  "An account is already linked to another profile. Contact support.": ["La cuenta ya está vinculada a otro perfil. Contacta con soporte.","Le compte est déjà lié à un autre profil. Contactez l’assistance."],
+  "Invalid format for initData.": ["Formato de initData no válido.","Format initData incorrect."],
+  "auth_date is in the future.": ["auth_date es una fecha futura.","auth_date est dans le futur."],
+  "The initData session has expired.": ["La sesión de initData ha caducado.","La session initData a expiré."],
+  "Invalid HMAC-SHA256 signature for initData.": ["Firma HMAC-SHA256 de initData no válida.","Signature HMAC-SHA256 d’initData incorrecte."],
+  "Oversized initData.": ["initData demasiado grande.","initData trop volumineux."],
+  "Reopen the app.": ["Vuelve a abrir la aplicación.","Rouvrez l’application."],
+  "Reopen the Mini App using /app in a private chat with the bot.": ["Vuelve a abrir la Mini App con /app en el chat privado del bot.","Rouvrez la Mini App avec /app dans le chat privé du bot."],
+  "Session reset. Reopen the Mini App.": ["Sesión restablecida. Vuelve a abrir la Mini App.","Session réinitialisée. Rouvrez la Mini App."],
+  "User": ["Usuario","Utilisateur"],
+  "Firebase is not configured on the server.": ["Firebase no está configurado en el servidor.","Firebase n’est pas configuré sur le serveur."],
+  "Firebase is temporarily unavailable.": ["Firebase no está disponible temporalmente.","Firebase est temporairement indisponible."],
+  "Could not verify your Google account or phone number. Sign in again.": ["No se pudo verificar Google o tu teléfono. Vuelve a iniciar sesión.","Impossible de vérifier votre compte Google ou votre téléphone. Reconnectez-vous."],
+  "Firebase confirmation missing.": ["Falta la confirmación de Firebase.","Confirmation Firebase manquante."],
+  "Confirmation already used or expired.": ["Confirmación ya usada o caducada.","Confirmation déjà utilisée ou expirée."],
+  "Unknown asset or network. Address not saved.": ["Activo o red desconocidos. No se guardó la dirección.","Actif ou réseau inconnu. Adresse non enregistrée."],
+  "Enter the address as text.": ["Introduce la dirección como texto.","Saisissez l’adresse sous forme de texte."],
+  "The address is empty or contains spaces or line breaks.": ["La dirección está vacía o contiene espacios o saltos de línea.","L’adresse est vide ou contient des espaces ou des sauts de ligne."],
+  "Address too long. Check the copied address.": ["Dirección demasiado larga. Revisa la dirección copiada.","Adresse trop longue. Vérifiez l’adresse copiée."],
+  "EVM address must start with 0x followed by exactly 40 hexadecimal digits (42 characters in total).": ["La dirección EVM debe empezar por 0x seguido de 40 dígitos hexadecimales (42 caracteres en total).","L’adresse EVM doit commencer par 0x suivi de 40 chiffres hexadécimaux (42 caractères au total)."],
+  "BEP20 address must start with 0x followed by exactly 40 hexadecimal digits.": ["La dirección BEP20 debe empezar por 0x seguido de 40 dígitos hexadecimales.","L’adresse BEP20 doit commencer par 0x suivi de 40 chiffres hexadécimaux."],
+  "Polygon address must start with 0x followed by exactly 40 hexadecimal digits.": ["La dirección Polygon debe empezar por 0x seguido de 40 dígitos hexadecimales.","L’adresse Polygon doit commencer par 0x suivi de 40 chiffres hexadécimaux."],
+  "Avalanche C-Chain address must start with 0x followed by exactly 40 hexadecimal digits.": ["La dirección Avalanche C-Chain debe empezar por 0x seguido de 40 dígitos hexadecimales.","L’adresse Avalanche C-Chain doit commencer par 0x suivi de 40 chiffres hexadécimaux."],
+  "Invalid TRON address. Base58Check failed.": ["Dirección TRON no válida. Falló Base58Check.","Adresse TRON incorrecte. Échec de Base58Check."],
+  "Invalid Bitcoin address format or Bech32/Base58Check checksum.": ["Formato de Bitcoin o suma Bech32/Base58Check no válidos.","Format Bitcoin ou somme de contrôle Bech32/Base58Check incorrects."],
+  "Invalid Litecoin address or checksum.": ["Dirección Litecoin o suma de control no válidas.","Adresse Litecoin ou somme de contrôle incorrecte."],
+  "Invalid Dogecoin address or checksum.": ["Dirección Dogecoin o suma de control no válidas.","Adresse Dogecoin ou somme de contrôle incorrecte."],
+  "Invalid XRP address. Ripple Base58Check failed.": ["Dirección XRP no válida. Falló Ripple Base58Check.","Adresse XRP incorrecte. Échec de Ripple Base58Check."],
+  "A Solana address must decode to exactly 32 bytes.": ["Una dirección Solana debe tener exactamente 32 bytes al decodificarla.","Une adresse Solana décodée doit contenir exactement 32 octets."],
+  "Invalid TON address format or CRC16 checksum.": ["Formato TON o suma CRC16 no válidos.","Format TON ou somme de contrôle CRC16 incorrects."],
+  "Invalid Cardano address format or Bech32 checksum.": ["Formato Cardano o suma Bech32 no válidos.","Format Cardano ou somme de contrôle Bech32 incorrects."],
+  "Invalid Polkadot address length or SS58 checksum.": ["Longitud Polkadot o suma SS58 no válidas.","Longueur de l’adresse Polkadot ou somme de contrôle SS58 incorrecte."],
+  "Address failed strict validation.": ["La dirección no superó la validación estricta.","L’adresse a échoué à la validation stricte."],
+  "The tag or memo must be 64 characters or fewer and contain no spaces.": ["El Tag o Memo admite hasta 64 caracteres sin espacios.","Le Tag ou Memo est limité à 64 caractères sans espaces."],
+  "The XRP Destination Tag must be numeric (up to 10 digits).": ["El Tag de destino XRP debe tener hasta 10 dígitos numéricos.","Le Tag de destination XRP doit contenir au maximum 10 chiffres."],
+  "Unexpected tag. Use the separate confirmation to leave it blank.": ["Tag inesperado. Confirma por separado si quieres dejarlo vacío.","Tag inattendu. Confirmez séparément pour le laisser vide."],
+  "XRP tag outside the uint32 range.": ["El Tag XRP está fuera del rango uint32.","Tag XRP hors plage uint32."],
+  "Stellar memo exceeds 28 bytes.": ["El Memo de Stellar supera los 28 bytes.","Le Memo Stellar dépasse 28 octets."],
+  "This route is temporarily unavailable. Try another network or pair.": ["Ruta temporalmente no disponible. Prueba otra red o par.","Itinéraire temporairement indisponible. Essayez un autre réseau ou une autre paire."],
+  "Below the provider minimum. Increase the amount.": ["Por debajo del mínimo del proveedor. Aumenta el importe.","Montant inférieur au minimum du prestataire. Augmentez-le."],
+  "Above the provider maximum. Reduce the amount.": ["Por encima del máximo del proveedor. Reduce el importe.","Montant supérieur au maximum du prestataire. Réduisez-le."],
+  "Fixed rate unavailable. Try Standard.": ["Tipo fijo no disponible. Prueba Standard.","Taux fixe indisponible. Essayez Standard."],
+  "Choose valid assets, networks and a rate type.": ["Elige activos, redes y un tipo de cambio válidos.","Sélectionnez des actifs, réseaux et un type de taux valides."],
+  "Not enough information to verify the transfer.": ["Faltan datos para verificar la transferencia.","Données insuffisantes pour vérifier le transfert."],
+  "Transfer verification is temporarily unavailable.": ["Verificación de transferencia temporalmente no disponible.","Vérification du transfert temporairement indisponible."],
+  "Waiting for transfer confirmation.": ["Esperando confirmación de la transferencia.","En attente de confirmation du transfert."],
+  "Transfer requires verification.": ["La transferencia requiere verificación.","Le transfert nécessite une vérification."],
+  "Pair or network mismatch in the exchange provider’s response.": ["El par o la red de la respuesta del proveedor no coincide.","La paire ou le réseau renvoyé par le prestataire ne correspond pas."],
+  "Invalid calculation direction.": ["Sentido de cálculo no válido.","Sens du calcul incorrect."],
+  "Calculation direction mismatch.": ["El sentido del cálculo no coincide.","Le sens du calcul ne correspond pas."],
+  "The provider changed the requested amount. Check the precision and get a new quote.": ["El proveedor cambió el importe solicitado. Revisa los decimales y pide otra cotización.","Le prestataire a modifié le montant demandé. Vérifiez la précision et demandez une nouvelle cotation."],
+  "Rate lock unavailable.": ["No se puede fijar el tipo.","Impossible de garantir le taux."],
+  "Verification is not configured for this network.": ["Verificación sin configurar para esta red.","Vérification non configurée pour ce réseau."],
+  "Enter a positive number with up to 18 decimal places, without exponents.": ["Introduce un número positivo con hasta 18 decimales, sin exponentes.","Saisissez un nombre positif avec au plus 18 décimales, sans exposant."],
+  "Invalid asset pair.": ["Par de activos no válido.","Paire d’actifs incorrecte."],
+  "A current rateId is required for Fixed-rate. Refresh the quote.": ["El tipo fijo requiere un rateId vigente. Actualiza la cotización.","Le taux fixe exige un rateId valide. Actualisez la cotation."],
+  "The exchange provider rejected the request. Check the amount, network, address and quote expiry.": ["El proveedor rechazó la solicitud. Comprueba el importe, la red, la dirección y el vencimiento de la cotización.","Demande refusée par le prestataire. Vérifiez le montant, le réseau, l’adresse et la validité de la cotation."],
+  "Check the transfer details.": ["Revisa los datos de la transferencia.","Vérifiez les détails du transfert."],
+  "Confirm the Memo/Tag or confirm the recipient does not require one.": ["Confirma el Memo/Tag o que el destinatario no lo necesita.","Confirmez le Memo/Tag ou indiquez que le destinataire n’en exige pas."],
+  "Quote not found.": ["Cotización no encontrada.","Cotation introuvable."],
+  "Invalid quote data. Refresh the rate.": ["Cotización no válida. Actualiza el tipo.","Cotation incorrecte. Actualisez le taux."],
+  "Pair or rate type does not match the quote.": ["El par o el tipo de cambio no coincide con la cotización.","La paire ou le type de taux ne correspond pas à la cotation."],
+  "Amount does not match the quote.": ["El importe no coincide con la cotización.","Le montant ne correspond pas à la cotation."],
+  "Could not verify the order status.": ["No se pudo verificar el estado de la orden.","Impossible de vérifier le statut de l’ordre."],
+  "Order closed. Request a new quote.": ["Orden cerrada. Solicita otra cotización.","Ordre clos. Demandez une nouvelle cotation."],
+  "A server quote is required.": ["Se necesita una cotización del servidor.","Une cotation du serveur est requise."],
+  "This quote was already used with different details.": ["Esta cotización ya se usó con otros datos.","Cette cotation a déjà servi avec d’autres données."],
+  "A similar order exists or is being created. Open “Account”.": ["Ya existe una orden similar o se está creando. Abre «Cuenta».","Un ordre similaire existe ou est en cours de création. Ouvrez « Compte »."],
+  "Daily order limit reached. Resets at 00:00 UTC.": ["Límite diario de órdenes alcanzado. Se reinicia a las 00:00 UTC.","Limite quotidienne d’ordres atteinte. Réinitialisation à 00 h 00 UTC."],
+  "Could not verify AML settings.": ["No se pudieron verificar los ajustes AML.","Impossible de vérifier les paramètres AML."],
+  "This quote is already under review.": ["Esta cotización ya está en revisión.","Cette cotation est déjà en cours de vérification."],
+  "Order record not found.": ["Registro de orden no encontrado.","Enregistrement de l’ordre introuvable."],
+  "Order not found or already processed.": ["Orden no encontrada o ya procesada.","Ordre introuvable ou déjà traité."],
+  "Order changed during review.": ["La orden cambió durante la revisión.","L’ordre a changé pendant la vérification."],
+  "Check the recovery log. File saved.": ["Revisa el registro de recuperación. Archivo guardado.","Consultez le journal de récupération. Fichier enregistré."],
+  "Unknown exchange status.": ["Estado de cambio desconocido.","Statut d’échange inconnu."],
+  "Order not found.": ["Orden no encontrada.","Ordre introuvable."],
+  "Could not verify exchange ID.": ["No se pudo verificar el ID de cambio.","Impossible de vérifier l’ID d’échange."],
+  "Could not verify the transfer details.": ["No se pudieron verificar los datos de la transferencia.","Impossible de vérifier les détails du transfert."],
+  "The deposit tag changed.": ["El Tag de depósito cambió.","Le Tag de dépôt a changé."],
+  "The deposit amount changed.": ["El importe del depósito cambió.","Le montant du dépôt a changé."],
+  "The exchange provider’s response is out of date.": ["La respuesta del proveedor está desactualizada.","La réponse du prestataire est obsolète."],
+  "The completed transaction hash changed.": ["Cambió el hash de la transacción completada.","Le hash de la transaction terminée a changé."],
+  "The exchange provider returned an inconsistent status.": ["El proveedor devolvió un estado incoherente.","Le prestataire a renvoyé un statut incohérent."],
+  "The completed transfer amount changed.": ["Cambió el importe de la transferencia completada.","Le montant du transfert terminé a changé."],
+  "Received less than the minimum": ["Se recibió menos del mínimo","Montant reçu inférieur au minimum"],
+  "Received less than expected": ["Se recibió menos de lo previsto","Montant reçu inférieur aux prévisions"],
+  "Received more than expected": ["Se recibió más de lo previsto","Montant reçu supérieur aux prévisions"],
+  "Payout amount requires verification": ["El importe de destino requiere verificación","Montant du versement à vérifier"],
+  "Too many requests. Try again in a minute.": ["Demasiadas solicitudes. Reinténtalo en un minuto.","Trop de demandes. Réessayez dans une minute."],
+  "A JSON object is required.": ["Se requiere un objeto JSON.","Un objet JSON est requis."],
+  "Request rejected.": ["Solicitud rechazada.","Demande refusée."],
+  "Service error. Check your account before retrying.": ["Error del servicio. Revisa tu cuenta antes de reintentar.","Erreur du service. Vérifiez votre compte avant de réessayer."],
+  "Invalid origin.": ["Origen no válido.","Origine incorrecte."],
+  "Insufficient permissions.": ["Permisos insuficientes.","Autorisations insuffisantes."],
+  "Restart sign-in from Telegram.": ["Vuelve a iniciar sesión desde Telegram.","Reconnectez-vous depuis Telegram."],
+  "Link expired. Restart sign-in in Telegram.": ["Enlace caducado. Vuelve a iniciar sesión en Telegram.","Lien expiré. Reconnectez-vous dans Telegram."],
+  "Verify your Google account.": ["Verifica tu cuenta de Google.","Vérifiez votre compte Google."],
+  "Sign-in already started. Return to Telegram or wait for the link to expire.": ["Inicio de sesión en curso. Vuelve a Telegram o espera a que caduque el enlace.","Connexion déjà lancée. Retournez dans Telegram ou attendez l’expiration du lien."],
+  "Account deactivated.": ["Cuenta desactivada.","Compte désactivé."],
+  "Signed out. Sign in again with Google or your phone.": ["Sesión cerrada. Vuelve a entrar con Google o tu teléfono.","Session fermée. Reconnectez-vous avec Google ou votre téléphone."],
+  "Confirm account deletion.": ["Confirma la eliminación de la cuenta.","Confirmez la suppression du compte."],
+  "Account not found.": ["Cuenta no encontrada.","Compte introuvable."],
+  "Check the Google linking code.": ["Revisa el código de vinculación de Google.","Vérifiez le code d’association Google."],
+  "Already signed in. Refresh your account.": ["Sesión ya iniciada. Actualiza tu cuenta.","Déjà connecté. Actualisez votre compte."],
+  "Invalid or used code.": ["Código no válido o ya utilizado.","Code incorrect ou déjà utilisé."],
+  "Favorites": ["Favoritos","Favoris"],
+  "Fixed rate": ["Tipo fijo","Taux fixe"],
+  "Review request not found.": ["Solicitud de revisión no encontrada.","Demande de vérification introuvable."],
+  "Processing has started. Check the exchange status.": ["Procesamiento iniciado. Revisa el estado del cambio.","Traitement lancé. Vérifiez le statut de l’échange."],
+  "Confirm the network. Send only the quote ID and transfer details.": ["Confirma la red. Envía solo el ID de cotización y los datos de transferencia.","Confirmez le réseau. Envoyez uniquement l’ID de cotation et les détails du transfert."],
+  "Unknown asset or network.": ["Activo o red desconocidos.","Actif ou réseau inconnu."],
+  "Asset and selected network do not match.": ["El activo no coincide con la red elegida.","L’actif ne correspond pas au réseau sélectionné."],
+  "Check spaces and characters in the Memo / Tag.": ["Revisa los espacios y caracteres del Memo / Tag.","Vérifiez les espaces et caractères du Memo / Tag."],
+  "Ask the recipient whether you need a Memo / Tag.": ["Pregunta al destinatario si necesitas un Memo / Tag.","Demandez au destinataire si un Memo / Tag est nécessaire."],
+  "Invalid amount.": ["Importe no válido.","Montant incorrect."],
+  "Invalid user or asset.": ["Usuario o activo no válido.","Utilisateur ou actif incorrect."],
+  "Unknown operation.": ["Operación desconocida.","Opération inconnue."],
+  "Address already deleted.": ["Dirección ya eliminada.","Adresse déjà supprimée."],
+  "You can save up to 20 addresses per asset.": ["Puedes guardar hasta 20 direcciones por activo.","Vous pouvez enregistrer jusqu’à 20 adresses par actif."],
+  "Check the pair.": ["Revisa el par.","Vérifiez la paire."],
+  "Support has not been configured by the service owner.": ["El propietario no ha configurado el soporte.","Le propriétaire du service n’a pas configuré l’assistance."],
+  "Open Tynex in Telegram to create a ticket and receive a reply in chat.": ["Abre Tynex en Telegram para crear una consulta y recibir una respuesta en el chat.","Ouvrez Tynex dans Telegram pour créer une demande et recevoir une réponse dans le chat."],
+  "Describe your issue in 5 to 2,000 characters.": ["Describe el problema en 5 a 2000 caracteres.","Décrivez le problème en 5 à 2 000 caractères."],
+  "Order not found in your account.": ["Orden no encontrada en tu cuenta.","Ordre introuvable dans votre compte."],
+  "Could not send your ticket to support. Try later or contact an administrator.": ["No se pudo enviar la consulta. Inténtalo más tarde o contacta con un administrador.","Envoi impossible. Réessayez plus tard ou contactez un administrateur."],
+  "Request sent to support.": ["Solicitud enviada a soporte.","Demande envoyée à l’assistance."],
+  "Invalid event.": ["Evento no válido.","Événement incorrect."],
+  "Insufficient permissions for the AML queue.": ["Permisos insuficientes para la cola AML.","Accès insuffisant à la file AML."],
+  "Select a decision and specify a reason for rejection.": ["Elige una decisión y especifica el motivo del rechazo.","Choisissez une décision et précisez le motif du refus."],
+  "Case already processed or created before the update. Check it manually.": ["Caso ya procesado o anterior a la actualización. Revísalo manualmente.","Dossier déjà traité ou antérieur à la mise à jour. Vérifiez-le manuellement."],
+  "Case in use.": ["Caso en uso.","Dossier en cours d’utilisation."],
+  "Select a review mode.": ["Selecciona un modo de revisión.","Choisissez un mode de vérification."],
+  "Check saved rates.": ["Revisa los tipos guardados.","Vérifiez les taux enregistrés."],
+  "Check the amount.": ["Revisa el importe.","Vérifiez le montant."],
+  "Rate not found.": ["Tipo no encontrado.","Taux introuvable."],
+  "Enter a rate from 0 to 10% with up to four decimal places.": ["Introduce un tipo del 0 al 10 % con hasta cuatro decimales.","Saisissez un taux de 0 à 10 % avec quatre décimales au maximum."],
+  "Estimation rates saved. Order amounts are unchanged.": ["Tipos estimados guardados. Los importes de las órdenes no cambian.","Taux indicatifs enregistrés. Montants des ordres inchangés."],
+  "ChangeNOW sets the fee under the partner agreement.": ["ChangeNOW fija la comisión según el acuerdo de socio.","ChangeNOW fixe la commission selon l’accord de partenariat."],
+  "Backup missing or failed verification.": ["Copia no encontrada o no verificada.","Sauvegarde absente ou vérification échouée."],
+  "Latest backup integrity verified.": ["Integridad de la última copia verificada.","Intégrité de la dernière sauvegarde vérifiée."],
+  "refunded": ["reembolsado","remboursé"],
+  "refund completed": ["reembolso completado","remboursement terminé"],
+  "refund": ["reembolso","remboursement"],
+  "refund in progress": ["reembolso en curso","remboursement en cours"],
+  "confirmed": ["confirmado","confirmé"],
+  "confirming": ["confirmando","confirmation en cours"],
+  "detected": ["detectado","détecté"],
+  "unconfirmed": ["sin confirmar","non confirmé"],
+  "completed": ["completado","terminé"],
+  "sending": ["enviando","envoi en cours"],
+  "Enter an ID.": ["Introduce un ID.","Saisissez un ID."],
+  "Access denied.": ["Acceso denegado.","Accès refusé."],
+  "Check the Telegram ID and action.": ["Revisa el ID de Telegram y la acción.","Vérifiez l’ID Telegram et l’action."],
+  "Refresh the report.": ["Actualiza el informe.","Actualisez le rapport."],
+  "Duration must be between 1 and 3,650 days.": ["La duración debe ser de 1 a 3650 días.","La durée doit être comprise entre 1 et 3 650 jours."],
+  "Profile not found.": ["Perfil no encontrado.","Profil introuvable."],
+  "Operation key conflict.": ["Conflicto de clave de operación.","Conflit de clé d’opération."],
+  "Status changed. Refresh the user list.": ["El estado cambió. Actualiza la lista de usuarios.","Statut modifié. Actualisez la liste des utilisateurs."],
+  "Only the owner can close unresolved operations.": ["Solo el propietario puede cerrar operaciones sin resolver.","Seul le propriétaire peut clore les opérations non résolues."],
+  "A ticket number and confirmation that no order exists are required.": ["Se requiere un número de consulta y confirmar que no existe ninguna orden.","Indiquez le numéro du ticket et confirmez qu’aucun ordre n’existe."],
+  "Status already changed.": ["El estado ya cambió.","Statut déjà modifié."],
+  "Provider ID received. Restore the record from the log or contact support first.": ["ID del proveedor recibido. Primero restaura el registro o contacta con soporte.","ID du prestataire reçu. Restaurez d’abord l’entrée depuis le journal ou contactez l’assistance."],
+  "Finish the current step in the bot or send /cancel.": ["Termina el paso actual en el bot o envía /cancel.","Terminez l’étape en cours dans le bot ou envoyez /cancel."],
+  "Could not transfer the draft. Open a private chat with the bot.": ["No se pudo enviar el borrador. Abre un chat privado con el bot.","Transfert du brouillon impossible. Ouvrez un chat privé avec le bot."],
+  "Check the quote and network.": ["Revisa la cotización y la red.","Vérifiez la cotation et le réseau."],
+  "Quote already used. Check your account.": ["Cotización ya utilizada. Revisa tu cuenta.","Cotation déjà utilisée. Vérifiez votre compte."],
+  "Test restore failed": ["Error al probar la restauración","Échec du test de restauration"],
+  "Please wait. You can send one message every 3 seconds. Try again shortly.": ["Espera. Puedes enviar un mensaje cada 3 segundos. Vuelve a intentarlo en breve.","Patientez. Vous pouvez envoyer un message toutes les 3 secondes. Réessayez dans un instant."],
+  "Enter the six digits from your app.": ["Introduce los seis dígitos de tu aplicación.","Saisissez les six chiffres de votre application."],
+  "Check the two-factor authentication settings.": ["Revisa los ajustes de autenticación en dos pasos.","Vérifiez les paramètres d’authentification à deux facteurs."],
+  "Code already used. Wait for the next one.": ["Código ya usado. Espera al siguiente.","Code déjà utilisé. Attendez le suivant."],
+  "Incorrect code. Check your device clock.": ["Código incorrecto. Revisa la hora del dispositivo.","Code incorrect. Vérifiez l’heure de votre appareil."],
+  "Only the owner can access the control center.": ["Solo el propietario puede abrir el centro de control.","Seul le propriétaire peut ouvrir le centre de contrôle."],
+  "Two-factor authentication required.": ["Se requiere autenticación en dos pasos.","Authentification à deux facteurs requise."],
+  "Insufficient permissions for this action.": ["Permisos insuficientes para esta acción.","Autorisations insuffisantes pour cette action."],
+  "Swaps paused. Existing orders are still being tracked.": ["Cambios en pausa. Se mantiene el seguimiento de las órdenes existentes.","Échanges suspendus. Le suivi des ordres existants continue."],
+  "Route temporarily disabled.": ["Ruta desactivada temporalmente.","Itinéraire temporairement désactivé."],
+  "No amount available for this route.": ["No hay importe disponible para esta ruta.","Aucun montant disponible pour cet itinéraire."],
+  "configured": ["configurado","configuré"],
+  "not configured": ["sin configurar","non configuré"],
+  "key configured": ["clave configurada","clé configurée"],
+  "missing key": ["falta la clave","clé manquante"],
+  "Indexer": ["Indexador","Indexeur"],
+  "disabled": ["desactivado","désactivé"],
+  "Delivery retries": ["Reintentos de entrega","Nouvelles tentatives d’envoi"],
+  "Block": ["Bloquear","Bloquer"],
+  "Check the dates.": ["Revisa las fechas.","Vérifiez les dates."],
+  "Check the page.": ["Revisa la página.","Vérifiez la page."],
+  "Access revoked.": ["Acceso revocado.","Accès révoqué."],
+  "Check the period.": ["Revisa el período.","Vérifiez la période."],
+  "Request not found.": ["Solicitud no encontrada.","Demande introuvable."],
+  "Section not found.": ["Sección no encontrada.","Section introuvable."],
+  "Specify the request.": ["Especifica la solicitud.","Précisez la demande."],
+  "Attachment not found.": ["Adjunto no encontrado.","Pièce jointe introuvable."],
+  "Could not get the photo from Telegram.": ["No se pudo obtener la foto de Telegram.","Impossible de récupérer la photo depuis Telegram."],
+  "Enter positive limits.": ["Introduce límites positivos.","Saisissez des limites positives."],
+  "Check the range.": ["Revisa el intervalo.","Vérifiez la plage."],
+  "Maximum 400 characters per template.": ["Máximo 400 caracteres por plantilla.","400 caractères maximum par modèle."],
+  "Check the timers and threshold.": ["Revisa los temporizadores y el umbral.","Vérifiez les délais et le seuil."],
+  "Confirm the action.": ["Confirma la acción.","Confirmez l’action."],
+  "Maximum 1,000 characters.": ["Máximo 1000 caracteres.","1 000 caractères maximum."],
+  "Action already accepted. Refresh the data.": ["Acción ya aceptada. Actualiza los datos.","Action déjà acceptée. Actualisez les données."],
+  "User not found.": ["Usuario no encontrado.","Utilisateur introuvable."],
+  "Protected account.": ["Cuenta protegida.","Compte protégé."],
+  "Only the owner can grant permissions.": ["Solo el propietario puede otorgar permisos.","Seul le propriétaire peut accorder des autorisations."],
+  "Unblock the user first.": ["Desbloquea primero al usuario.","Débloquez d’abord l’utilisateur."],
+  "Allowed limit from 0 to 100000.": ["Límite permitido de 0 a 100000.","Limite autorisée de 0 à 100 000."],
+  "Specify the reason and block duration in hours.": ["Indica el motivo y las horas de bloqueo.","Indiquez le motif et la durée du blocage en heures."],
+  "No such order.": ["La orden no existe.","Cet ordre n’existe pas."],
+  "Enter the staff ID.": ["Introduce el ID del empleado.","Saisissez l’ID du membre de l’équipe."],
+  "Add a note.": ["Añade una nota.","Ajoutez une note."],
+  "An active review and a reason are required.": ["Se requiere una revisión activa y un motivo.","Une vérification active et un motif sont requis."],
+  "Request a new quote with the corrections": ["Solicita otra cotización con las correcciones","Demandez une nouvelle cotation corrigée"],
+  "Review cancelled": ["Revisión cancelada","Vérification annulée"],
+  "An open ticket and reply text are required.": ["Se requiere una consulta abierta y una respuesta.","Un ticket ouvert et une réponse sont requis."],
+  "Enter text.": ["Introduce el texto.","Saisissez du texte."],
+  "Choose a time within one year.": ["Elige una fecha dentro del próximo año.","Choisissez une date dans les douze prochains mois."],
+  "Check the audience.": ["Revisa la audiencia.","Vérifiez le public ciblé."],
+  "No subscribers in this segment.": ["No hay suscriptores en este segmento.","Aucun abonné dans ce segment."],
+  "Action unavailable.": ["Acción no disponible.","Action indisponible."],
+  "Firebase · certificates": ["Firebase · certificados","Firebase · certificats"],
+  "Conditions changed. Refresh the quote.": ["Las condiciones cambiaron. Actualiza la cotización.","Conditions modifiées. Actualisez la cotation."],
+  "Duration too long.": ["Duración excesiva.","Durée excessive."],
+  "Stripe rejected the request. Check the invoice later.": ["Stripe rechazó la solicitud. Revisa la factura más tarde.","Stripe a refusé la demande. Vérifiez la facture plus tard."],
+  "Stripe is unavailable. Check the invoice later.": ["Stripe no está disponible. Revisa la factura más tarde.","Stripe est indisponible. Vérifiez la facture plus tard."],
+  "Stripe invoice details do not match. Payment stopped.": ["Los datos de la factura de Stripe no coinciden. Pago detenido.","Les données de la facture Stripe ne correspondent pas. Paiement interrompu."],
+  "Invalid Stripe link.": ["Enlace de Stripe no válido.","Lien Stripe incorrect."],
+  "Session mismatch.": ["La sesión no coincide.","La session ne correspond pas."],
+  "Invoice missing or already confirmed.": ["Factura no encontrada o ya confirmada.","Facture absente ou déjà confirmée."],
+  "Only a valid invoice can be approved.": ["Solo se puede aprobar una factura válida.","Seule une facture valide peut être approuvée."],
+  "Choose a plan.": ["Elige un plan.","Choisissez une formule."],
+  "VIP payment is temporarily unavailable. Contact support.": ["Pago VIP temporalmente no disponible. Contacta con soporte.","Paiement VIP temporairement indisponible. Contactez l’assistance."],
+  "Invoice not found.": ["Factura no encontrada.","Facture introuvable."],
+  "An active subscription is required.": ["Se requiere una suscripción activa.","Un abonnement actif est requis."],
+  "verified": ["verificado","vérifié"],
+  "Maintenance": ["Mantenimiento","Maintenance"],
+  "This section is under maintenance.": ["Esta sección está en mantenimiento.","Cette section est en maintenance."],
+  "the exchange provider": ["el proveedor de cambio","le prestataire d’échange"],
+  "Check variables in Render. Missing": ["Revisa las variables de Render. Faltan","Vérifiez les variables Render. Variables manquantes"],
+  "Pending": ["Pendiente","En attente"],
+  "Paid": ["Pagado","Payé"],
+  "Expired": ["Caducado","Expiré"],
+  "Failed": ["Error","Échec"],
+  "Quote": ["Cotización","Cotation"],
+  "Sending ·": ["Envío ·","Envoi ·"],
+  "receiving ·": ["recepción ·","réception ·"],
+  "Min.": ["Mín.","Min."],
+  "· max.": ["· máx.","· max."],
+  "Rate —": ["Tipo —","Taux —"],
+  "Fee included in rate": ["Comisión incluida en el tipo","Frais inclus dans le taux"],
+  "Message, note or reason": ["Mensaje, nota o motivo","Message, note ou motif"],
+  "Firebase Authentication is not initialized yet.": ["Firebase Authentication aún no se ha iniciado.","Firebase Authentication n’est pas encore initialisé."],
+  "Security check expired. Complete reCAPTCHA again.": ["Verificación de seguridad caducada. Completa reCAPTCHA otra vez.","Contrôle de sécurité expiré. Recommencez le reCAPTCHA."],
+  "To swap, verify your Google account or phone number in “Account”.": ["Para cambiar, verifica tu cuenta de Google o tu teléfono en «Cuenta».","Pour échanger, vérifiez votre compte Google ou votre téléphone dans « Compte »."],
+  "Forgot the Memo/Tag for TON, XRP or XLM? Used the wrong network, sent less than the minimum or more than requested? Do not send funds again. Contact the exchange provider’s support team. Include the exchange ID, transaction hash, network, amount, time in UTC, deposit address and any missing tag. Ask whether the funds can be credited or refunded. Refunds are not guaranteed and fees may apply. Never share your seed phrase, private key or SMS code.": ["¿Olvidaste el Memo/Tag de TON, XRP o XLM? ¿Usaste otra red o enviaste menos del mínimo o más de lo solicitado? No vuelvas a enviar fondos. Contacta con el soporte del proveedor. Incluye el ID de cambio, hash de transacción, red, importe, hora UTC, dirección de depósito y el Tag omitido. Pregunta si pueden acreditar o devolver los fondos. No se garantiza el reembolso y puede haber comisiones. Nunca compartas tu frase de recuperación, clave privada ni código SMS.","Memo/Tag oublié pour TON, XRP ou XLM ? Mauvais réseau, montant inférieur au minimum ou supérieur à la demande ? Ne renvoyez pas de fonds. Contactez l’assistance du prestataire. Indiquez l’ID d’échange, le hash de transaction, le réseau, le montant, l’heure UTC, l’adresse de dépôt et le Tag manquant. Demandez si les fonds peuvent être crédités ou remboursés. Le remboursement n’est pas garanti et des frais sont possibles. Ne communiquez jamais votre phrase de récupération, votre clé privée ou votre code SMS."],
+  "<a class=\"action-link\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://support.changenow.io/hc/en-us/requests/new\">Contact provider support ↗</a>": ["<a class=\"action-link\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://support.changenow.io/hc/en-us/requests/new\">Contactar con el proveedor ↗</a>","<a class=\"action-link\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://support.changenow.io/hc/en-us/requests/new\">Contacter le prestataire ↗</a>"],
+  "Open the Mini App with /app in a private chat with the bot.": ["Abre la Mini App con /app en el chat privado del bot.","Ouvrez la Mini App avec /app dans le chat privé du bot."],
+  "No response from the server. Check your orders in Account before retrying.": ["Sin respuesta del servidor. Revisa tus órdenes en Cuenta antes de reintentar.","Aucune réponse du serveur. Vérifiez vos ordres dans Compte avant de réessayer."],
+  "Server error": ["Error del servidor","Erreur du serveur"],
+  "Could not complete the action.": ["No se pudo completar la acción.","Impossible de terminer l’action."],
+  "View full history ↗": ["Ver historial completo ↗","Voir tout l’historique ↗"],
+  "Completed": ["Completadas","Terminés"],
+  "Active": ["Activas","Actifs"],
+  "· Show all": ["· Ver todo","· Tout afficher"],
+  "until": ["hasta","jusqu’au"],
+  "Standard": ["Estándar","Standard"],
+  "Average time ·": ["Tiempo medio ·","Durée moyenne ·"],
+  "no data yet": ["sin datos todavía","pas encore de données"],
+  "s": ["s","s"],
+  "Fees ·": ["Comisiones ·","Frais ·"],
+  "Points for completed swaps": ["Puntos por cambios completados","Points pour les échanges terminés"],
+  "Orders": ["Órdenes","Ordres"],
+  "Points": ["Puntos","Points"],
+  "Check your connection and refresh your account.": ["Revisa tu conexión y actualiza tu cuenta.","Vérifiez votre connexion et actualisez votre compte."],
+  "Storage unavailable. Firebase sign-in will only last until you close this window.": ["Almacenamiento no disponible. El acceso a Firebase durará hasta que cierres esta ventana.","Stockage indisponible. La session Firebase prendra fin à la fermeture de cette fenêtre."],
+  "Signing in will link Google to the Telegram ID shown. Close this page if someone else sent you the link.": ["Al entrar vincularás Google al ID de Telegram indicado. Si otra persona te envió el enlace, cierra esta página.","La connexion associera Google à l’ID Telegram affiché. Fermez cette page si quelqu’un vous a envoyé le lien."],
+  "Firebase is unavailable. Try again later.": ["Firebase no está disponible. Inténtalo más tarde.","Firebase indisponible. Réessayez plus tard."],
+  "Sign in using your browser and return to Telegram.": ["Inicia sesión en el navegador y vuelve a Telegram.","Connectez-vous dans le navigateur et revenez dans Telegram."],
+  "Sign-in not confirmed. Try again.": ["Acceso sin confirmar. Inténtalo de nuevo.","Connexion non confirmée. Réessayez."],
+  "Registration confirmed. You can also swap in the chat.": ["Registro confirmado. También puedes hacer cambios en el chat.","Inscription confirmée. Vous pouvez aussi échanger dans le chat."],
+  "Sign-in cancelled. Registration status unchanged.": ["Acceso cancelado. El registro no ha cambiado.","Connexion annulée. Inscription inchangée."],
+  "Wait for the SMS timer to finish.": ["Espera a que termine la cuenta atrás del SMS.","Attendez la fin du compte à rebours du SMS."],
+  "Wait for the connection to Firebase.": ["Espera a que se conecte Firebase.","Attendez la connexion à Firebase."],
+  "Consent to phone number processing to continue.": ["Acepta el tratamiento de tu número para continuar.","Acceptez le traitement de votre numéro pour continuer."],
+  "Check your number and country code.": ["Revisa tu número y el prefijo del país.","Vérifiez votre numéro et l’indicatif du pays."],
+  "Check your number and country code. Example +49…": ["Revisa tu número y el prefijo del país. Ejemplo +49…","Vérifiez votre numéro et l’indicatif du pays. Exemple +49…"],
+  "Enter the code from the SMS.": ["Introduce el código del SMS.","Saisissez le code du SMS."],
+  "SMS not sent. Check the number and reCAPTCHA.": ["SMS no enviado. Revisa el número y reCAPTCHA.","SMS non envoyé. Vérifiez le numéro et le reCAPTCHA."],
+  "Enter the six digits from the SMS.": ["Introduce los seis dígitos del SMS.","Saisissez les six chiffres du SMS."],
+  "Invalid or expired code.": ["Código no válido o caducado.","Code incorrect ou expiré."],
+  "Ads are off. Order notifications are on.": ["Anuncios desactivados. Notificaciones de órdenes activas.","Publicités désactivées. Notifications d’ordres activées."],
+  "Manage bot broadcasts with /subscribe and /unsubscribe.": ["Gestiona los avisos del bot con /subscribe y /unsubscribe.","Gérez les annonces du bot avec /subscribe et /unsubscribe."],
+  "Not registered": ["Sin registrar","Non inscrit"],
+  "Temporarily unavailable ·": ["Temporalmente no disponible ·","Temporairement indisponible ·"],
+  ". Existing orders are still being tracked.": [". Las órdenes existentes siguen en seguimiento.",". Le suivi des ordres existants continue."],
+  "<div class=\"readout\"><b>Send once": ["<div class=\"readout\"><b>Envía una sola vez","<div class=\"readout\"><b>Envoyez une seule fois"],
+  "</b><br>Network": ["</b><br>Red","</b><br>Réseau"],
+  "<div class=\"recovery\">Required deposit tag<br><b>": ["<div class=\"recovery\">Tag de depósito obligatorio<br><b>","<div class=\"recovery\">Tag de dépôt obligatoire<br><b>"],
+  "<br>Until": ["<br>Hasta","<br>Jusqu’au"],
+  "<br>Allow for the sending fee. Already sent the funds? Do not pay again.</div>": ["<br>Ten en cuenta la comisión de envío. ¿Ya enviaste los fondos? No vuelvas a pagar.</div>","<br>Prévoyez les frais d’envoi. Fonds déjà envoyés ? Ne payez pas à nouveau.</div>"],
+  "<p class=\"recovery\">Do not send funds. Refresh the status and check the deposit deadline.</p>": ["<p class=\"recovery\">No envíes fondos. Actualiza el estado y revisa el plazo de depósito.</p>","<p class=\"recovery\">N’envoyez pas de fonds. Actualisez le statut et vérifiez le délai de dépôt.</p>"],
+  "<details><summary>Payout details</summary><code>": ["<details><summary>Datos de destino</summary><code>","<details><summary>Détails du versement</summary><code>"],
+  "<br>Order": ["<br>Orden","<br>Ordre"],
+  "<br>Received": ["<br>Recibido","<br>Reçu"],
+  "· Paid out": ["· Enviado","· Versé"],
+  "<br>Checked": ["<br>Verificado","<br>Vérifié"],
+  "· data may be outdated": ["· los datos podrían estar desactualizados","· données potentiellement obsolètes"],
+  "Deposit hash": ["Hash del depósito","Hash du dépôt"],
+  "Payout hash": ["Hash del pago","Hash du versement"],
+  "Refund hash": ["Hash del reembolso","Hash du remboursement"],
+  "><summary>Missing tag, underpayment or refund</summary><div class=\"recovery\">": ["><summary>Tag omitido, importe insuficiente o reembolso</summary><div class=\"recovery\">","><summary>Tag manquant, montant insuffisant ou remboursement</summary><div class=\"recovery\">"],
+  "Repeat swap": ["Repetir cambio","Répéter l’échange"],
+  "Help": ["Ayuda","Aide"],
+  "Under review": ["En revisión","En cours de vérification"],
+  "Approved": ["Aprobada","Approuvé"],
+  "Being created": ["En creación","Création en cours"],
+  "Rejected": ["Rechazada","Refusé"],
+  "Verification required": ["Verificación necesaria","Vérification requise"],
+  "Stopped": ["Detenida","Arrêté"],
+  "Quote expired": ["Cotización caducada","Cotation expirée"],
+  "Cancelled": ["Cancelada","Annulé"],
+  "Check the date range": ["Revisa el intervalo de fechas","Vérifiez la période"],
+  "Orders:": ["Órdenes:","Ordres :"],
+  "of": ["de","sur"],
+  "The result needs verification. Do not retry the swap. Contact Tynex support.": ["El resultado requiere verificación. No repitas el cambio. Contacta con el soporte de Tynex.","Résultat à vérifier. Ne répétez pas l’échange. Contactez l’assistance Tynex."],
+  "Creating order.": ["Creando orden.","Création de l’ordre."],
+  "\">Cancel before approval</button>": ["\">Cancelar antes de la aprobación</button>","\">Annuler avant validation</button>"],
+  "<div class=\"empty\">No matches.</div>": ["<div class=\"empty\">Sin resultados.</div>","<div class=\"empty\">Aucun résultat.</div>"],
+  "<div class=\"empty\">No orders yet.</div>": ["<div class=\"empty\">Aún no hay órdenes.</div>","<div class=\"empty\">Aucun ordre pour le moment.</div>"],
+  "Quote expired. Request a new quote.": ["Cotización caducada. Solicita otra.","Cotation expirée. Demandez-en une nouvelle."],
+  "Quote unavailable. Check your orders in Account.": ["Cotización no disponible. Revisa tus órdenes en Cuenta.","Cotation indisponible. Vérifiez vos ordres dans Compte."],
+  "Deposit deadline passed. Do not send funds.": ["Plazo de depósito vencido. No envíes fondos.","Délai de dépôt dépassé. N’envoyez pas de fonds."],
+  "Linking Google to Telegram ID": ["Vinculando Google al ID de Telegram","Association de Google à l’ID Telegram"],
+  ". If this is not your ID, close this page.": [". Si no es tu ID, cierra esta página.",". Si ce n’est pas votre ID, fermez cette page."],
+  "Link expired. Restart sign-in from Telegram.": ["Enlace caducado. Vuelve a iniciar sesión desde Telegram.","Lien expiré. Reconnectez-vous depuis Telegram."],
+  "Open /app in Telegram and tap the inline button to access the app.": ["Abre /app en Telegram y pulsa el botón del mensaje para entrar.","Envoyez /app dans Telegram et touchez le bouton du message pour ouvrir l’application."],
+  "Access not confirmed. Request a new button with /admin in a private bot chat.": ["Acceso sin confirmar. Solicita un nuevo botón con /admin en el chat privado del bot.","Accès non confirmé. Demandez un nouveau bouton avec /admin dans le chat privé du bot."],
+  "> receiving ·": ["> recepción ·","> réception ·"],
+  "Ask the recipient": ["Pregunta al destinatario","Demandez au destinataire"],
+  "Not required": ["No obligatorio","Facultatif"],
+  "I checked the tag or the recipient confirmed that none is required.": ["He verificado el Tag o el destinatario confirmó que no hace falta.","J’ai vérifié le Tag ou le destinataire a confirmé qu’il n’est pas nécessaire."],
+  "No breakdown": ["Sin desglose","Détail indisponible"],
+  "Choose different assets or networks.": ["Elige activos o redes diferentes.","Choisissez des actifs ou des réseaux différents."],
+  "Check the amount. Use up to 18 decimal places.": ["Revisa el importe. Usa hasta 18 decimales.","Vérifiez le montant. Utilisez au maximum 18 décimales."],
+  "Checking limits and rates…": ["Comprobando límites y tipos…","Vérification des limites et des taux…"],
+  "Unavailable": ["No disponible","Indisponible"],
+  "Refresh the rate.": ["Actualiza el tipo.","Actualisez le taux."],
+  "Pair, amount or expiry changed. Refresh the rate.": ["Cambió el par, el importe o el vencimiento. Actualiza el tipo.","Paire, montant ou échéance modifiés. Actualisez le taux."],
+  "Check the address and confirm the network and Memo/Tag.": ["Revisa la dirección y confirma la red y el Memo/Tag.","Vérifiez l’adresse et confirmez le réseau et le Memo/Tag."],
+  "Sending draft to the bot…": ["Enviando el borrador al bot…","Envoi du brouillon au bot…"],
+  "Creating order. Wait for confirmation before sending funds.": ["Creando orden. Espera la confirmación antes de enviar fondos.","Création de l’ordre. Attendez la confirmation avant d’envoyer des fonds."],
+  "Draft sent to your private chat. Check the amount and confirm in the bot before the quote expires.": ["Borrador enviado al chat privado. Revisa el importe y confirma en el bot antes de que caduque la cotización.","Brouillon envoyé dans votre chat privé. Vérifiez le montant et confirmez dans le bot avant l’expiration de la cotation."],
+  "Order created": ["Orden creada","Ordre créé"],
+  "Under manual review. Do not send funds yet.": ["En revisión manual. Todavía no envíes fondos.","Vérification manuelle en cours. N’envoyez pas encore de fonds."],
+  "Choose a saved address": ["Elige una dirección guardada","Choisissez une adresse enregistrée"],
+  "Primary": ["Principal","Principale"],
+  "Address": ["Dirección","Adresse"],
+  "Address saved.": ["Dirección guardada.","Adresse enregistrée."],
+  "· Primary": ["· Principal","· Principale"],
+  "Delete": ["Eliminar","Supprimer"],
+  "Delete address": ["Eliminar dirección","Supprimer l’adresse"],
+  "Use": ["Usar","Utiliser"],
+  "No saved addresses.": ["No hay direcciones guardadas.","Aucune adresse enregistrée."],
+  "Select a pair in Swap and tap “+ Current pair”.": ["Elige un par en Cambio y pulsa «+ Par actual».","Choisissez une paire dans Échange et touchez « + Paire actuelle »."],
+  "· under review": ["· en revisión","· en vérification"],
+  "· polling errors": ["· errores de consulta","· erreurs d’interrogation"],
+  "By status ·": ["Por estado ·","Par statut ·"],
+  "Deposits ·": ["Depósitos ·","Dépôts ·"],
+  "Payouts ·": ["Pagos ·","Versements ·"],
+  "Requested ·": ["Solicitado ·","Demandé ·"],
+  "Completed volume ·": ["Volumen completado ·","Volume traité ·"],
+  "Paid out ·": ["Pagado ·","Versé ·"],
+  "Actual amount unknown ·": ["Importe real desconocido ·","Montant réel inconnu ·"],
+  "orders": ["órdenes","ordres"],
+  "VIP until": ["VIP hasta","VIP jusqu’au"],
+  "Grant VIP": ["Otorgar VIP","Accorder le VIP"],
+  "Extend": ["Ampliar","Prolonger"],
+  "Revoke VIP": ["Retirar VIP","Retirer le VIP"],
+  "d.": ["d.","j"],
+  "VIP updated.": ["VIP actualizado.","VIP actualisé."],
+  "Users": ["Usuarios","Utilisateurs"],
+  "· registered": ["· registrados","· inscrits"],
+  "· tickets": ["· consultas","· tickets"],
+  "Last 24 h · opens": ["Últimas 24 h · aperturas","Dernières 24 h · ouvertures"],
+  "· created": ["· creadas","· créés"],
+  "· completed": ["· completadas","· terminés"],
+  "Quotes": ["Cotizaciones","Cotations"],
+  "· conversion": ["· conversión","· conversion"],
+  "ChangeNOW errors": ["Errores de ChangeNOW","Erreurs ChangeNOW"],
+  "· average time, s": ["· tiempo medio, s","· durée moyenne, s"],
+  "Fees in 24 h ·": ["Comisiones en 24 h ·","Frais sur 24 h ·"],
+  "Total fees ·": ["Comisiones totales ·","Total des frais ·"],
+  "Delivery errors": ["Errores de entrega","Erreurs de livraison"],
+  "Popular pairs ·": ["Pares populares ·","Paires populaires ·"],
+  "Needs verification": ["Pendiente de verificación","À vérifier"],
+  "· errors": ["· errores","· erreurs"],
+  "Verify": ["Verificar","Vérifier"],
+  "Proceed only with written confirmation from ChangeNOW that no order exists. Enter the ticket number without personal details.": ["Continúa solo si ChangeNOW confirmó por escrito que no existe ninguna orden. Introduce el número de consulta sin datos personales.","Continuez uniquement si ChangeNOW a confirmé par écrit l’absence d’ordre. Indiquez le numéro du ticket sans données personnelles."],
+  "Has the provider confirmed there is no order for operation": ["¿El proveedor confirmó que no existe una orden para la operación","Le prestataire a-t-il confirmé l’absence d’ordre pour l’opération"],
+  "? The customer can create a new order manually.": ["? El cliente podrá crear otra orden manualmente.","? Le client pourra créer un nouvel ordre manuellement."],
+  "· Transfer verification via indexer is on": ["· Verificación de transferencias por indexador activa","· Vérification des transferts par indexeur activée"],
+  "· Status source — ChangeNOW": ["· Fuente de estado — ChangeNOW","· Source du statut — ChangeNOW"],
+  "No actions yet.": ["Todavía no hay acciones.","Aucune action pour le moment."],
+  "\" data-op=\"approve\">Approve</button> <button class=\"action-link\" data-case=\"": ["\" data-op=\"approve\">Aprobar</button> <button class=\"action-link\" data-case=\"","\" data-op=\"approve\">Approuver</button> <button class=\"action-link\" data-case=\""],
+  "\" data-op=\"reject\">Reject</button>": ["\" data-op=\"reject\">Rechazar</button>","\" data-op=\"reject\">Refuser</button>"],
+  "No orders.": ["Sin órdenes.","Aucun ordre."],
+  "Manual review AML ·": ["Revisión manual AML ·","Contrôle AML manuel ·"],
+  "enable": ["activar","activer"],
+  "disable": ["desactivar","désactiver"],
+  "Data updated.": ["Datos actualizados.","Données actualisées."],
+  "Exchange in 4 steps": ["Cambia en 4 pasos","Échanger en 4 étapes"],
+  "Sign in with Google or by SMS to exchange. VIP is optional.": ["Para cambiar, entra con Google o por SMS. VIP es opcional.","Connectez-vous avec Google ou par SMS pour échanger. Le VIP est facultatif."],
+  "Choose your coins": ["Elige tus monedas","Choisissez vos monnaies"],
+  "Choose what to send and receive. Check the network for each coin.": ["Elige qué enviar y recibir. Revisa la red de cada moneda.","Choisissez les actifs à envoyer et à recevoir. Vérifiez le réseau de chacun."],
+  "Get a quote": ["Obtén una cotización","Obtenez une cotation"],
+  "Enter the amount to send or receive. Calculate the rate and choose an available offer.": ["Introduce el importe que quieres enviar o recibir. Calcula el tipo y elige una oferta disponible.","Saisissez le montant à envoyer ou à recevoir. Calculez le taux et choisissez une offre disponible."],
+  "Enter the receiving address": ["Introduce la dirección de destino","Saisissez l’adresse de destination"],
+  "Copy the address from the receiving wallet. Include the Memo or Tag if shown.": ["Copia la dirección del monedero de destino. Incluye el Memo o Tag si aparece.","Copiez l’adresse du portefeuille de destination. Ajoutez le Memo ou le Tag s’il est indiqué."],
+  "Create an order": ["Crea una orden","Créez un ordre"],
+  "Wait for deposit details. Send the exact amount to the order’s deposit address before it expires.": ["Espera los datos del depósito. Envía el importe exacto a la dirección de depósito de la orden antes de que venza el plazo.","Attendez les instructions de dépôt. Envoyez le montant exact à l’adresse de dépôt de l’ordre avant l’échéance."],
+  "Show me around": ["Ver recorrido","Visite guidée"],
+  "Check both networks": ["Revisa ambas redes","Vérifiez les deux réseaux"],
+  "Match your sending network to the order’s deposit network. Match the payout network to the receiving wallet. The two networks can differ.": ["La red de envío debe coincidir con la de depósito de la orden. La de destino debe coincidir con la del monedero receptor. Las dos redes pueden ser distintas.","Le réseau d’envoi doit correspondre au réseau de dépôt de l’ordre. Le réseau de versement doit correspondre à celui du portefeuille destinataire. Les deux réseaux peuvent différer."],
+  "Which rate should I choose?": ["¿Qué tipo de cambio elijo?","Quel taux choisir ?"],
+  "The rate follows the market. The final amount may differ from the quote.": ["El tipo sigue al mercado. El importe final puede variar respecto a la cotización.","Le taux suit le marché. Le montant final peut différer de la cotation."],
+  "The rate is locked for a limited time. Check the deadline and exact amount before sending.": ["El tipo se fija por un tiempo limitado. Revisa el plazo y el importe exacto antes de enviar.","Le taux est garanti pour une durée limitée. Vérifiez le délai et le montant exact avant l’envoi."],
+  "Common questions": ["Preguntas frecuentes","Questions fréquentes"],
+  "Who handles my funds?": ["¿Quién gestiona mis fondos?","Qui gère mes fonds ?"],
+  "An external provider processes the exchange. Tynex does not hold a user balance.": ["Un proveedor externo procesa el cambio. Tynex no mantiene saldos de usuario.","Un prestataire externe traite l’échange. Tynex ne détient aucun solde utilisateur."],
+  "What is a Memo or Tag?": ["¿Qué es un Memo o Tag?","Qu’est-ce qu’un Memo ou un Tag ?"],
+  "It identifies the recipient of a deposit. If required but missing, ask the recipient before sending.": ["Identifica al destinatario del depósito. Si es obligatorio y no lo tienes, pídeselo antes de enviar.","Il identifie le destinataire du dépôt. S’il est requis et que vous ne l’avez pas, demandez-le avant l’envoi."],
+  "Where is my order status?": ["¿Dónde veo el estado de mi orden?","Où suivre mon ordre ?"],
+  "Open History and select server orders. Local quotes do not confirm a transfer.": ["Abre Historial y selecciona las órdenes del servidor. Las cotizaciones locales no confirman una transferencia.","Ouvrez Historique et sélectionnez les ordres sur le serveur. Les cotations locales ne confirment pas un transfert."],
+  "Wrong network or delayed transfer": ["Red incorrecta o transferencia retrasada","Erreur de réseau ou transfert en retard"],
+  "Do not send again. Select the order in Support and include the transaction ID (TXID). Never share your seed phrase or private key.": ["No vuelvas a enviar fondos. Selecciona la orden en Soporte e incluye el ID de la transacción (TXID). Nunca compartas tu frase de recuperación ni tu clave privada.","Ne renvoyez pas de fonds. Sélectionnez l’ordre dans Assistance et indiquez l’ID de transaction (TXID). Ne communiquez jamais votre phrase de récupération ni votre clé privée."],
+  "Contact support": ["Contactar con soporte","Contacter l’assistance"],
+  "Start exchange": ["Iniciar cambio","Commencer l’échange"],
+  "Send or receive amount?": ["¿Importe de envío o de recepción?","Montant envoyé ou reçu ?"],
+  "Choose which amount you want to set.": ["Elige qué importe quieres fijar.","Choisissez le montant à fixer."],
+  "Coin and network": ["Moneda y red","Monnaie et réseau"],
+  "Choose the coin to send here and the coin to receive below.": ["Elige aquí la moneda que envías y debajo la que recibes.","Choisissez ici la monnaie à envoyer et plus bas celle à recevoir."],
+  "Compare rates": ["Comparar tipos","Comparer les taux"],
+  "Calculate to see available offers.": ["Calcula para ver las ofertas disponibles.","Lancez le calcul pour voir les offres disponibles."],
+  "Choose a coin and network to save an address for next time.": ["Elige una moneda y una red para guardar una dirección para la próxima vez.","Choisissez une monnaie et un réseau pour enregistrer une adresse pour la prochaine fois."],
+  "Switch between orders and quotes saved on this device.": ["Alterna entre las órdenes y las cotizaciones guardadas en este dispositivo.","Basculez entre les ordres et les cotations enregistrées sur cet appareil."],
+  "Step": ["Paso","Étape"],
+  "Exit": ["Salir","Quitter"],
+  "Exchange": ["Cambio","Échange"],
+  "PDF will be generated from the current quote history.": ["El PDF se generará a partir del historial de cotizaciones actual.","Le PDF sera créé à partir de l’historique actuel des cotations."],
+  "Export history": ["Exportar historial","Exporter l’historique"],
+  "PDF generated on this device.": ["PDF generado en este dispositivo.","PDF créé sur cet appareil."],
+  "PDF generated.": ["PDF generado.","PDF créé."],
+  "PDF module unavailable. Choose Save as PDF in the print dialog.": ["Módulo PDF no disponible. Elige Guardar como PDF en la ventana de impresión.","Module PDF indisponible. Choisissez Enregistrer au format PDF dans la fenêtre d’impression."],
+  "Could not copy automatically. Select the text above.": ["No se pudo copiar automáticamente. Selecciona el texto de arriba.","Copie automatique impossible. Sélectionnez le texte ci-dessus."],
+  "Invalid phone number. Use international format, e.g. +4915123456789.": ["Teléfono no válido. Usa el formato internacional, por ejemplo +4915123456789.","Numéro incorrect. Utilisez le format international, par exemple +4915123456789."],
+  "Enter your phone number.": ["Introduce tu teléfono.","Indiquez votre numéro de téléphone."],
+  "Incorrect SMS code. Check your message and try again.": ["Código SMS incorrecto. Revisa el mensaje y vuelve a intentarlo.","Code SMS incorrect. Vérifiez le message et réessayez."],
+  "Code expired. Request a new SMS code.": ["Código caducado. Solicita otro SMS.","Code expiré. Demandez un nouveau SMS."],
+  "Too many attempts. Wait and try again later.": ["Demasiados intentos. Espera e inténtalo más tarde.","Trop de tentatives. Patientez et réessayez plus tard."],
+  "Firebase SMS limit reached. Try again later.": ["Límite de SMS de Firebase alcanzado. Inténtalo más tarde.","Limite de SMS Firebase atteinte. Réessayez plus tard."],
+  "reCAPTCHA failed. Try again.": ["Falló reCAPTCHA. Inténtalo de nuevo.","Échec de reCAPTCHA. Réessayez."],
+  "To send SMS, enable Google Cloud billing for the Firebase project.": ["Activa la facturación de Google Cloud para el proyecto Firebase para enviar SMS.","Activez la facturation Google Cloud du projet Firebase pour envoyer des SMS."],
+  "Phone sign-in is disabled in Firebase Console.": ["El acceso por teléfono está desactivado en Firebase Console.","Connexion par téléphone désactivée dans la console Firebase."],
+  "This account already has a phone number. Sign out and sign in with the intended number.": ["Esta cuenta ya tiene un número. Cierra sesión y entra con el número deseado.","Ce compte possède déjà un numéro. Déconnectez-vous puis connectez-vous avec le numéro souhaité."],
+  "This number is linked to another Firebase account. It is unsafe to merge accounts automatically.": ["Este número pertenece a otra cuenta de Firebase. No es seguro fusionarlas automáticamente.","Ce numéro est associé à un autre compte Firebase. Une fusion automatique serait risquée."],
+  "Solana (Base58-style address)": ["Solana (dirección Base58)","Solana (adresse Base58)"],
+  "Enter a wallet address.": ["Introduce la dirección del monedero.","Saisissez une adresse de portefeuille."],
+  "Address contains spaces or line breaks. Check the pasted text.": ["La dirección contiene espacios o saltos de línea. Revisa el texto pegado.","L’adresse contient des espaces ou sauts de ligne. Vérifiez le texte collé."],
+  "Invalid address length.": ["Longitud de dirección no válida.","Longueur d’adresse incorrecte."],
+  "TRON requires a 34-character Base58 address starting with T.": ["TRON requiere una dirección Base58 de 34 caracteres que empiece por T.","TRON requiert une adresse Base58 de 34 caractères commençant par T."],
+  "EVM addresses must start with 0x followed by exactly 40 hexadecimal digits.": ["Las direcciones EVM deben empezar por 0x seguido de 40 dígitos hexadecimales.","Les adresses EVM doivent commencer par 0x suivi de 40 chiffres hexadécimaux."],
+  "XRP requires a classic address starting with r (the bot checks the checksum).": ["XRP requiere una dirección clásica que empiece por r (el bot verifica la suma de control).","XRP nécessite une adresse classique commençant par r (le bot vérifie la somme de contrôle)."],
+  "Check the Bitcoin address format (1..., 3... or bc1...).": ["Revisa el formato Bitcoin (1..., 3... o bc1...).","Vérifiez le format Bitcoin (1..., 3... ou bc1...)."],
+  "Check the Litecoin address format (L..., M... or ltc1...).": ["Revisa el formato Litecoin (L..., M... o ltc1...).","Vérifiez le format Litecoin (L..., M... ou ltc1...)."],
+  "Check the Dogecoin address format.": ["Revisa el formato de la dirección Dogecoin.","Vérifiez le format de l’adresse Dogecoin."],
+  "Solana requires a 32–44 character Base58 address.": ["Solana requiere una dirección Base58 de 32 a 44 caracteres.","Solana requiert une adresse Base58 de 32 à 44 caractères."],
+  "TON requires a valid friendly or raw address.": ["TON requiere una dirección válida en formato friendly o raw.","TON requiert une adresse valide au format convivial ou brut."],
+  "The server will verify the exact format.": ["El servidor verificará el formato exacto.","Le serveur vérifiera le format exact."],
+  "The PDF module loaded but did not initialize.": ["El módulo PDF se cargó pero no se inició.","Le module PDF est chargé mais ne s’est pas initialisé."],
+  "Could not load module PDF.": ["No se pudo cargar el módulo PDF.","Impossible de charger le module PDF."],
+  "EXCHANGE TERMINAL": ["TERMINAL DE CAMBIO","TERMINAL D’ÉCHANGE"],
+  "Use minimum": ["Usar mínimo","Utiliser le minimum"],
+  "Minimum for": ["Mínimo para","Minimum pour"],
+  "Clipboard unavailable. Paste manually.": ["Portapapeles no disponible. Pega el texto manualmente.","Presse-papiers indisponible. Collez le texte manuellement."],
+  "A 0x address can match several networks. Confirm the network with the recipient.": ["Una dirección 0x puede corresponder a varias redes. Confirma la red con el destinatario.","Une adresse 0x peut correspondre à plusieurs réseaux. Confirmez le réseau avec le destinataire."],
+  "Switch to": ["Cambiar a","Passer à"],
+  "and refresh the rate": ["y actualizar el tipo","et actualiser le taux"],
+  "Check the tag format": ["Revisa el formato del Tag","Vérifiez le format du Tag"],
+  "Provided": ["Indicado","Fourni"],
+  "Records to export ·": ["Registros para exportar ·","Entrées à exporter ·"],
+  "Repeat quote": ["Repetir cotización","Recalculer"],
+  "No quotes on this device yet.": ["Aún no hay cotizaciones en este dispositivo.","Aucune cotation sur cet appareil."],
+  "Clear quotes only on this device?": ["¿Borrar las cotizaciones solo en este dispositivo?","Effacer les cotations sur cet appareil uniquement ?"],
+  "Signed out. Choose Google or phone to sign in.": ["Sesión cerrada. Elige Google o teléfono para entrar.","Session fermée. Choisissez Google ou le téléphone pour vous connecter."],
+  "Deactivate your Tynex account on all devices? Your data stays saved. Sign in with the same Google account or phone number to restore access.": ["¿Desactivar tu cuenta Tynex en todos los dispositivos? Tus datos se conservarán. Vuelve a entrar con la misma cuenta de Google o el mismo teléfono para recuperar el acceso.","Désactiver votre compte Tynex sur tous les appareils ? Vos données seront conservées. Reconnectez-vous avec le même compte Google ou numéro de téléphone pour rétablir l’accès."],
+  "Remove": ["Quitar","Retirer"],
+  "Change fee calculation ·": ["Cambiar cálculo de comisión ·","Modifier le calcul des frais ·"],
+  "% · fee": ["% · comisión","% · frais"],
+  "· after deduction": ["· tras deducción","· après déduction"],
+  "· with markup": ["· con recargo","· avec majoration"],
+  "Sign-in timed out. Tap “Continue with Google” again.": ["Tiempo de acceso agotado. Pulsa «Continuar con Google» otra vez.","Délai dépassé. Touchez à nouveau « Continuer avec Google »."],
+  "The server does not support browser sign-in.": ["El servidor no admite el acceso desde el navegador.","Le serveur ne permet pas la connexion par navigateur."],
+  "Finish signing in using your browser and return to Telegram. No code needed.": ["Termina de iniciar sesión en el navegador y vuelve a Telegram. No necesitas código.","Terminez la connexion dans le navigateur et revenez dans Telegram. Aucun code requis."],
+  "Could not open the browser. Try again or choose phone sign-in.": ["No se pudo abrir el navegador. Reinténtalo o entra por teléfono.","Impossible d’ouvrir le navigateur. Réessayez ou connectez-vous par téléphone."],
+  "Choose a Google account…": ["Elige una cuenta de Google…","Choisissez un compte Google…"],
+  "Checking sign-in…": ["Verificando el acceso…","Vérification de la connexion…"],
+  "The server did not confirm sign-in.": ["El servidor no confirmó el acceso.","Le serveur n’a pas confirmé la connexion."],
+  "Google confirmed sign-in. Close this tab and return to Tynex in Telegram to finish registering.": ["Google confirmó el acceso. Cierra esta pestaña y vuelve a Tynex en Telegram para terminar el registro.","Google a confirmé la connexion. Fermez cet onglet et revenez dans Tynex sur Telegram pour terminer l’inscription."],
+  "The Google window was closed or blocked. Allow pop-ups and try again.": ["Ventana de Google cerrada o bloqueada. Permite ventanas emergentes y reinténtalo.","Fenêtre Google fermée ou bloquée. Autorisez les fenêtres contextuelles et réessayez."],
+  "Resend in": ["Reenviar en","Renvoyer dans"],
+  "Resend SMS": ["Reenviar SMS","Renvoyer le SMS"],
+  "Checking format…": ["Verificando formato…","Vérification du format…"],
+  "Format valid for": ["Formato válido para","Format valide pour"],
+  ". Confirm the network with the recipient.": [". Confirma la red con el destinatario.",". Confirmez le réseau avec le destinataire."],
+  "Check transfer details.": ["Revisa los datos de la transferencia.","Vérifiez les détails du transfert."],
+  "Possible networks ·": ["Redes posibles ·","Réseaux possibles ·"],
+  "Destination Tag — a whole number from 0 to 4294967295. Copy it along with the receiving address.": ["Tag de destino — entero de 0 a 4294967295. Cópialo junto con la dirección de destino.","Tag de destination — entier de 0 à 4294967295. Copiez-le avec l’adresse de destination."],
+  "If the exchange provides a transfer comment, copy it exactly.": ["Si la plataforma indica un comentario de transferencia, cópialo exactamente.","Si la plateforme fournit un commentaire de transfert, copiez-le à l’identique."],
+  "A Stellar text memo can be up to 28 bytes. Confirm the required type with the recipient.": ["El Memo de texto de Stellar admite hasta 28 bytes. Confirma el tipo con el destinatario.","Un Memo texte Stellar est limité à 28 octets. Vérifiez le type requis avec le destinataire."],
+  "Check the value.": ["Revisa el valor.","Vérifiez la valeur."],
+  "Entered": ["Introducido","Saisi"],
+  "of 28 bytes.": ["de 28 bytes.","sur 28 octets."],
+  "Pending AML": ["AML pendiente","AML en attente"],
+  "Polling errors": ["Errores de consulta","Erreurs d’interrogation"],
+  "Queued for delivery": ["En cola de entrega","En attente d’envoi"],
+  "Rules": ["Reglas","Règles"],
+  "Notifications": ["Notificaciones","Notifications"],
+  "AML and audit": ["AML y auditoría","AML et audit"],
+  "Change limit": ["Cambiar límite","Modifier la limite"],
+  "Reply in Telegram": ["Responder en Telegram","Répondre dans Telegram"],
+  "Unblock": ["Desbloquear","Débloquer"],
+  "Reset sessions": ["Restablecer sesiones","Réinitialiser les sessions"],
+  "Change role": ["Cambiar rol","Changer de rôle"],
+  "Verify status": ["Verificar estado","Vérifier le statut"],
+  "Assign": ["Asignar","Attribuer"],
+  "Close review": ["Cerrar revisión","Clore la vérification"],
+  "Add note": ["Añadir nota","Ajouter une note"],
+  "Send privately": ["Enviar en privado","Envoyer en privé"],
+  "Broadcast": ["Difusión","Diffusion"],
+  "Save route": ["Guardar ruta","Enregistrer l’itinéraire"],
+  "Save rules": ["Guardar reglas","Enregistrer les règles"],
+  "Cancel review": ["Cancelar revisión","Annuler la vérification"],
+  "Return for changes": ["Devolver para corregir","Renvoyer pour correction"],
+  "<textarea id=\"ccnote\" rows=\"3\" maxlength=\"1000\" placeholder=\"Message, note or reason\"></textarea>": ["<textarea id=\"ccnote\" rows=\"3\" maxlength=\"1000\" placeholder=\"Mensaje, nota o motivo\"></textarea>","<textarea id=\"ccnote\" rows=\"3\" maxlength=\"1000\" placeholder=\"Message, note ou motif\"></textarea>"],
+  "<small>No records</small>": ["<small>Sin registros</small>","<small>Aucune entrée</small>"],
+  "Awaiting deposit": ["Esperando depósito","En attente de dépôt"],
+  "Confirming": ["Confirmando","Confirmation en cours"],
+  "Payout": ["Pago","Versement"],
+  "Refunding": ["Reembolso en curso","Remboursement en cours"],
+  "Refunded": ["Reembolsado","Remboursé"],
+  "Error": ["Error","Erreur"],
+  "On hold": ["En espera","En attente"],
+  "Reconciliation": ["Conciliación","Rapprochement"],
+  "Verification": ["Verificación","Vérification"],
+  "Created": ["Creada","Créé"],
+  "Creating": ["En creación","Création en cours"],
+  "Manual verification": ["Verificación manual","Vérification manuelle"],
+  "queued": ["en cola","en attente"],
+  "sent to Telegram": ["enviado a Telegram","envoyé à Telegram"],
+  "skipped": ["omitido","ignoré"],
+  "Telegram error": ["Error de Telegram","Erreur Telegram"],
+  "Firebase error": ["Error de Firebase","Erreur Firebase"],
+  "Frequent messages": ["Mensajes frecuentes","Messages fréquents"],
+  "API rate limit": ["Límite de solicitudes API","Limite de requêtes API"],
+  "Delivery error": ["Error de entrega","Erreur de livraison"],
+  "Reaction unavailable": ["Reacción no disponible","Réaction indisponible"],
+  "Access denied": ["Acceso denegado","Accès refusé"],
+  "SMS delivery failed": ["Error al enviar SMS","Échec d’envoi du SMS"],
+  "ChangeNOW error": ["Error de ChangeNOW","Erreur ChangeNOW"],
+  "API error": ["Error de API","Erreur API"],
+  "Integration error": ["Error de integración","Erreur d’intégration"],
+  "Backup error": ["Error de copia de seguridad","Erreur de sauvegarde"],
+  "Polling error": ["Error de consulta","Erreur d’interrogation"],
+  "Queue error": ["Error de cola","Erreur de file d’attente"],
+  "Daily limit (0 for unlimited)": ["Límite diario (0 sin límite)","Limite quotidienne (0 pour illimité)"],
+  "Target": ["Destino","Cible"],
+  "Role": ["Rol","Rôle"],
+  "Text": ["Texto","Texte"],
+  "Duration in hours (0 for permanent)": ["Duración en horas (0 permanente)","Durée en heures (0 pour permanent)"],
+  "Agent": ["Agente","Agent"],
+  "Segment": ["Segmento","Segment"],
+  "Send time (UTC)": ["Hora de envío (UTC)","Heure d’envoi (UTC)"],
+  "Minimum": ["Mínimo","Minimum"],
+  "Maximum": ["Máximo","Maximum"],
+  "Sends": ["Envía","Envoie"],
+  "Receives": ["Recibe","Reçoit"],
+  "Quote validity, s": ["Validez de la cotización, s","Validité de la cotation, s"],
+  "Polling interval, s": ["Intervalo de consulta, s","Intervalle d’interrogation, s"],
+  "Error threshold": ["Umbral de errores","Seuil d’erreurs"],
+  "Disable": ["Desactivar","Désactiver"],
+  "Pause swaps": ["Pausar cambios","Suspendre les échanges"],
+  "Pause rate locks": ["Pausar tipos fijos","Suspendre les taux garantis"],
+  "Pause addresses": ["Pausar direcciones","Suspendre les adresses"],
+  "Pause favorites": ["Pausar favoritos","Suspendre les favoris"],
+  "Welcome": ["Bienvenida","Bienvenue"],
+  "Rejection": ["Rechazo","Refus"],
+  "Reminder": ["Recordatorio","Rappel"],
+  "Recipient": ["Destinatario","Destinataire"],
+  "Deposit": ["Depósito","Dépôt"],
+  "Payout tag": ["Tag de destino","Tag de destination"],
+  "Deposit tag": ["Tag de depósito","Tag de dépôt"],
+  "Network fee": ["Comisión de red","Frais de réseau"],
+  "Service fee": ["Comisión de servicio","Frais de service"],
+  "Quote expiry": ["Vencimiento de la cotización","Expiration de la cotation"],
+  "Deposit deadline": ["Plazo de depósito","Date limite de dépôt"],
+  "Checked": ["Verificado","Vérifié"],
+  "Min. deposit": ["Depósito mín.","Dépôt min."],
+  "Rate": ["Tipo de cambio","Taux"],
+  "Issue": ["Problema","Problème"],
+  "<h3>Two-factor authentication</h3>": ["<h3>Autenticación en dos pasos</h3>","<h3>Authentification à deux facteurs</h3>"],
+  "Authenticator code": ["Código de autenticación","Code d’authentification"],
+  "Sign in": ["Iniciar sesión","Se connecter"],
+  "Ticket #": ["Consulta n.º","Ticket nº"],
+  "View photo": ["Ver foto","Voir la photo"],
+  "Registrations": ["Registros","Inscriptions"],
+  "Conversion": ["Conversión","Conversion"],
+  "Disputed": ["En disputa","Contestés"],
+  "Period · UTC": ["Período · UTC","Période · UTC"],
+  "Today": ["Hoy","Aujourd’hui"],
+  "7 days": ["7 días","7 jours"],
+  "30 days": ["30 días","30 jours"],
+  "All time": ["Desde el inicio","Depuis le début"],
+  "Updated": ["Actualizado","Actualisé"],
+  "· every 30 minutes": ["· cada 30 minutos","· toutes les 30 minutes"],
+  "<small>Customer metrics exclude staff and marked test IDs. The live queue includes all requests.</small>": ["<small>Las métricas de clientes excluyen al personal y los ID de prueba marcados. La cola en vivo incluye todas las solicitudes.</small>","<small>Les indicateurs clients excluent le personnel et les ID de test signalés. La file en direct inclut toutes les demandes.</small>"],
+  "Requested": ["Solicitado","Demandé"],
+  "Actual deposits": ["Depósitos reales","Dépôts réels"],
+  "Payouts": ["Pagos","Versements"],
+  "Statuses for this period": ["Estados del período","Statuts de la période"],
+  "Currently queued": ["En cola ahora","En attente actuellement"],
+  "<h3>Needs attention now</h3>": ["<h3>Requiere atención inmediata</h3>","<h3>Intervention immédiate</h3>"],
+  "Reviews": ["Revisiones","Vérifications"],
+  "Errors": ["Errores","Erreurs"],
+  "<h3>Support</h3>": ["<h3>Soporte</h3>","<h3>Assistance</h3>"],
+  "Open": ["Abiertas","Ouverts"],
+  "<h3>Diagnostics</h3>": ["<h3>Diagnóstico</h3>","<h3>Diagnostics</h3>"],
+  "Check integrations": ["Comprobar integraciones","Vérifier les intégrations"],
+  "<h3>Events for this period</h3>": ["<h3>Eventos del período</h3>","<h3>Événements de la période</h3>"],
+  "<h3>Recent messages</h3>": ["<h3>Mensajes recientes</h3>","<h3>Messages récents</h3>"],
+  "· retries": ["· reintentos","· nouvelles tentatives"],
+  "ID, @username, +phone or email": ["ID, @usuario, +teléfono o correo","ID, @pseudo, +téléphone ou e-mail"],
+  "ID or username": ["ID o nombre de usuario","ID ou nom d’utilisateur"],
+  "All": ["Todos","Tous"],
+  "Registration": ["Registro","Inscription"],
+  "Blocked": ["Bloqueados","Bloqués"],
+  "Staff": ["Personal","Équipe"],
+  "Customers": ["Clientes","Clients"],
+  "Test accounts": ["Cuentas de prueba","Comptes de test"],
+  "<small>Phone and email search covers verified contacts in the search index. A staff role alone does not grant access to this section.</small>": ["<small>La búsqueda por teléfono y correo cubre contactos verificados del índice. El rol de empleado por sí solo no da acceso a esta sección.</small>","<small>La recherche par téléphone et e-mail couvre les contacts vérifiés de l’index. Le rôle de membre de l’équipe seul ne donne pas accès à cette section.</small>"],
+  "Activity": ["Actividad","Activité"],
+  "permanent": ["permanente","permanent"],
+  "First visit": ["Primera visita","Première visite"],
+  "Points / active quotes": ["Puntos / cotizaciones activas","Points / cotations actives"],
+  "Orders today / limit": ["Órdenes de hoy / límite","Ordres du jour / limite"],
+  "unlimited": ["sin límite","illimité"],
+  "Daily limit · 0 for unlimited": ["Límite diario · 0 sin límite","Limite quotidienne · 0 pour illimité"],
+  "Volume": ["Volumen","Volume"],
+  "Statuses": ["Estados","Statuts"],
+  "<details><summary>Activity log</summary>": ["<details><summary>Registro de actividad</summary>","<details><summary>Journal d’activité</summary>"],
+  "Block hours · 0 for permanent": ["Horas de bloqueo · 0 permanente","Heures de blocage · 0 pour permanent"],
+  "Permissions": ["Permisos","Autorisations"],
+  "More": ["Más","Plus"],
+  "Exchange ID": ["ID de cambio","ID d’échange"],
+  "From UTC": ["Desde UTC","Début UTC"],
+  "To UTC": ["Hasta UTC","Fin UTC"],
+  "Agent ID": ["ID del agente","ID de l’agent"],
+  "Input asset": ["Activo de origen","Actif envoyé"],
+  "Until": ["Hasta","Jusqu’au"],
+  "Actual": ["Real","Réel"],
+  "Agent / review": ["Agente / revisión","Agent / vérification"],
+  "closed": ["cerrada","fermé"],
+  "open": ["abierta","ouvert"],
+  "Photo": ["Foto","Photo"],
+  "<details><summary>Quote</summary>": ["<details><summary>Cotización</summary>","<details><summary>Cotation</summary>"],
+  "<h3>Status history</h3>": ["<h3>Historial de estados</h3>","<h3>Historique des statuts</h3>"],
+  "Assign to ID": ["Asignar al ID","Attribuer à l’ID"],
+  "<h3>Team only</h3>": ["<h3>Solo para el equipo</h3>","<h3>Équipe uniquement</h3>"],
+  "<small>Closing the review does not cancel the ChangeNOW transfer.</small>": ["<small>Cerrar la revisión no cancela la transferencia de ChangeNOW.</small>","<small>Clore le contrôle n’annule pas le transfert ChangeNOW.</small>"],
+  "<h3>Availability</h3>": ["<h3>Disponibilidad</h3>","<h3>Disponibilité</h3>"],
+  "<small>Maintenance pauses new swaps, the address book and favorites. Support and status checks for existing orders remain available.</small>": ["<small>El mantenimiento pausa los cambios nuevos, las direcciones y los favoritos. El soporte y el seguimiento de órdenes existentes siguen disponibles.</small>","<small>La maintenance suspend les nouveaux échanges, les adresses et les favoris. L’assistance et le suivi des ordres existants restent disponibles.</small>"],
+  "Standard, 15–90 s": ["Standard, 15–90 s","Standard, 15–90 s"],
+  "Polling, 15–90 s": ["Consulta, 15–90 s","Interrogation, 15–90 s"],
+  "Error threshold, 1–100": ["Umbral de errores, 1–100","Seuil d’erreurs, 1–100"],
+  "<h3>Bot messages</h3>": ["<h3>Mensajes del bot</h3>","<h3>Messages du bot</h3>"],
+  "<h3>Input limits</h3><small>ChangeNOW sets the rate and network fees. Local limits can only narrow the range.</small>": ["<h3>Límites de entrada</h3><small>ChangeNOW establece el tipo y las comisiones de red. Los límites locales solo pueden reducir el intervalo.</small>","<h3>Limites d’entrée</h3><small>ChangeNOW fixe le taux et les frais de réseau. Les limites locales peuvent uniquement réduire la plage.</small>"],
+  "· disabled": ["· desactivado","· désactivé"],
+  "Fee calculator and AML": ["Calculadora de comisiones y AML","Calculateur de frais et AML"],
+  "<h3>System message</h3>": ["<h3>Mensaje del sistema</h3>","<h3>Message système</h3>"],
+  "Device time · leave blank to send now": ["Hora del dispositivo · deja en blanco para enviar ahora","Heure de l’appareil · laisser vide pour envoyer maintenant"],
+  "<h3>Subscriber broadcast</h3>": ["<h3>Difusión a suscriptores</h3>","<h3>Diffusion aux abonnés</h3>"],
+  "Audience": ["Audiencia","Public"],
+  "All subscribers": ["Todos los suscriptores","Tous les abonnés"],
+  "Verified": ["Verificados","Vérifiés"],
+  "<small>You will see a preview before sending. Track delivery in Overview.</small>": ["<small>Verás una vista previa antes del envío. Consulta la entrega en Resumen.</small>","<small>Un aperçu sera affiché avant l’envoi. Suivez la livraison dans Aperçu.</small>"],
+  "Loading…": ["Cargando…","Chargement…"],
+  "Loading photo…": ["Cargando foto…","Chargement de la photo…"],
+  "Ticket photo": ["Foto de la consulta","Photo du ticket"],
+  "Checking…": ["Verificando…","Vérification…"],
+  "check failed": ["error de verificación","échec de la vérification"],
+  "Enter a whole number.": ["Introduce un número entero.","Saisissez un entier."],
+  "Enter the duration in hours. For a permanent block, enter 0.": ["Introduce la duración en horas. Para bloqueo permanente, escribe 0.","Indiquez la durée en heures. Pour un blocage permanent, saisissez 0."],
+  "Clear the Telegram ID before sending a broadcast.": ["Borra el ID de Telegram antes de enviar una difusión.","Effacez l’ID Telegram avant une diffusion."],
+  "yes": ["sí","oui"],
+  "no": ["no","non"],
+  "Processing…": ["Procesando…","Traitement…"],
+  "Queued ·": ["En cola ·","En attente ·"],
+  "Saved": ["Guardado","Enregistré"],
+  "1 month": ["1 mes","1 mois"],
+  "6 months": ["6 meses","6 mois"],
+  "1 year": ["1 año","1 an"],
+  "Invoice expires in": ["La factura vence en","La facture expire dans"],
+  "Expired. Refresh the status.": ["Caducada. Actualiza el estado.","Expirée. Actualisez le statut."],
+  "Active until": ["Activa hasta","Actif jusqu’au"],
+  "d": ["d","j"],
+  "h": ["h","h"],
+  "Inactive": ["Inactiva","Inactif"],
+  "VIP cuts the fee in half —": ["VIP reduce la comisión a la mitad —","Le VIP divise les frais par deux —"],
+  "% instead of": ["% en lugar de","% au lieu de"],
+  "The fee is currently the same with or without VIP.": ["Actualmente la comisión es igual con o sin VIP.","Les frais sont actuellement identiques avec ou sans VIP."],
+  "Your fee is": ["Tu comisión es del","Vos frais sont de"],
+  "%. You can swap without VIP.": ["%. Puedes cambiar sin VIP.","%. Vous pouvez échanger sans VIP."],
+  "Priority support, higher limits, more filters and notifications.\nCurrent limits:": ["Soporte prioritario, límites más altos, más filtros y notificaciones.\nLímites actuales:","Assistance prioritaire, limites supérieures, filtres et notifications supplémentaires.\nLimites actuelles :"],
+  "orders per day · history up to": ["órdenes al día · historial de hasta","ordres par jour · historique jusqu’à"],
+  ".\nOne-time payment. No automatic charges. Renewing adds days to your remaining time.": [".\nPago único. Sin cargos automáticos. Al renovar, los días se suman al tiempo restante.",".\nPaiement unique. Aucun prélèvement automatique. Le renouvellement ajoute des jours à la durée restante."],
+  "days": ["días","jours"],
+  "Get confirmation in Telegram": ["Obtener confirmación en Telegram","Recevoir la confirmation dans Telegram"],
+  "File sent to your bot chat": ["Archivo enviado al chat del bot","Fichier envoyé dans le chat du bot"],
+  "No payments yet.": ["Aún no hay pagos.","Aucun paiement pour le moment."],
+  "Creating invoice…": ["Creando factura…","Création de la facture…"],
+  "Checking subscription…": ["Verificando suscripción…","Vérification de l’abonnement…"],
+  "Tap “Refresh”.": ["Pulsa «Actualizar».","Touchez « Actualiser »."],
+  "Could not load data. Refresh your account.": ["No se pudieron cargar los datos. Actualiza tu cuenta.","Chargement impossible. Actualisez votre compte."],
+  "Sign in with your original Google account or phone number to restore your profile, history and remaining VIP time.": ["Entra con tu cuenta de Google o teléfono original para recuperar tu perfil, historial y tiempo VIP restante.","Reconnectez-vous avec votre compte Google ou numéro de téléphone d’origine pour retrouver votre profil, votre historique et la durée VIP restante."]
+};
 const interfaceCopy = new Map([
+  ["STANDARD",["СТАНДАРТ","STANDARD"]],
+  ["FIXED-RATE",["ФИКС. КУРС","FESTKURS"]],
+  ["Standard",["Стандарт","Standard"]],
+  ["Fixed-rate",["Фиксированный курс","Festkurs"]],
+  ["Sign in with your original Google account or phone number to restore your profile, history and remaining VIP time.", ["Войдите через прежний аккаунт Google или номер телефона, чтобы восстановить профиль, историю и оставшийся срок VIP.","Melde dich mit deinem bisherigen Google-Konto oder deiner Telefonnummer an, um dein Profil, deinen Verlauf und die restliche VIP-Zeit wiederherzustellen."]],
   ["TYNEX SUPPORT", ["ПОДДЕРЖКА TYNEX", "TYNEX SUPPORT"]],
   ["TYNEX EXPORT", ["ЭКСПОРТ TYNEX", "TYNEX EXPORT"]],
   ["Memo / Tag / Comment", ["Memo / Tag / Комментарий", "Memo / Tag / Kommentar"]],
@@ -2793,6 +3798,9 @@ const interfaceCopy = new Map([
   ["Confirm", ["Подтвердить", "Bestätigen"]],
 ]);
 const serverCopy = new Map([
+  ["Sign in again to restore your account.",["Войдите заново для восстановления аккаунта.","Melde dich zur Wiederherstellung erneut an."]],
+  ["Use your original Google account or phone number to restore access.",["Для восстановления нужен прежний аккаунт Google или номер телефона.","Nutze dein bisheriges Google-Konto oder deine bisherige Telefonnummer."]],
+  ["Confirmed payment not found.",["Подтверждённый платёж не найден.","Bestätigte Zahlung nicht gefunden."]],
   ["the provider created your order", ["заявка создана у провайдера", "Auftrag beim Anbieter erstellt"]],
   ["waiting for your deposit", ["ожидаем поступление депозита от вас", "Einzahlung ausstehend"]],
   ["deposit detected, awaiting network confirmations", ["транзакция депозита в сети, ждём подтверждений", "Einzahlung erkannt, Netzbestätigungen ausstehend"]],
@@ -3065,13 +4073,16 @@ const serverCopy = new Map([
   ["This section is under maintenance.", ["Раздел временно недоступен из-за технических работ.", "Dieser Bereich wird gerade gewartet."]],
 ]);
 const renderedLabels = new Map();
-function ui(en, ru, de) {
-  const value = activeInterfaceLanguage === "ru" ? ru : activeInterfaceLanguage === "de" ? de : en;
+function ui(en, ru, de, es, fr) {
+  const pair=extraCopy[en.trim()];
+  const local=["en","ru","de","es","fr"].indexOf(activeInterfaceLanguage);
+  const variants=[en,ru,de,es,fr];
+  if(pair)for(let i=0;i<2;i++)variants[i+3]??=en.replace(en.trim(),()=>pair[i]);
+  const value = variants[local] ?? en;
   // Only short, fixed UI strings are eligible for in-place relabeling.
-  if (en && en.trim() && !en.includes("<")) renderedLabels.set(value, [en,ru,de]);
+  if (en && en.trim() && !en.includes("<")) renderedLabels.set(value, variants);
   else if (en && /^<(h3|small)>/.test(en)) {
-    const parts=[en,ru,de].map(text=>text.split(/<\/?(?:h3|small)>/));
-    const local=activeInterfaceLanguage==="ru"?1:activeInterfaceLanguage==="de"?2:0;
+    const parts=variants.map(text=>(text??en).split(/<\/?(?:h3|small)>/));
     parts[local].forEach((label,i)=>{
       if(label && parts.every(p=>p[i]))renderedLabels.set(label,parts.map(p=>p[i]));
     });
@@ -3092,11 +4103,15 @@ function serverText(value) {
   if (limits) {
     const [,asset,min,max] = limits;
     return ui(value, "Проверьте сумму в "+asset+". Минимум "+min+", максимум "+max+".",
-      "Prüfe den Betrag in "+asset+". Minimum "+min+", Maximum "+max+".");
+      "Prüfe den Betrag in "+asset+". Minimum "+min+", Maximum "+max+".",
+      "Revisa el importe en "+asset+". Mínimo "+min+", máximo "+max+".",
+      "Vérifiez le montant en "+asset+". Minimum "+min+", maximum "+max+".");
   }
   const network = /^Strict validation is unavailable for (.+)\. Address not saved\.$/.exec(value);
   if (network) return ui(value,"Для сети "+network[1]+" строгая проверка пока не настроена. Адрес не сохранён.",
-    "Für "+network[1]+" ist keine strenge Prüfung verfügbar. Adresse nicht gespeichert.");
+    "Für "+network[1]+" ist keine strenge Prüfung verfügbar. Adresse nicht gespeichert.",
+    "Validación estricta no disponible para "+network[1]+". Dirección no guardada.",
+    "Validation stricte indisponible pour "+network[1]+". Adresse non enregistrée.");
   if (value.startsWith("Check variables in Render. Missing ")) {
     return ui("Check variables in Render. Missing ","Проверьте переменные Render. Не заданы ","Prüfe die Render-Variablen. Es fehlen ")+value.slice("Check variables in Render. Missing ".length);
   }
@@ -3121,6 +4136,11 @@ function invoiceLabel(status) {
 function historyStatus(status) {
   return ["Расчёт","Quote","Berechnung"].includes(status) ? ui("Quote","Расчёт","Berechnung") : statusName(status);
 }
+function flowTitle(value){
+  if(value==="fixed-rate")return ui("Fixed-rate","Фиксированный курс","Festkurs");
+  if(value==="standard")return ui("Standard","Стандарт","Standard");
+  return value||"—";
+}
 
 // Bind only the app's original labels. Never translate user input, wallet names or ticket bodies.
 const fixedLabels = [];
@@ -3144,6 +4164,9 @@ bindInterface();
 
 function refreshLanguage() {
   if (firebaseAuth) firebaseAuth.languageCode=activeInterfaceLanguage;
+  if(phoneTelInput && !$("registration").hidden)setupPhoneInput();
+  if(tourIndex>=0)renderTourStep();
+  if($("vipBadge").textContent!=="VIP")text("vipBadge",ui("OFF","Нет","Aus"));
   labelPicker();
   if (profileData) {
     paintMember(profileData.profile,profileData.stats);
@@ -3187,7 +4210,7 @@ function refreshLanguage() {
 }
 
 function setInterfaceLanguage(lang, initial=false) {
-  if (!["ru","en","de"].includes(lang)) lang="en";
+  if (!["ru","en","de","es","fr"].includes(lang)) lang="en";
   const changed=lang!==activeInterfaceLanguage;
   activeInterfaceLanguage=lang;
   document.documentElement.lang=lang;
@@ -3195,7 +4218,7 @@ function setInterfaceLanguage(lang, initial=false) {
     try {localStorage.setItem("tynex_language",lang)} catch {}
   }
   $("currentLanguageCode").textContent=lang.toUpperCase();
-  $("currentLanguageFlag").textContent=({ru:"🇷🇺",en:"🇬🇧",de:"🇩🇪"})[lang];
+  $("currentLanguageFlag").textContent=({ru:"🇷🇺",en:"🇬🇧",de:"🇩🇪",es:"🇪🇸",fr:"🇫🇷"})[lang];
   document.querySelectorAll(".language-option").forEach(option=>{
     const selected=option.dataset.language===lang;
     option.classList.toggle("active",selected);
@@ -3605,7 +4628,7 @@ async function link(data, token) {
   linking = true;
   $("cancelAuth").disabled = true;
   try {
-    const response=await api("/api/auth/link", data, token);
+    const response=await api("/api/auth/link", restoringAccount ? {...data,restore:true} : data, token);
     if(response.pending){
       setPhoneAuthFeedback("", ui("Sign in using your browser and return to Telegram.", "Завершите вход в браузере и вернитесь в Telegram.", "Schließe die Anmeldung im Browser ab und kehre zurück zu Telegram."));
       return;
@@ -3703,6 +4726,8 @@ async function refreshProfile() {
       for (const k of ["orders", "cases", "intents"]) d[k] = profileData[k];
     }
     profileData = d;
+    restoringAccount=false;
+    $("restoreHint").hidden=true;
     showMaintenance(d.maintenance);
     $("inviteHint").hidden=!d.profile.is_registered;
     ownerSession = d.owner_session || "";
@@ -3718,8 +4743,7 @@ async function refreshProfile() {
     show("adminToolsPanel",manager());
     show("adminAnalyticsPanel",manager());
     show("toggleRegistration", false);
-    $("registration").hidden = p.is_registered ||
-      false;
+    $("registration").hidden = p.is_registered;
     paintMember(p,st);
     showProfileMessages(p);
     if (!allowed() && tourIndex >= 0) stopTour();
@@ -3731,7 +4755,10 @@ async function refreshProfile() {
     if (controlActive()) refreshDue();
     tyLaunchScreen.finish();
   } catch (e) {
-    if (e.code==="signed_out" || e.code==="account_deleted") tyLaunchScreen.finish(true);
+    if (e.code==="signed_out" || e.code==="account_deleted") {
+      tyLaunchScreen.finish(true);
+      return;
+    }
     if (n !== profileRun) return;
     if (accessDenied(e.code,e.status)) tyLaunchScreen.finish(true);
     else tyLaunchScreen.fail();
@@ -3928,7 +4955,7 @@ function renderOrders() {
     const selected=id==="histList"?visible:orders.filter(o=>profileFilter==="all"||(profileFilter==="finished"?o.status==="finished":!["finished","failed","refunded","expired","cancelled","canceled"].includes(o.status)));
     const markup=(id==="profileOrders"&&profileFilter==="finished"?"":html)+selected.map(orderHTML).join("");
     const box = $(id);
-    if (box._rendered === markup && box.childElementCount) continue;
+    if (markup && box._rendered === markup && box.childElementCount) continue;
     const opened = new Set();
     for (const article of box.querySelectorAll("article")) {
       const id = article.querySelector("[data-id]")?.dataset.id;
@@ -4017,6 +5044,37 @@ for (const id of ["histList", "profileOrders"])
       $("supportOrderSelect").value = o.id;
     }
   });
+function setupPhoneInput(){
+  if(profileData?.profile?.is_registered || !window.intlTelInput)return;
+  const input=$("phoneNumberInput"), lang=activeInterfaceLanguage;
+  if(phoneTelInput && input.dataset.locale===lang)return;
+  const initialCountry=phoneTelInput?.getSelectedCountryData()?.iso2 || "de";
+  const value=input.value;
+  const [searchPlaceholder,noCountrySelected,selectedCountryAriaLabel,countryListAriaLabel,zeroSearchResults,oneSearchResult,multipleSearchResults]=({
+    es:["Buscar país","Sin país seleccionado","País seleccionado","Países","Sin resultados","1 resultado","${count} resultados"],
+    fr:["Rechercher un pays","Aucun pays sélectionné","Pays sélectionné","Pays","Aucun résultat","1 résultat","${count} résultats"],
+    de:["Land suchen","Kein Land ausgewählt","Ausgewähltes Land","Länder","Keine Treffer","1 Treffer","${count} Treffer"],
+    ru:["Поиск страны","Страна не выбрана","Выбранная страна","Страны","Нет результатов","1 результат","Результатов: ${count}"],
+    en:["Search country","No country selected","Selected country","Countries","No results","1 result","${count} results"]
+  })[lang];
+  const i18n={searchPlaceholder,noCountrySelected,selectedCountryAriaLabel,countryListAriaLabel,zeroSearchResults,oneSearchResult,multipleSearchResults};
+  if(Intl.DisplayNames && window.intlTelInput.getCountryData){
+    const names=new Intl.DisplayNames([displayLocale()],{type:"region"});
+    for(const {iso2} of window.intlTelInput.getCountryData()){
+      if(/^[a-z]{2}$/.test(iso2))i18n[iso2]=names.of(iso2.toUpperCase());
+    }
+  }
+  try{
+    phoneTelInput?.destroy();
+    phoneTelInput=null;
+    phoneTelInput=window.intlTelInput(input,{
+      initialCountry,i18n,separateDialCode:true,
+      loadUtils:()=>import("https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js")
+    });
+    phoneTelInput.promise?.catch(()=>{});
+    input.dataset.locale=lang;
+  }catch{}finally{input.value=value}
+}
 async function boot() {
   if(browserTicket){
     $("googleBrowser").hidden=false;
@@ -4044,20 +5102,12 @@ async function boot() {
   }
   await refreshProfile();
   if(pendingGoogle) checkBrowserLogin();
-  if (profileData && !profileData.profile.is_registered && window.intlTelInput) {
-    try {
-      phoneTelInput = window.intlTelInput($("phoneNumberInput"), {
-        initialCountry: "de",
-        separateDialCode: true,
-        loadUtils: () => import("https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js"),
-      });
-      phoneTelInput.promise?.catch(() => {});
-    } catch {}
-  }
+  if(profileData)setupPhoneInput();
   // Restore Firebase in the background. Only /api/me grants account access.
   if (profileData) initFirebaseAuth();
   const intent=new URL(location.href).searchParams.get("open");
-  if(intent==="vip")openAppTab("vipPane");
+  if(!profileData)openAppTab("profilePane");
+  else if(intent==="vip")openAppTab("vipPane");
   else if(intent==="addresses")openAppTab("addrPane");
   else if(intent==="register"&&profileData&&!allowed())gate("swapPane");
   else if (allowed() && !administrator()) openAppTab("swapPane");
@@ -4855,7 +5905,7 @@ async function refreshToolsMetrics(){
 }
 
 const guideCopy=[["Обмен за 4 шага","Exchange in 4 steps","Tausch in 4 Schritten"],["Для обмена войдите через Google или по SMS. VIP по желанию.","Sign in with Google or by SMS to exchange. VIP is optional.","Melde dich per Google oder SMS an. VIP ist optional."],["Выберите монеты","Choose your coins","Coins wählen"],["Укажите, что отдаёте и что хотите получить. Проверьте сеть каждой монеты.","Choose what to send and receive. Check the network for each coin.","Wähle die Coins zum Senden und Empfangen. Prüfe beide Netzwerke."],["Рассчитайте сумму","Get a quote","Betrag berechnen"],["Введите сумму отправки или получения. Нажмите «Рассчитать курс» и выберите доступный вариант.","Enter the amount to send or receive. Calculate the rate and choose an available offer.","Gib den Sende- oder Empfangsbetrag ein. Berechne den Kurs und wähle ein Angebot."],["Укажите адрес получения","Enter the receiving address","Empfangsadresse eingeben"],["Скопируйте адрес из кошелька получателя. Если рядом указан Memo или Tag, перенесите и его.","Copy the address from the receiving wallet. Include the Memo or Tag if shown.","Kopiere die Adresse aus der Ziel-Wallet. Übernimm auch Memo oder Tag, falls angegeben."],["Создайте заявку","Create an order","Auftrag erstellen"],["Дождитесь реквизитов. Отправьте указанную сумму на адрес из заявки до истечения срока.","Wait for deposit details. Send the exact amount to the order’s deposit address before it expires.","Warte auf die Einzahlungsdaten. Sende den genauen Betrag fristgerecht an die Einzahlungsadresse des Auftrags."],["Показать подсказки","Show me around","Rundgang starten"],["Проверьте обе сети","Check both networks","Beide Netzwerke prüfen"],["Сеть отправки в кошельке должна совпадать с сетью депозита в заявке. Сеть выплаты должна подходить кошельку получателя. Они могут отличаться друг от друга.","Match your sending network to the order’s deposit network. Match the payout network to the receiving wallet. The two networks can differ.","Das Sendenetz muss zur Einzahlung im Auftrag passen, das Auszahlungsnetz zur Ziel-Wallet. Die beiden Netze können verschieden sein."],["Какой курс выбрать?","Which rate should I choose?","Welcher Kurs passt?"],["Курс меняется вместе с рынком. Итоговая сумма может отличаться от расчёта.","The rate follows the market. The final amount may differ from the quote.","Der Kurs folgt dem Markt. Der Endbetrag kann abweichen."],["Курс фиксируется на время. Проверьте срок и точную сумму перед переводом.","The rate is locked for a limited time. Check the deadline and exact amount before sending.","Der Kurs gilt für begrenzte Zeit. Prüfe Frist und Betrag vor dem Senden."],["Частые вопросы","Common questions","Häufige Fragen"],["Где мои средства во время обмена?","Who handles my funds?","Wer führt den Tausch aus?"],["Обмен проводит внешний провайдер. Tynex не хранит средства на балансе пользователя.","An external provider processes the exchange. Tynex does not hold a user balance.","Ein externer Anbieter führt den Tausch aus. Tynex verwahrt kein Guthaben."],["Что такое Memo или Tag?","What is a Memo or Tag?","Was ist ein Memo oder Tag?"],["Это дополнительная метка для зачисления. Если она нужна, а вы её не нашли, уточните у получателя до перевода.","It identifies the recipient of a deposit. If required but missing, ask the recipient before sending.","Diese Kennung ordnet eine Zahlung zu. Fehlt eine erforderliche Kennung, frage vor dem Senden beim Empfänger nach."],["Где проверить статус?","Where is my order status?","Wo sehe ich den Status?"],["Откройте «История» и выберите «Серверные заявки». Расчёты на устройстве не подтверждают перевод.","Open History and select server orders. Local quotes do not confirm a transfer.","Öffne den Verlauf und wähle die Serveraufträge. Lokale Berechnungen bestätigen keine Überweisung."],["Ошибся сетью или перевод задержался","Wrong network or delayed transfer","Falsches Netz oder Verzögerung"],["Не отправляйте средства повторно. В поддержке выберите заявку и укажите ID транзакции (TXID). Никому не сообщайте seed-фразу и приватный ключ.","Do not send again. Select the order in Support and include the transaction ID (TXID). Never share your seed phrase or private key.","Sende nicht erneut. Wähle im Support den Auftrag und gib die Transaktions-ID (TXID) an. Teile niemals Seed-Phrase oder privaten Schlüssel."],["Написать в поддержку","Contact support","Support kontaktieren"],["Начать обмен","Start exchange","Tausch starten"],["Сумма отправки или получения?","Send or receive amount?","Senden oder empfangen?"],["Выберите, какую сумму хотите задать сами.","Choose which amount you want to set.","Wähle, welchen Betrag du festlegen möchtest."],["Монета и сеть","Coin and network","Coin und Netzwerk"],["Здесь выбирают монету отправки. Ниже выберите монету получения.","Choose the coin to send here and the coin to receive below.","Wähle hier den Sendecoin und darunter den Empfangscoin."],["Сравните курсы","Compare rates","Kurse vergleichen"],["После расчёта появятся доступные варианты обмена.","Calculate to see available offers.","Nach der Berechnung siehst du die Angebote."],["Сохранённые адреса","Saved addresses","Gespeicherte Adressen"],["Выберите монету и сеть, чтобы сохранить адрес для следующего обмена.","Choose a coin and network to save an address for next time.","Wähle Coin und Netzwerk, um eine Adresse für später zu speichern."],["История заявок","Order history","Auftragsverlauf"],["Здесь можно переключаться между заявками и расчётами на устройстве.","Switch between orders and quotes saved on this device.","Wechsle zwischen Aufträgen und lokalen Berechnungen."],["Шаг","Step","Schritt"],["Назад","Back","Zurück"],["Далее","Next","Weiter"],["Выйти","Exit","Beenden"],["К обмену","Exchange","Zum Tausch"]];
-function guideText(i){return guideCopy[i][["ru","en","de"].indexOf(document.documentElement.lang)]||guideCopy[i][1]}
+function guideText(i){const [ru,en,de]=guideCopy[i];return ui(en,ru,de)}
 $("guideSupport").onclick=()=>$("supportTopBtn").click();
 $("guideSwap").onclick=()=>openAppTab("swapPane");
 const TOUR_STEPS=["directBtn","fromAsset","quoteBtn","addrAsset","historySource"].map((targetId,i)=>({targetId,tab:i<3?"swapPane":i===3?"addrPane":"histPane"}));
@@ -5063,6 +6113,8 @@ function renderExportModal(fmtType = activeExportFmt) {
 
   const lang = document.documentElement.lang || "en";
   const exportLabels = {
+    es:{title:{json:"Exportar historial (JSON)",csv:"Hoja de cálculo (CSV)",txt:"Informe de órdenes (TXT)",pdf:"Historial de cotizaciones (PDF)"},records:"Registros",pdfPreview:"Se creará un PDF con "+payload.count+" registros. Pulsa «Descargar archivo»."},
+    fr:{title:{json:"Exporter l’historique (JSON)",csv:"Tableur (CSV)",txt:"Rapport des ordres (TXT)",pdf:"Historique des cotations (PDF)"},records:"Entrées",pdfPreview:"Un PDF de "+payload.count+" entrées sera créé. Touchez « Télécharger le fichier »."},
     ru: {
       title: {
         json: "Экспорт истории (JSON)",
@@ -5133,6 +6185,8 @@ async function downloadLocalPdf(records, owner, filename) {
   const lang = document.documentElement.lang;
   const labels = ({
     en:["Exchange history","Order","Status","Wallet","Network fee","No records","Mode"],
+    es:["Historial de cambios","Orden","Estado","Monedero","Comisión de red","Sin registros","Modo"],
+    fr:["Historique des échanges","Ordre","Statut","Portefeuille","Frais de réseau","Aucune entrée","Mode"],
     de:["Verlauf","Auftrag","Status","Adresse","Netzwerkgebühr","Keine Einträge","Modus"],
     ru:["История обмена","Заявка","Статус","Кошелёк","Комиссия сети","Нет записей","Режим"]
   })[lang] || ["Tynex","ID","Status","Wallet","Fee","—","Mode"];
@@ -5192,7 +6246,7 @@ async function downloadLocalPdf(records, owner, filename) {
       const rows = [
         "#"+(i+1)+"   "+r.amount_give+" "+r.give+"  >  "+r.amount_get+" "+r.get,
         date(r.time)+"   ·   "+labels[2]+" · "+(historyStatus(r.status) || "—"),
-        labels[6]+" · "+r.flow+" / "+r.calc_mode+"    "+labels[4]+" · "+(r.network_fee ?? "—"),
+        labels[6]+" · "+flowTitle(r.flow)+" / "+(r.calc_mode==="reverse"?ui("Receive exactly","Получу ровно","Genau erhalten"):ui("Send exactly","Отдам ровно","Genau senden"))+"    "+labels[4]+" · "+(r.network_fee ?? "—"),
         r.id && labels[1]+" · "+r.id, r.wallet && labels[3]+" · "+r.wallet,
         r.memo_tag && "Memo / Tag · "+r.memo_tag
       ].filter(Boolean);
@@ -5299,7 +6353,8 @@ async function copyCurrentExport() {
       }
     }
     fb.className = "feedback ok";
-    fb.textContent = ui(`Content (${activeExportFmt.toUpperCase()}) copied to the clipboard.`, `Содержимое (${activeExportFmt.toUpperCase()}) скопировано в буфер обмена.`, `Inhalt (${activeExportFmt.toUpperCase()}) in die Zwischenablage kopiert.`);
+    const fmt=activeExportFmt.toUpperCase();
+    fb.textContent = ui(`Content (${fmt}) copied to the clipboard.`, `Содержимое (${fmt}) скопировано в буфер обмена.`, `Inhalt (${fmt}) in die Zwischenablage kopiert.`,`Contenido (${fmt}) copiado al portapapeles.`,`Contenu (${fmt}) copié dans le presse-papiers.`);
   } catch (_) {
     fb.className = "feedback err";
     fb.textContent = ui("Could not copy automatically. Select the text above.", "Не удалось скопировать автоматически — выделите текст в окне выше.", "Kopieren fehlgeschlagen. Markiere den Text oben.");
@@ -5465,12 +6520,14 @@ function ensureHtml2PdfLoaded() {
 function buildHistoryPdfReport(hist) {
   const lang = document.documentElement.lang || "en";
   const copy = {
+    es:{title:"Historial de cotizaciones",generated:"Generado",records:"Registros",empty:"Historial vacío.",sent:"Envías",received:"Recibes",fee:"Comisión",mode:"Modo",wallet:"Monedero",memo:"Memo / Tag",fixed:"FIJO",standard:"ESTÁNDAR",reverse:"Importe exacto recibido",direct:"Importe exacto enviado",footer:"TYNEX · Generado a partir del historial seleccionado."},
+    fr:{title:"Historique des cotations",generated:"Généré le",records:"Entrées",empty:"Historique vide.",sent:"Vous envoyez",received:"Vous recevez",fee:"Frais",mode:"Mode",wallet:"Portefeuille",memo:"Memo / Tag",fixed:"FIXE",standard:"STANDARD",reverse:"Montant exact reçu",direct:"Montant exact envoyé",footer:"TYNEX · Généré à partir de l’historique sélectionné."},
     ru: { title: "История расчётов", generated: "Сформировано", records: "Записей", empty: "История расчётов пока пуста.", sent: "Отдаёте", received: "Получаете", fee: "Комиссия", mode: "Режим", wallet: "Кошелёк", memo: "Memo / Tag", fixed: "FIXED-RATE", standard: "STANDARD", reverse: "Получу ровно", direct: "Отдам ровно", footer: "TYNEX · Данные сформированы из выбранной истории." },
     en: { title: "Quote history", generated: "Generated", records: "Records", empty: "Quote history is empty.", sent: "You send", received: "You receive", fee: "Fee", mode: "Mode", wallet: "Wallet", memo: "Memo / Tag", fixed: "FIXED-RATE", standard: "STANDARD", reverse: "Exact amount received", direct: "Exact amount sent", footer: "TYNEX · Generated from the selected history in this Mini App." },
     de: { title: "Kursverlauf", generated: "Erstellt", records: "Einträge", empty: "Der Kursverlauf ist noch leer.", sent: "Du sendest", received: "Du erhältst", fee: "Gebühr", mode: "Modus", wallet: "Wallet", memo: "Memo / Tag", fixed: "FIXED-RATE", standard: "STANDARD", reverse: "Exakter Empfangsbetrag", direct: "Exakter Sendebetrag", footer: "TYNEX · Erstellt aus dem gewählten Verlauf dieser Mini-App." }
   };
   const labels = copy[lang] || copy.en;
-  const locale = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "ru-RU";
+  const locale = displayLocale();
   const report = document.createElement("div");
   report.style.cssText = "width:718px;box-sizing:border-box;padding:30px;background:#ffffff;color:#17202b;font-family:Arial,Helvetica,sans-serif;";
   const rows = hist.length ? hist.map((h, idx) => {
@@ -5672,7 +6729,7 @@ function renderLocalHistory() {
   for (const q of filtered) {
     const row = document.createElement("div");
     row.className = "entry";
-    row.textContent = [date(q.time),q.amount_give,q.give,">",q.amount_get,q.get,q.flow].join(" ");
+    row.textContent = [date(q.time),q.amount_give,q.give,">",q.amount_get,q.get,flowTitle(q.flow)].join(" ");
     const repeat = document.createElement("button");
     repeat.type = "button";
     repeat.className = "action-link";
@@ -5690,16 +6747,22 @@ click("clearHistBtn", () => {
     renderLocalHistory();
   }
 });
-let endingSession=false;
+let endingSession=false, restoringAccount=false;
 function showSignedOut(deleted){
+  if(!endingSession && deleted===restoringAccount && !profileData && !$("registration").hidden)return;
+  restoringAccount=deleted;
   if (!firebaseAuth) clearFirebaseOnReady = true;
-  cancelAuth(!deleted && !!pendingGoogle);
+  cancelAuth(!endingSession && !!pendingGoogle);
   locked();
   returnTab="";
   for(const id of ["fromAmt","toAmt","payoutAddr","payoutMemo","addrInput","vipFilter"]) $(id).value="";
   for(const id of ["vipHistory","vipState","vipTotal","vipTime"])text(id,"");
-  $("registration").hidden=deleted;
-  if(!deleted || clearFirebaseOnReady)initFirebaseAuth();
+  $("registration").hidden=false;
+  $("restoreHint").hidden=!deleted;
+  text("authStatus","Telegram");
+  text("authFeedback","");
+  setupPhoneInput();
+  initFirebaseAuth();
   notify(deleted?ui("Account deactivated.", "Аккаунт деактивирован.", "Konto deaktiviert."):ui("Signed out. Choose Google or phone to sign in.", "Вы вышли. Для входа выберите Google или телефон.", "Abgemeldet. Wähle Google oder Telefon zur Anmeldung."));
 }
 async function endAccountSession(deleting){
@@ -5708,7 +6771,7 @@ async function endAccountSession(deleting){
   const buttons=[$("signOutAuthBtn"),$("deleteAccountBtn")];
   buttons.forEach(b=>b.disabled=true);
   try{
-    if(deleting&&!await decision(ui("Delete your Tynex account? You will lose access to the bot, VIP and history on all devices. Your data will remain in the database. You cannot restore access yourself.", "Удалить аккаунт Tynex? Доступ к боту, VIP и истории будет закрыт на всех устройствах. Данные останутся в базе. Самостоятельно восстановить доступ нельзя.", "Tynex-Konto löschen? Du verlierst auf allen Geräten den Zugriff auf Bot, VIP und Verlauf. Die Daten bleiben in der Datenbank. Du kannst den Zugang nicht selbst wiederherstellen.")))return;
+    if(deleting&&!await decision(ui("Deactivate your Tynex account on all devices? Your data stays saved. Sign in with the same Google account or phone number to restore access.", "Деактивировать аккаунт Tynex на всех устройствах? Данные сохранятся. Для восстановления войдите через прежний аккаунт Google или номер телефона.", "Tynex-Konto auf allen Geräten deaktivieren? Deine Daten bleiben gespeichert. Melde dich mit demselben Google-Konto oder derselben Telefonnummer an, um den Zugriff wiederherzustellen.")))return;
     const result=await api(deleting?"/api/auth/delete":"/api/auth/logout",deleting?{confirm:true}:{});
     showSignedOut(result.deleted);
   }catch(e){notify(e.message)}
@@ -6701,7 +7764,7 @@ for(const [id,target] of [["regGoogle","googleAuthBtn"],["regPhone","phoneNumber
   }
 }
 function vipBadge(active){
-  text("vipBadge",active?"VIP":"OFF");
+  text("vipBadge",active?"VIP":ui("OFF","Нет","Aus"));
   $("vipSupport").hidden=!active;
   $("vipFilter").hidden=!active;
   if(!active)$("vipFilter").value="";
@@ -6970,6 +8033,8 @@ html:has(#coinSheet[open]){overflow:hidden}
  const labels={
    ru:["Отдаёте","Получаете","Выберите актив","Поиск по монете или сети","Актив не найден","Закрыть"],
    en:["You send","You receive","Choose an asset","Search coin or network","No assets found","Close"],
+   es:["Envías","Recibes","Elige un activo","Buscar moneda o red","Sin resultados","Cerrar"],
+   fr:["Vous envoyez","Vous recevez","Choisir un actif","Rechercher une monnaie ou un réseau","Aucun actif trouvé","Fermer"],
    de:["Du sendest","Du erhältst","Asset wählen","Coin oder Netzwerk suchen","Kein Treffer","Schließen"]
  };
  function finish(){
