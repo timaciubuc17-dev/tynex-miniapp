@@ -1739,6 +1739,60 @@
       #tyLaunch{transition:none}
     }
   </style>
+<style>
+.dir-bar,.swapGlass{width:100%;max-width:520px;margin-inline:auto}
+.dir-bar{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.dir-bar .mode-toggle,.swapGlass{
+  border:1px solid #ffffff30;background:linear-gradient(145deg,#ffffff12,transparent 58%),#0e142450;
+  box-shadow:inset 0 1px 0 #ffffff32,0 8px 22px #0002;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)
+}
+.dir-bar .mode-toggle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:4px;border-radius:18px;width:100%}
+.dir-bar .mode-pill{min-width:0;min-height:44px;padding:6px 4px;white-space:normal;overflow-wrap:anywhere;border-radius:14px;font-size:12px}
+.dir-bar .mode-pill:not(.active){border-color:transparent;background:transparent;color:#cdd2de}
+.dir-bar .mode-toggle.motion-track::before{
+  background:linear-gradient(155deg,#ffffff29,transparent 55%),#ff740038;
+  box-shadow:inset 0 1px 1px #ffffff50,0 2px 14px #ff790027;
+  transition:transform .31s cubic-bezier(.24,.86,.32,1.1),width .2s,height .2s
+}
+.swapGlass{border-radius:24px;overflow:hidden;background-image:radial-gradient(ellipse at top left,#ff811926,transparent 62%),radial-gradient(ellipse at bottom right,#339fff25,transparent 64%),linear-gradient(155deg,#ffffff10,transparent)}
+.swapGlass .leg{padding:14px 12px;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transition:background .22s}
+.swapGlass .leg:focus-within{background:#ff78000c}
+.swapGlass .leg-top{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;line-height:1.4;overflow-wrap:anywhere}
+.swapGlass .leg-top span:first-child{color:#fff;font-weight:700;letter-spacing:.07em}
+.swapGlass .leg-top .mono{white-space:normal;font-size:11px;min-height:1.4em;color:#c4cbd7}
+.swapGlass .leg-main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px}
+.swapGlass .leg-main>*{min-width:0;max-width:100%}
+.swapGlass .num-field{text-align:right;font-size:clamp(16px,4.6vw,22px);padding-inline:6px;background:#0002;border-color:#ffffff14}
+.swapGlass .num-field:focus{border-color:#ff903bba;box-shadow:0 0 15px #ff790030}
+.swapGlass .swap-divider{margin:0;gap:0;position:relative;z-index:1;justify-content:center}
+.swapGlass .swap-divider::before,.swapGlass .swap-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#ffffff42,#ff993c80)}
+.swapGlass .swap-divider::after{transform:scaleX(-1)}
+.swapGlass #flipBtn{width:46px;height:46px;border-radius:50%;font-size:23px;background:linear-gradient(145deg,#ff99484a,#ff710013),#262129;border-color:#ffad6e91;color:#ffb36b;box-shadow:inset 0 1px 1px #ffffff50,0 4px 16px #ff730020}
+.swapGlass #rateLabel{display:block;text-align:center;border-top:1px solid #ffffff1a;padding:10px;overflow-wrap:anywhere;color:#d9dfea}
+@media(max-width:350px){.swapGlass .leg-main{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.swapGlass *,.dir-bar *,.dir-bar .mode-toggle::before{transition:none!important;animation:none!important}}
+</style>
+<script>
+(()=>{
+  const quiet=matchMedia("(prefers-reduced-motion: reduce)");
+  const light=navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2||navigator.connection?.saveData;
+  const taps=new WeakMap();
+  document.addEventListener("click",event=>{
+    const b=event.target.closest?.("button:enabled");
+    if(!b||!event.isTrusted||quiet.matches||!b.animate)return;
+    taps.get(b)?.cancel();
+    const frames=light?[{scale:"1"},{scale:".97"},{scale:"1"}]:[
+      {scale:"1",rotate:"0deg"},
+      {scale:".965 .94",rotate:"-.65deg",boxShadow:"0 0 14px #ff790066",offset:.24},
+      {scale:"1.012 1.028",rotate:".45deg",offset:.54},
+      {scale:".995 1",rotate:"-.16deg",offset:.78},
+      {scale:"1",rotate:"0deg"}
+    ];
+    taps.set(b,b.animate(frames,{duration:light?190:300,easing:"ease-out"}));
+  },true);
+})();
+</script>
 </head>
 <body>
   <div id="tyLaunch" hidden>
@@ -2011,6 +2065,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             </div>
           </div>
 
+          <div class="swapGlass">
           <div class="leg">
             <div class="leg-top">
               <span>YOU SEND</span>
@@ -2025,7 +2080,6 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 
           <div class="swap-divider">
             <button id="flipBtn" class="swap-btn" type="button" aria-label="Reverse pair">⇅</button>
-            <span id="rateLabel" class="rate-caption">Rate: —</span>
           </div>
 
           <div class="leg">
@@ -2039,6 +2093,8 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
             </div>
           </div>
 
+            <span id="rateLabel" class="rate-caption">Rate: —</span>
+          </div>
           <div id="presetChips" class="chips"></div>
           <div id="netNote" class="net-note"></div>
 
@@ -5447,18 +5503,21 @@ function animatePairFlip() {
       !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
   const lite = navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2 ||
     navigator.connection?.saveData || !window.CSS?.supports?.("(backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))");
-  const timing = {duration: lite ? 210 : 340, easing: "cubic-bezier(.22,.72,.24,1)"};
+  const timing = {duration: lite ? 210 : 300, easing: "cubic-bezier(.32,.08,.23,1)"};
   const button = $("flipBtn");
   const turn = [{transform:"rotate(0deg)"}];
   if (!lite) turn.push({transform:"rotate(95deg) scale(.94)", color:"#ff9133", borderColor:"#ff7a00", offset:.48});
   turn.push({transform:"rotate(180deg)"});
   pairMotion.push(button.animate(turn, timing));
+  const distance = lite ? 8 : $("toAsset").closest(".leg-main").getBoundingClientRect().top -
+    $("fromAsset").closest(".leg-main").getBoundingClientRect().top;
   for (const [id, direction] of [["fromAsset",1], ["toAsset",-1]]) {
     const row = $(id).closest(".leg-main");
     if (!row) continue;
-    const dy = direction * (lite ? 8 : Math.min(32, row.offsetHeight * .65));
+    const dy = direction * distance;
     pairMotion.push(row.animate([
-      {transform:"translateY(" + dy + "px)", opacity:.18},
+      {transform:"translateY(" + dy + "px)", opacity:.85},
+      {transform:"translateY(" + dy*.5 + "px) scale(.96)",opacity:lite ? .8 : 0,offset:.5},
       {transform:"translateY(0)", opacity:1}
     ], timing));
   }
