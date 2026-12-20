@@ -713,6 +713,8 @@ class TynexDatabase:
                 self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {definition}")
 
     def upsert_wallet(self, user_id, asset_label, address, label_name="", updated_at=None, overwrite_label=False):
+        if looks_private(label_name) or looks_private(address):
+            raise ValueError("Remove private keys and recovery phrases.")
         uid = str(user_id).strip()
         asset = str(asset_label).strip()
         addr = str(address).strip()
@@ -1454,10 +1456,21 @@ def clean_text(value, limit, fallback=""):
 
 
 def error_summary(error, fallback):
-    message = clean_text(error, 1024, fallback)
-    for secret in (TOKEN, CHANGENOW_API_KEY):
-        message = message.replace(secret, "[redacted]")
-    return message[:500]
+    return fallback + (":" + type(error).__name__ if isinstance(error, Exception) else "")
+
+
+def looks_private(value):
+    if not isinstance(value, str):
+        return False
+    # A standalone 32-byte value can be either a key or a transaction hash.
+    return bool(re.search(r"(?i)-----BEGIN [\w ]*PRIVATE KEY|(?:xprv|tprv)[a-zA-Z0-9]{80,}|"
+                          r"\b(?:sk|rk)_(?:live|test)_\w+|\bwhsec_\w+|"
+                          r"(?<!\w)[5KL][1-9A-HJ-NP-Za-km-z]{50,51}(?!\w)|"
+                          r"(?i:private key|seed phrase|mnemonic|приватный ключ|сид-фраза)\s*[:=]\s*\S+", value)
+                or re.fullmatch(r"(?:0x)?[0-9a-fA-F]{64}",value.strip())
+                or any(len(words := line.split()) in (12,15,18,21,24)
+                       and all(w.isalpha() and len(w)<=8 for w in words)
+                       for line in [value,*value.splitlines()]))
 
 
 def db_add_event(event, user_id="", give_asset="", get_asset="", amount=0, details=""):
@@ -1526,6 +1539,8 @@ def db_get_favorites(user_id):
 
 
 def db_create_ticket(user_id, chat_id, order_id, message_text, photo_id=""):
+    if looks_private(message_text):
+        raise Problem("Remove private keys and recovery phrases.",400,"private_input")
     with db._lock, db._conn:
         cur = db._conn.execute(
             "INSERT INTO support_tickets(user_id,chat_id,order_id,message,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
@@ -2756,6 +2771,8 @@ def cn_create_exchange(
 
 
 def validate_destination(get, wallet, memo, confirmed):
+    if looks_private(wallet) or looks_private(memo):
+        raise Problem("Remove private keys and recovery phrases.",400,"private_input")
     if not isinstance(wallet, str) or not isinstance(memo, str) or memo != memo.strip():
         raise Problem("Check the transfer details.")
     ok, error = validate_wallet_format(get, wallet)
@@ -3526,18 +3543,45 @@ def body():
 
 @api_app.errorhandler(Problem)
 def api_problem(e):
+    if e.status >= 500:
+        logging.error("request_failed endpoint=%s status=%d",request.endpoint, e.status)
     if e.status in (403,429,500,502,503) or e.code=="firebase_invalid":
         monitor({403:"access_denied",429:"api_limit"}.get(e.status,"integration_error"),
                 getattr(request,"tg_user",{}).get("id",""),request.endpoint or "")
-    return jsonify(ok=False, valid=False, error=str(e), code=e.code), e.status
+    message = str(e)
+    if looks_private(message) or any(v and len(v)>=12 and v in message for v in (TOKEN,CHANGENOW_API_KEY,VIP_KEY,STRIPE,HOOK)):
+        message = "Service error. Check your account before retrying."
+    return jsonify(ok=False, valid=False, error=message, code=e.code), e.status
+
+
+def error_page(status):
+    title,detail = ("Page not found","Check the link or return to Tynex.") if status==404 else (
+        "Tynex is temporarily unavailable","Check your orders before submitting again.")
+    lang=request.accept_languages.best_match(["en","ru","de","es","fr"],default="en")
+    translations={
+        "ru":("Страница не найдена","Проверьте ссылку или вернитесь в Tynex.","Сервис временно недоступен","Перед повторной отправкой проверьте свои заявки."),
+        "de":("Seite nicht gefunden","Prüfe den Link oder kehre zu Tynex zurück.","Dienst vorübergehend nicht verfügbar","Prüfe zuerst deine Aufträge."),
+        "es":("Página no encontrada","Revisa el enlace o vuelve a Tynex.","Servicio no disponible","Revisa tus órdenes antes de volver a intentarlo."),
+        "fr":("Page introuvable","Vérifiez le lien ou revenez sur Tynex.","Service indisponible","Vérifiez vos ordres avant de réessayer.")}
+    if lang in translations:
+        title,detail=translations[lang][:2] if status==404 else translations[lang][2:]
+    return f"""<!doctype html><html lang="{lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Tynex · {status}</title><style>body{{margin:0;display:grid;place-items:center;min-height:100vh;background:radial-gradient(ellipse at 10% 12%,#7d370c,transparent 55%),radial-gradient(ellipse at 90% 80%,#134f70,transparent 55%),#0b0d12;color:white;font:16px/1.5 system-ui}}
+    main{{max-width:22em;margin:16px;padding:26px;border-radius:28px;background:#1a2134ba;backdrop-filter:blur(24px);border:1px solid #ffffff40;box-shadow:0 20px 60px #0006}}b{{color:#ff9940}}h1{{line-height:1.15}}a{{display:block;background:#ff8b22;color:#170b00;padding:12px;border-radius:16px;text-decoration:none;text-align:center;font-weight:bold}}</style>
+    <main><b>TYNEX · {status}</b><h1>{title}</h1><p>{detail}</p><a href="/">Tynex ↗</a></main></html>""", status
 
 
 @api_app.errorhandler(Exception)
 def api_error(e):
+    page = request.method=="GET" and not request.path.startswith("/api/")
     if isinstance(e, HTTPException):
+        if page and e.code in (404,500,503):
+            return error_page(e.code)
         return jsonify(ok=False, error="Request rejected."), e.code
-    monitor("api_error",details=str(request.endpoint)+" "+type(e).__name__)
     logging.error("api_error %s %s", request.endpoint, type(e).__name__)
+    monitor("api_error",details=str(request.endpoint)+" "+type(e).__name__)
+    if page:
+        return error_page(500)
     return jsonify(ok=False, error="Service error. Check your account before retrying."), 500
 
 
@@ -3551,6 +3595,10 @@ def guard_api():
     if request.method == "OPTIONS":
         return "", 204
     name = request.endpoint
+    if name is None:
+        raise Problem("Page not found.",404,"not_found")
+    if request.method=="POST" and request.content_length and request.content_length>65536:
+        raise Problem("Request too large.",413)
     throttle(("ip", request.remote_addr, name), 600)
     if name in {"api_auth_config", "health"}:
         return
@@ -3588,7 +3636,11 @@ def guard_api():
     if name in {"send_order_draft", "api_quote", "api_min_amount", "api_validate", "api_wallets", "api_favorites", "create_order"}:
         require_exchange(uid)
     if request.method == "POST":
-        body()
+        data = body()
+        if not request.path.startswith("/api/admin/"):
+            throttle(("writes",uid),100)
+            if any(looks_private(data.get(key)) for key in ("label","wallet","address","memo_tag","memo","message")):
+                raise Problem("Remove private keys and recovery phrases.",400,"private_input")
     if name in ("api_me", "api_auth_link", "api_analytics_event","api_quote","create_order","api_support","console_read"):
         touch(uid,u["username"])
     if name in ("api_favorites","api_wallets"):
@@ -3974,6 +4026,7 @@ def display_limits(give, get, flow):
 
 @api_app.get("/api/min-amount")
 def api_min_amount():
+    check_module("pause_fixed" if request.args.get("flow")=="fixed-rate" else "pause_exchange")
     b = request.args
     give, get, flow = b.get("give"), b.get("get"), b.get("flow", "standard")
     limits = display_limits(give, get, flow)
@@ -4040,6 +4093,10 @@ def api_auth_config():
             "appId": FIREBASE_APP_ID,
             "measurementId": FIREBASE_MEASUREMENT_ID,
         }
+        # Firebase Web settings must never contain a server credential, even by misconfiguration.
+        if any(looks_private(value) or value in {TOKEN,CHANGENOW_API_KEY,VIP_KEY,STRIPE,HOOK} for value in firebase_config.values() if value):
+            logging.error("firebase_invalid_public_configuration")
+            return jsonify(ok=True,enabled=False,firebase=None)
     return jsonify({"ok": True, "enabled": enabled, "firebase": firebase_config})
 
 
@@ -5508,6 +5565,8 @@ def private_gate(message):
         pop_user_state(uid)
         return bot.send_message(uid, "Access restricted.")
     entry = (message.text or "").strip()
+    if looks_private(entry):
+        return bot.send_message(uid,"Remove private keys and recovery phrases.")
     opens_app = (re.fullmatch(r"/(?:app|register)(?:@\w+)?", entry, re.I)
                  or _LEGACY_BUTTONS.get(entry, entry) in ("📱 Open Tynex app", "Open Tynex app"))
     if deleted:
@@ -6289,6 +6348,8 @@ def on_support_order_selected(call):
 @bot.message_handler(content_types=["text","photo"],func=lambda m: (get_user_state(m.from_user.id) or {}).get("step") == "support_message")
 def on_support_message_entered(message):
     text = (message.text or getattr(message,"caption","") or "").strip()
+    if looks_private(text):
+        return bot.send_message(message.chat.id,"Remove private keys and recovery phrases.")
     photos=getattr(message,"photo",None) or []
     photo_id=next((x.file_id for x in reversed(photos) if x.width<=1280 and (x.file_size or 0)<=2000000),"")
     if photos and not photo_id:
