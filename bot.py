@@ -1956,7 +1956,7 @@ def verify_firebase_id_token(token):
             identifier=claims["email"] if field=="email" else claims["phone_number"]
             c.execute(f"INSERT INTO contact_index(fid,{field}) VALUES(?,?) ON CONFLICT(fid) DO UPDATE SET {field}=excluded.{field}",
                       (claims["sub"],contact_key(identifier)))
-        return claims["sub"], provider, int(claims["exp"])
+        return claims["sub"], provider, int(claims["exp"]), int(claims["auth_time"])
     except requests.RequestException:
         raise Problem("Firebase is temporarily unavailable.", 503) from None
     except Exception:
@@ -3640,13 +3640,16 @@ def google_ticket(ticket, session=None):
 @api_app.post("/api/auth/proof")
 def google_proof():
     # External browser does not receive Telegram initData or any account permissions.
-    fid, p, exp, key = verified_proof()
+    fid, p, exp, authenticated, key = verified_proof()
     if p != "google.com":
         raise Problem("Verify your Google account.", 403)
     ticket = body().get("browser_ticket")
     if ticket is not None:
         until = min(exp, google_ticket(ticket))
         with tx() as c:
+            owner = account(c, ticket.split(".", 1)[0])
+            if owner and owner["deleted_at"] and authenticated <= parse_created_at(owner["deleted_at"]).timestamp():
+                raise Problem("Link expired. Restart sign-in in Telegram.", 409)
             consume_token(c, key, exp)
             consume_token(c, digest("used:"+ticket), until)
             c.execute("DELETE FROM proofs WHERE expires<=?", (int(time.time()),))
@@ -3664,7 +3667,7 @@ def google_proof():
 
 
 def check_login(c, uid, allow_link=False):
-    if account_deleted(c, uid):
+    if not allow_link and account_deleted(c, uid):
         raise Problem("Account deactivated.", 403, "account_deleted")
     if not allow_link and c.execute(
         "SELECT 1 FROM signed_out_sessions WHERE session_id=? AND user_id=?",
@@ -3716,9 +3719,9 @@ def api_auth_link():
     ticket = data.get("browser_ticket")
     code = data.get("code")
     if ticket is not None:
-        google_ticket(ticket, request.login_key)
+        authenticated = google_ticket(ticket, request.login_key) - 300
     elif code is None:
-        fid, p, exp, key = verified_proof()
+        fid, p, exp, authenticated, key = verified_proof()
     elif not isinstance(code, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{24}", code):
         raise Problem("Check the Google linking code.")
     with tx() as c:
@@ -3743,6 +3746,24 @@ def api_auth_link():
             fid, p = row[0], "google.com"
         else:
             consume_token(c, key, exp)
+        if account_deleted(c, uid):
+            if db_blocked_in(c, uid):
+                raise Problem("Access restricted.", 403, "blocked")
+            deleted = parse_created_at(account(c, uid)["deleted_at"])
+            if (data.get("restore") is not True or code is not None or not deleted
+                    or authenticated <= deleted.timestamp()):
+                raise Problem("Sign in again to restore your account.", 409)
+            # Keep the original identity binding, including Telegram-only phone registrations.
+            linked = c.execute("SELECT firebase_uid FROM firebase_links WHERE telegram_user_id=?", (uid,)).fetchone()
+            if linked:
+                matches = linked[0] == fid
+            else:
+                matches = p == "phone" and c.execute("""SELECT 1 FROM telegram_phone_checks t
+                    JOIN directory d ON d.uid=t.user_id JOIN contact_index x ON x.phone=d.phone
+                    WHERE t.user_id=? AND x.fid=? AND d.phone<>''""", (uid, fid)).fetchone()
+            if not matches:
+                raise Problem("Use your original Google account or phone number to restore access.", 409)
+            c.execute("UPDATE accounts SET deleted_at=NULL, revision=revision+1 WHERE user_id=?", (uid,))
         f = db_link_firebase_account(c, fid, uid, p)
         c.execute("DELETE FROM signed_out_sessions WHERE session_id=? AND user_id=?",
                   (request.login_key, uid))
@@ -5436,11 +5457,17 @@ def private_gate(message):
         return
     with db._lock:
         deleted = account_deleted(db._conn, uid)
-    if deleted:
-        return bot.send_message(uid, "Account deactivated.")
     if db_is_blocked(uid) and str(uid) not in ADMIN_IDS:
         pop_user_state(uid)
         return bot.send_message(uid, "Access restricted.")
+    entry = (message.text or "").strip()
+    opens_app = (re.fullmatch(r"/(?:app|register)(?:@\w+)?", entry, re.I)
+                 or _LEGACY_BUTTONS.get(entry, entry) in ("📱 Open Tynex app", "Open Tynex app"))
+    if deleted:
+        if opens_app or re.fullmatch(r"/start(?:@\w+)?(?:\s+.*)?", entry, re.I):
+            pop_user_state(uid)
+            return cmd_app(message)
+        return bot.send_message(uid, "Account deactivated. Open /app to restore access.")
     invite = re.fullmatch(r"/start(?:@\w+)?\s+ref_([A-Za-z0-9_-]{16})", (message.text or "").strip())
     touch(uid,getattr(message.from_user,"username",""),invite[1] if invite else None)
     if os.getenv("TYNEX_MESSAGE_REACTIONS","1") == "1":
@@ -5450,6 +5477,9 @@ def private_gate(message):
             monitor("reaction_error",uid)
     if message.text in _LEGACY_BUTTONS:
         message.text = _LEGACY_BUTTONS[message.text]
+    if opens_app:
+        pop_user_state(uid)
+        return cmd_app(message)
     text = message.text or ""
     if text in ("/cancel", "Cancel"):
         pop_user_state(uid)
@@ -5481,9 +5511,6 @@ def private_gate(message):
         kb = types.InlineKeyboardMarkup()
         kb.add(types.InlineKeyboardButton("Control center", web_app=types.WebAppInfo(url=link)))
         return bot.send_message(uid, "This single-use button expires in 2 minutes.", reply_markup=kb)
-    if text in ("/register", "/app", "📱 Open Tynex app"):
-        pop_user_state(uid)
-        return cmd_app(message)
     if text in ("🧾 My orders", "💬 Support", "ℹ️ About Tynex"):
         pop_user_state(uid)
     step = (get_user_state(uid) or {}).get("step")
