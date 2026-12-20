@@ -2209,6 +2209,13 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 #overviewCard p,#profileFavorites{white-space:pre-line;overflow-wrap:anywhere;color:#c6ceda;line-height:1.6;font-size:13px}
 #profilePane .entry{overflow-wrap:anywhere}
 #allProfileOrders,#addProfileWallet{margin-bottom:14px}
+#loginRows{max-height:210px;overflow:auto;white-space:pre-line;font-size:13px;line-height:1.75;color:inherit}
+#allOut{width:100%;margin:8px 0;background:#ffffff0b;border:1px solid #ffffff25;border-radius:16px;white-space:normal}
+#allOut[hidden],#loginPanel[hidden]{display:none}
+#networkFamilyWarning.show{border-left:3px solid #ff922b;padding:10px;background:#ff780012;border-radius:10px}
+.swapProgress{display:inline-block;max-width:100%;overflow-wrap:anywhere;border-radius:14px;padding:5px 10px;background:#ff912217;border:1px solid #ffab5240;color:#ffd299;font-size:13px}
+@media(prefers-reduced-motion:no-preference){.swapProgress,#decision[open],#networkFamilyWarning.show{animation:securityAppear .25s ease-out}#allOut:active{transform:scale(.98)}}
+@keyframes securityAppear{from{opacity:0;translate:0 4px}to{opacity:1;translate:0 0}}
 #accountActions{margin-top:5px}
 @media(prefers-reduced-motion:no-preference){#profilePane:not([hidden]){animation:memberIn .32s ease-out}@keyframes memberIn{from{opacity:0;transform:translateY(12px)}}}
 </style>
@@ -2259,6 +2266,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <details><summary>Detailed statistics</summary><p id="statDetails"></p></details>
 <details><summary>Account details</summary><p id="userDetails"></p></details>
 <details id="inviteHint" hidden><summary>Invitations</summary><p>Send /invite to the bot to invite friends and see how many registered.</p></details>
+<details id="loginPanel" hidden><summary id="loginTitle"></summary><p id="loginRows"></p></details>
 <details><summary>Notifications in Telegram</summary><p id="profileStatsExtra"></p></details>
 </div>
 <div class="panel" hidden id="ordersCard">
@@ -2277,6 +2285,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
           </div>
           <div id="profileFavorites"><div class="empty">No favorite pairs yet.</div></div>
         </div>
+        <button type="button" class="btn-ghost" id="allOut" hidden></button>
         <div id="accountActions" hidden>
           <button type="button" class="btn-ghost" id="signOutAuthBtn">Sign out</button>
           <button type="button" class="btn-ghost" id="deleteAccountBtn">Delete account</button>
@@ -4123,6 +4132,8 @@ function issueLabel(code) {
   return serverText(title[code] || code);
 }
 function orderLabel(order) {
+  if(order.status==="sending" && order.payout_hash)return "↗ "+sentTitle();
+  if(order.status==="finished" && order.payout_hash)return "✓ "+sentTitle()+" · "+statusName("finished");
   const label = order.label || "";
   const split = label.indexOf(" — ");
   if (split < 0) return label || statusName(order.status);
@@ -4162,7 +4173,16 @@ function bindInterface() {
 }
 bindInterface();
 
+function renderSecurity(){
+  const active=!!profileData?.profile?.is_registered;
+  $("loginPanel").hidden=$("allOut").hidden=!active;
+  text("allOut",ui("Sign out on all devices","Выйти со всех устройств","Auf allen Geräten abmelden","Cerrar sesión en todos los dispositivos","Se déconnecter de tous les appareils"));
+  text("loginTitle",ui("Login history","Журнал входов","Anmeldeverlauf","Historial de accesos","Historique des connexions"));
+  text("loginRows",active?(profileData.login_history||[]).map(([time,method,device])=>
+    [new Date(time*1000).toLocaleString(activeInterfaceLanguage),method,device].filter(Boolean).join(" · ")).join("\n")||ui("No entries yet","Записей пока нет","Noch keine Einträge","Sin registros","Aucune connexion enregistrée"):"");
+}
 function refreshLanguage() {
+  renderSecurity();
   if (firebaseAuth) firebaseAuth.languageCode=activeInterfaceLanguage;
   if(phoneTelInput && !$("registration").hidden)setupPhoneInput();
   if(tourIndex>=0)renderTourStep();
@@ -4344,6 +4364,8 @@ function locked() {
   $("inviteHint").hidden=$("serviceNotice").hidden=true;
   resetMember();
   $("accountActions").hidden=true;
+  $("allOut").hidden=$("loginPanel").hidden=true;
+  text("loginRows","");
   vipData=null;billId="";$("vipBody").hidden=true;vipBadge(false);
   clearControl();
   show("toggleRegistration", false);
@@ -4389,6 +4411,13 @@ function locked() {
   resetQuote();
   openAppTab("profilePane");
 }
+let deviceAccess="";
+const deviceKey="tynex_access_"+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"local");
+try{deviceAccess=localStorage.getItem(deviceKey)||""}catch{}
+function rememberAccess(value){
+  deviceAccess=value;
+  try{if(value)localStorage.setItem(deviceKey,value);else localStorage.removeItem(deviceKey)}catch{}
+}
 async function api(path, body = null, token = null) {
   const headers = { Accept: "application/json" };
   if (body !== null) headers["Content-Type"] = "application/json";
@@ -4398,6 +4427,7 @@ async function api(path, body = null, token = null) {
   if (path !== "/api/auth/config" && path !== "/api/auth/proof") {
     if (!initData) throw new Error(ui("Open the Mini App with /app in a private chat with the bot.", "Откройте Mini App через /app в личном чате с ботом.", "Öffne die Mini App mit /app im privaten Bot-Chat."));
     headers["X-Telegram-Init-Data"] = initData;
+    if(deviceAccess)headers["X-Tynex-Device"]=deviceAccess;
   }
   const controller = new AbortController(),
     timer = setTimeout(() => controller.abort(), path==="/api/me"||path==="/api/auth/config"?10000:35000);
@@ -4629,6 +4659,7 @@ async function link(data, token) {
   $("cancelAuth").disabled = true;
   try {
     const response=await api("/api/auth/link", restoringAccount ? {...data,restore:true} : data, token);
+    if(response.device_token)rememberAccess(response.device_token);
     if(response.pending){
       setPhoneAuthFeedback("", ui("Sign in using your browser and return to Telegram.", "Завершите вход в браузере и вернитесь в Telegram.", "Schließe die Anmeldung im Browser ab und kehre zurück zu Telegram."));
       return;
@@ -4726,6 +4757,7 @@ async function refreshProfile() {
       for (const k of ["orders", "cases", "intents"]) d[k] = profileData[k];
     }
     profileData = d;
+    renderSecurity();
     restoringAccount=false;
     $("restoreHint").hidden=true;
     showMaintenance(d.maintenance);
@@ -4857,7 +4889,7 @@ function orderHTML(o) {
     " > " +
     esc(o.get) +
     "</b> · " +
-    esc(orderLabel(o)) +
+    '<span class="swapProgress">'+esc(orderLabel(o))+'</span>' +
     (o.wallet ? ui("<details><summary>Payout details</summary><code>", "<details><summary>Реквизиты получения</summary><code>", "<details><summary>Auszahlungsdaten</summary><code>")+esc(o.wallet)+"</code>"+
       (o.memo_tag ? "<br>Memo / Tag "+esc(o.memo_tag) : "")+"</details>" : "") +
     '<div class="readout">ID ' +
@@ -5404,6 +5436,9 @@ async function submitExchange(asDraft) {
     text("orderMsg", ui("Check the address and confirm the network and Memo/Tag.", "Проверьте адрес и подтвердите сеть и Memo/Tag.", "Prüfe die Adresse und bestätige Netzwerk und Memo/Tag."));
     return;
   }
+  const risk=networkRisk(wallet,assets[get()]);
+  if(risk && !await decision(risk+" · "+get()))return;
+  if(risk && (orderSubmitting||q!==quotes[flow]||!live(q)||wallet!==$("payoutAddr").value.trim()||memo!==$("payoutMemo").value||q.get!==get()||q.give!==give()||!$("confirmNetworkCheck").checked))return;
   orderSubmitting = true;
   tick();
   text("orderMsg", asDraft ? ui("Sending draft to the bot…", "Передаём черновик в бот…", "Entwurf wird an den Bot gesendet…") : ui("Creating order. Wait for confirmation before sending funds.", "Создаём заявку. Не отправляйте средства до подтверждения.", "Auftrag wird erstellt. Sende erst nach Bestätigung Geld."));
@@ -6661,6 +6696,14 @@ async function clipboardText() {
     } catch { clearTimeout(timer); fail(); }
   });
 }
+function networkRisk(raw,asset){
+  if(!asset||!raw)return "";
+  const guess=detectAddressNetwork(raw);
+  if(!checkAddressFormat(raw,asset).ok || (guess?.network==="evm" && ["btc","trx","xrp","ltc","sol","doge","ton"].includes(asset.network)))
+    return ui("Address may not match the selected network. Funds could be lost. Continue?","Адрес может не подходить для выбранной сети. Возможна потеря средств. Продолжить?","Adresse und Netzwerk passen eventuell nicht zusammen. Verlust möglich. Fortfahren?","La dirección podría no coincidir con la red. Puedes perder fondos. ¿Continuar?","L’adresse pourrait être incompatible avec le réseau. Risque de perte de fonds. Continuer ?");
+  if(guess?.network==="evm")return ui("Several networks use 0x. Does the recipient support this network?","Адрес 0x подходит нескольким сетям. Получатель поддерживает эту сеть?","Mehrere Netzwerke nutzen 0x. Unterstützt der Empfänger dieses Netzwerk?","Varias redes usan 0x. ¿El destinatario admite esta red?","Plusieurs réseaux utilisent 0x. Le destinataire accepte-t-il ce réseau ?");
+  return "";
+}
 function refreshAddressHints(languageOnly=false) {
   if(languageOnly!==true) previewDestination(false);
   if(languageOnly!==true) previewDestination(true);
@@ -6675,7 +6718,9 @@ function refreshAddressHints(languageOnly=false) {
     $(field).classList.toggle("input-invalid", info?.ok === false);
     if (!raw || !asset || field !== "payoutAddr") continue;
     const guess = detectAddressNetwork(raw);
-    if (guess?.network === "evm") {
+    const risk=networkRisk(raw,asset);
+    if(risk)warning.textContent=risk+" · "+label+" ";
+    if (!risk && guess?.network === "evm") {
       warning.textContent = ui("A 0x address can match several networks. Confirm the network with the recipient.", "Адрес 0x подходит нескольким сетям. Уточните сеть у получателя.", "Eine 0x-Adresse passt zu mehreren Netzwerken. Kläre das Netzwerk mit dem Empfänger.");
     } else if (guess && guess.network !== asset.network) {
       const match = Object.keys(assets).find(a => a !== give() && assets[a].ticker === asset.ticker && assets[a].network === guess.network);
@@ -6749,6 +6794,7 @@ click("clearHistBtn", () => {
 });
 let endingSession=false, restoringAccount=false;
 function showSignedOut(deleted){
+  rememberAccess("");
   if(!endingSession && deleted===restoringAccount && !profileData && !$("registration").hidden)return;
   restoringAccount=deleted;
   if (!firebaseAuth) clearFirebaseOnReady = true;
@@ -6765,18 +6811,26 @@ function showSignedOut(deleted){
   initFirebaseAuth();
   notify(deleted?ui("Account deactivated.", "Аккаунт деактивирован.", "Konto deaktiviert."):ui("Signed out. Choose Google or phone to sign in.", "Вы вышли. Для входа выберите Google или телефон.", "Abgemeldet. Wähle Google oder Telefon zur Anmeldung."));
 }
-async function endAccountSession(deleting){
+async function endAccountSession(deleting,all=false){
   if(endingSession||linking||!profileData?.profile?.is_registered)return;
   endingSession=true;
-  const buttons=[$("signOutAuthBtn"),$("deleteAccountBtn")];
+  const buttons=[$("signOutAuthBtn"),$("deleteAccountBtn"),$("allOut")];
   buttons.forEach(b=>b.disabled=true);
   try{
-    if(deleting&&!await decision(ui("Deactivate your Tynex account on all devices? Your data stays saved. Sign in with the same Google account or phone number to restore access.", "Деактивировать аккаунт Tynex на всех устройствах? Данные сохранятся. Для восстановления войдите через прежний аккаунт Google или номер телефона.", "Tynex-Konto auf allen Geräten deaktivieren? Deine Daten bleiben gespeichert. Melde dich mit demselben Google-Konto oder derselben Telefonnummer an, um den Zugriff wiederherzustellen.")))return;
-    const result=await api(deleting?"/api/auth/delete":"/api/auth/logout",deleting?{confirm:true}:{});
+    if(deleting&&!await decision(ui(
+      "Deactivate Tynex on all devices? Your history and wallets stay saved. VIP time keeps running. Sign in with your original Google account or phone to restore access.",
+      "Деактивировать Tynex на всех устройствах? История и кошельки сохранятся. Срок VIP продолжит идти. Для восстановления нужен прежний аккаунт Google или номер телефона.",
+      "Tynex überall deaktivieren? Verlauf und Wallets bleiben gespeichert. Die VIP-Laufzeit läuft weiter. Zur Wiederherstellung benötigst du dein bisheriges Google-Konto oder deine Telefonnummer.",
+      "¿Desactivar Tynex en todos los dispositivos? Se conservarán el historial y las carteras. El plazo VIP seguirá corriendo. Usa tu cuenta de Google o teléfono original para volver.",
+      "Désactiver Tynex partout ? Votre historique et vos portefeuilles seront conservés. La période VIP continuera de s’écouler. Utilisez votre compte Google ou numéro de téléphone d’origine pour revenir."
+    )))return;
+    if(all&&!await decision(ui("Sign out of Tynex everywhere, including here? Your data and VIP will be saved.","Выйти из Tynex на всех устройствах, включая это? Данные и VIP сохранятся.","Überall bei Tynex abmelden, auch hier? Daten und VIP bleiben erhalten.","¿Cerrar Tynex en todos los dispositivos, incluido este? Se conservarán tus datos y VIP.","Se déconnecter de Tynex partout, y compris ici ? Vos données et votre VIP seront conservés.")))return;
+    const result=await api(deleting?"/api/auth/delete":"/api/auth/logout",all?{confirm:true,all:true}:deleting?{confirm:true}:{});
     showSignedOut(result.deleted);
   }catch(e){notify(e.message)}
   finally{endingSession=false;buttons.forEach(b=>b.disabled=false)}
 }
+$("allOut").onclick=()=>endAccountSession(false,true);
 $("signOutAuthBtn").onclick=()=>endAccountSession(false);
 $("deleteAccountBtn").onclick=()=>endAccountSession(true);
 
@@ -7098,19 +7152,21 @@ const desc = (o) =>
     .join("  /  ") || "—";
 const row = (k, v) => '<div class="rows"><small>' + esc(k) + "</small> " + esc(v ?? "—") + "</div>";
 const empty = () => ui("<small>No records</small>", "<small>Нет записей</small>", "<small>Keine Einträge</small>");
+function sentTitle(){return ui("Sent","Отправлено","Gesendet","Enviado","Envoyé")}
+function actionTitle(){return ui("Action required","Требуется действие","Aktion erforderlich","Se requiere una acción","Action requise")}
 const labels = {
   get waiting(){ return ui("Awaiting deposit", "Ожидает депозит", "Wartet auf Einzahlung"); },
-  get confirming(){ return ui("Confirming", "Подтверждения", "Bestätigungen"); },
-  get exchanging(){ return ui("Swap", "Обмен", "Tausch"); },
+  get confirming(){ return ui("Funds received · awaiting confirmations","Средства получены · ждём подтверждений","Geld eingegangen · Bestätigungen ausstehend","Fondos recibidos · esperando confirmaciones","Fonds reçus · confirmations en attente"); },
+  get exchanging(){ return ui("Exchange in progress","Обмен выполняется","Tausch läuft","Intercambio en curso","Échange en cours"); },
   get sending(){ return ui("Payout", "Выплата", "Auszahlung"); },
   get finished(){ return ui("Completed", "Завершено", "Abgeschlossen"); },
   get refunding(){ return ui("Refunding", "Возврат", "Erstattung läuft"); },
   get refunded(){ return ui("Refunded", "Возвращено", "Erstattet"); },
   get failed(){ return ui("Error", "Ошибка", "Fehler"); },
   get expired(){ return ui("Expired", "Истекло", "Abgelaufen"); },
-  get hold(){ return ui("On hold", "Приостановлено", "Angehalten"); },
+  get hold(){ return actionTitle()+" · "+ui("On hold", "Приостановлено", "Angehalten"); },
   get chain_check(){ return ui("Reconciliation", "Сверка", "Abgleich"); },
-  get verifying(){ return ui("Verification", "Проверка", "Prüfung"); },
+  get verifying(){ return actionTitle()+" · "+ui("Verification", "Проверка", "Prüfung"); },
   get rejected(){ return ui("Rejected", "Отклонено", "Abgelehnt"); },
   get new(){ return ui("Created", "Создано", "Erstellt"); },
   get cancelled(){ return ui("Cancelled", "Отменено", "Abgebrochen"); },
