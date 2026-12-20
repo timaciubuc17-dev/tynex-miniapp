@@ -7162,7 +7162,7 @@ def cmd_admin_analytics(message):
 def on_unknown_message(message):
     bot.send_message(
         message.chat.id,
-        UNKNOWN_INPUT_WARNING_TEXT.replace("⚠️", "🫡", 1),
+        UNKNOWN_INPUT_WARNING_TEXT,
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(),
     )
@@ -7172,7 +7172,7 @@ def on_unknown_message(message):
 def on_unsupported_media(message):
     bot.send_message(
         message.chat.id,
-        UNKNOWN_INPUT_WARNING_TEXT.replace("⚠️", "🤬", 1),
+        UNKNOWN_INPUT_WARNING_TEXT,
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(),
     )
