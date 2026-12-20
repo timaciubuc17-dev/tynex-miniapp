@@ -6345,7 +6345,7 @@ def on_support_order_selected(call):
     )
 
 
-@bot.message_handler(content_types=["text","photo"],func=lambda m: (get_user_state(m.from_user.id) or {}).get("step") == "support_message")
+@bot.message_handler(content_types=["text"],func=lambda m: (get_user_state(m.from_user.id) or {}).get("step") == "support_message")
 def on_support_message_entered(message):
     text = (message.text or getattr(message,"caption","") or "").strip()
     if looks_private(text):
@@ -7162,6 +7162,16 @@ def cmd_admin_analytics(message):
 def on_unknown_message(message):
     bot.send_message(
         message.chat.id, UNKNOWN_INPUT_WARNING_TEXT, parse_mode="HTML", reply_markup=main_menu_keyboard()
+    )
+
+
+@bot.message_handler(content_types=["photo", "video", "animation", "sticker"])
+def on_unsupported_media(message):
+    bot.send_message(
+        message.chat.id,
+        UNKNOWN_INPUT_WARNING_TEXT,
+        parse_mode="HTML",
+        reply_markup=main_menu_keyboard(),
     )
 
 
