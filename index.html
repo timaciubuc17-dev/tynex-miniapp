@@ -1753,6 +1753,10 @@
       retry=document.getElementById("tyRetry");
     const skip=!!new URLSearchParams(location.hash.slice(1)).get("tynex_google");
     let lang="en";
+    try {
+      const init=new URLSearchParams(location.hash.slice(1)).get("tgWebAppData");
+      lang=(JSON.parse(new URLSearchParams(init).get("user"))?.language_code||"en").toLowerCase().split(/[-_]/)[0];
+    }catch{}
     try {lang=localStorage.getItem("tynex_language")||lang} catch {}
     if (!["en","ru","de","es","fr"].includes(lang)) lang="en";
     document.documentElement.lang=lang;
@@ -1794,8 +1798,6 @@
   </script>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css" />
-  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
   <div class="liquid-bg" aria-hidden="true">
     <div class="orb orb-lime"></div>
     <div class="orb orb-cyan"></div>
@@ -1843,7 +1845,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <style>
 .swap-options{margin:12px 0;font-size:13px;color:var(--muted)}
 .swap-options summary{cursor:pointer;color:var(--accent)}
-@media (hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference){
+@media (prefers-reduced-motion:no-preference){
   .swap-options{overflow:hidden}
   .swap-options summary{display:flex;align-items:center;justify-content:space-between;list-style:none}
   .swap-options summary::-webkit-details-marker{display:none}
@@ -1939,6 +1941,9 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <h4>Payment history</h4><div id="vipHistory"></div></div></div></section>
 <div role="status" id="notice"></div>
 <div id="serviceNotice" class="recovery" role="status" hidden></div>
+<div id="loadMeter" hidden></div>
+<button id="privacyExit" class="btn-ghost" type="button" hidden></button>
+<div id="accountProblem" class="panel frostCard" hidden role="alert"><h3 id="problemTitle"></h3><p id="problemBody"></p><button class="btn-ghost" id="accountRetry"></button></div>
 
       <div id="supportPane" class="pane" hidden>
         <div id="supportBox" class="panel">
@@ -1962,7 +1967,13 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
       </div>
 
       <div id="swapPane" class="pane" hidden>
+        <section id="pausePage" class="panel frostCard" hidden>
+          <strong>TYNEX · SERVICE</strong><h2 id="pauseTitle"></h2><p id="pauseInfo"></p>
+          <button class="btn-main" id="pauseHistory"></button>
+          <button class="btn-ghost" id="pauseRetry"></button>
+        </section>
         <div id="calcPanel" class="panel">
+          <div id="pairHealth" role="status" hidden></div>
           <details class="swap-options"><summary>Quote settings</summary>
             <div class="quote-settings-body">
             <label><input type="checkbox" id="autoQuotes" checked>Recalculate after typing</label>
@@ -2205,7 +2216,7 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 #overviewCard summary::after{content:"";flex:none;width:8px;height:8px;margin:0 6px 4px;border:solid #ffac59;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #overviewCard details[open]:not(.folding) summary::after{transform:rotate(225deg) translate(-2px,-2px)}
 #overviewCard details p{margin:0 0 14px}
-@media(hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference){
+@media(prefers-reduced-motion:no-preference){
  #overviewCard summary::after{transition:transform .22s}
 }
 #overviewCard p,#profileFavorites{white-space:pre-line;overflow-wrap:anywhere;color:#c6ceda;line-height:1.6;font-size:13px}
@@ -2219,6 +2230,33 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 @media(prefers-reduced-motion:no-preference){.swapProgress,#decision[open],#networkFamilyWarning.show{animation:securityAppear .25s ease-out}#allOut:active{transform:scale(.98)}}
 @keyframes securityAppear{from{opacity:0;translate:0 4px}to{opacity:1;translate:0 0}}
 #accountActions{margin-top:5px}
+#privacyExit:not([hidden]){display:block;position:sticky;top:8px;z-index:25;margin:6px auto 12px;max-width:100%;padding:10px 14px;background:#1a2030;color:#ffbf88;border:1px solid #ff913466;white-space:normal}
+#privacyExit[hidden]{display:none!important}
+html.maskData :is(#localPanel,#paymentHistory,#opsStats,#issueFilter,#memberTags,#vipBadge,#vipBenefits,#accountProblem,#memberVipOpen,#vipBuy,#vipOptions,#vipPlans){visibility:hidden!important}
+#profileTabs button{min-width:0;overflow-wrap:anywhere;line-height:1.2}
+#profileTabs button:last-child{flex:0 0 12%}
+@media(max-width:390px){#profileTabs button{padding:0 2px;font-size:11px}}
+.frostCard{padding:24px;border-radius:28px;background:radial-gradient(ellipse at 10% 0%,#ff7a0030,transparent 65%),linear-gradient(140deg,#191f32ed,#14334fba);backdrop-filter:blur(24px);border:1px solid #ffffff36;box-shadow:inset 0 1px #fff3,0 16px 40px #0004}
+.frostCard strong,#memberPlan{color:#ffb573}
+.frostCard p,#memberBills p{overflow-wrap:anywhere;font-size:14px;line-height:1.55}
+#memberBills p{border-top:1px solid #fff2;padding-top:12px}
+#swapPane.paused>:not(#pausePage),#pausePage[hidden],#accountProblem[hidden],#memberVip[hidden],#loadMeter[hidden],#pairHealth[hidden]{display:none!important}
+#pairHealth{margin:0 0 12px;color:#ffcb98;overflow-wrap:anywhere;font-size:12px;line-height:1.5}
+#pairHealth:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;margin-right:8px}
+#pairHealth[data-state=live]{color:#79e7c4}
+#loadMeter{position:fixed;z-index:500;pointer-events:none;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:85vw;font:12px system-ui;color:#fff;background:#151b2af2;padding:10px 16px;border:1px solid #ffffff35;border-radius:20px}
+.loadingGlass:before{content:"";display:block;height:46px;background:linear-gradient(100deg,#ffffff09 25%,#ffffff26 48%,#ffffff09 70%) 0 0/250% 100%;border-radius:16px;margin:6px 0}
+@media(prefers-reduced-motion:no-preference){.loadingGlass:before{animation:sweepLoad 1.5s linear infinite}}
+@keyframes sweepLoad{to{background-position:-170% 0}}
+.txLink{display:inline-block;padding:8px 0;color:#ffb16b;overflow-wrap:anywhere}
+.profile-entry-actions{flex-wrap:wrap}
+.profile-entry-actions button{white-space:normal;overflow-wrap:anywhere}
+html.covered body,html.covered dialog{visibility:hidden!important}
+html.covered:after{content:"Tynex";display:grid;place-items:center;position:fixed;inset:0;background:#0b0d12;color:#ff942e;font-size:24px;z-index:2147483647}
+html.maskData :is(.readout,code,#profileGreeting,#memberTags,#userDetails,#loginRows,#statDetails,#profileWallets,#vipHistory,#memberBills,#vipState,#memberPlan,#supportMessageInput,#supportOrderSelect,#addrPane,#control,#exportModalBackdrop,#fromAmt,#toAmt,#payoutAddr,#payoutMemo,#walletPicker,#notice,#orderMsg,#authFeedback,#profileOrders,#histList,#resultPanel,#vipBill,#largeInitial,#browserStatus,#decisionText,#exportPreview,#profileStats,#exportMenuWrap,#registration,#presetChips,#rateLabel,#quoteMsg){visibility:hidden!important;pointer-events:none;user-select:none}
+html.maskData #cabinetIcon{filter:blur(9px)}
+html.maskData :is(#localHistory,#orderFilters,#vipFilter,#historyFilter,#profileFavorites,#vipMsg,#historyCount,#walletCard,#supportBox,#filterStatus,#profilePane .admin-tool,#adminToolsPanel,#adminAnalyticsPanel){visibility:hidden!important}
+html.maskData #accountActions,html.maskData #allOut{display:none!important}
 @media(prefers-reduced-motion:no-preference){#profilePane:not([hidden]){animation:memberIn .32s ease-out}@keyframes memberIn{from{opacity:0;transform:translateY(12px)}}}
 </style>
       <div id="profilePane" class="pane" hidden>
@@ -2246,12 +2284,12 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
               <input id="phoneDataConsent" type="checkbox" />
               <span>I agree to share my number with Firebase/Google to verify my sign-in and prevent abuse.</span>
             </label>
-            <button id="sendPhoneCodeBtn" class="btn-ghost" type="button">Get SMS code</button>
+            <button disabled id="sendPhoneCodeBtn" class="btn-ghost" type="button">Get SMS code</button>
             <div id="phoneRecaptcha" class="phone-recaptcha"></div>
             <div id="phoneCodeGroup" class="phone-code-group" hidden>
               <label class="entry-meta" for="phoneCodeInput">Code from SMS</label>
               <input id="phoneCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter the code from the message" aria-label="Verification code from SMS" />
-              <button id="verifyPhoneCodeBtn" class="btn-main" type="button">Verify number</button>
+              <button disabled id="verifyPhoneCodeBtn" class="btn-main" type="button">Verify number</button>
             </div>
           </div>
 
@@ -2259,12 +2297,14 @@ a.action-link{display:inline-block;text-decoration:underline;margin:8px 0}
 <div id="authFeedback" class="feedback" role="status"></div>
 <button id="retryFirebase" class="action-link" type="button" hidden>Reconnect to Firebase</button>
 <div id="smsCountdown" class="inline-check"></div>
-<p class="entry-meta">Google or SMS is enough. Your carrier may charge for SMS.</p></div>
+</div>
 </div>
 <div class="profileQuick"><button class="btn-main" id="profileSwap">Start swap</button><button class="btn-ghost" id="profileList">My orders</button></div>
-<div id="profileTabs"><button>Overview</button><button>Swaps</button><button>Wallets</button><button>Pairs</button></div>
+<div id="profileTabs"><button>Overview</button><button>Swaps</button><button>Wallets</button><button>Pairs</button><button>VIP</button></div>
+<div id="memberVip" class="panel" hidden><h3 id="memberPlan"></h3><button class="btn-ghost" id="memberVipOpen"></button><h4>Payment history</h4><div id="memberBills"></div></div>
 <div class="panel" id="overviewCard">
 <div id="profileStats"></div>
+<button class="action-link" type="button" id="privacyToggle" aria-pressed="false"></button>
 <details><summary>Detailed statistics</summary><p id="statDetails"></p></details>
 <details><summary>Account details</summary><p id="userDetails"></p></details>
 <details id="inviteHint" hidden><summary>Invitations</summary><p>Send /invite to the bot to invite friends and see how many registered.</p></details>
@@ -2623,6 +2663,10 @@ body:has(#control[open]){overflow:hidden}
 
 // English is the default. Only an explicit language choice overrides it.
 let activeInterfaceLanguage = document.documentElement.lang;
+try{
+  const detected=window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code?.split(/[-_]/)[0]?.toLowerCase();
+  if(!localStorage.getItem("tynex_language")&&["en","ru","de","es","fr"].includes(detected))activeInterfaceLanguage=detected;
+}catch{}
 const displayLocale = () => ({en:"en-GB",ru:"ru-RU",de:"de-DE",es:"es-ES",fr:"fr-FR"})[activeInterfaceLanguage] || "en-GB";
 const extraCopy = {
   "STANDARD":["ESTÁNDAR","STANDARD"],
@@ -4085,6 +4129,11 @@ const serverCopy = new Map([
 ]);
 const renderedLabels = new Map();
 function ui(en, ru, de, es, fr) {
+  if(en==="Could not open the browser. Try again or choose phone sign-in.")return ui("Could not open the browser. Try again.","Не удалось открыть браузер. Повторите попытку.","Browser konnte nicht geöffnet werden. Versuche es erneut.","No se pudo abrir el navegador. Vuelve a intentarlo.","Impossible d’ouvrir le navigateur. Réessayez.");
+  if(/Google (?:account )?or (?:your )?(?:phone|by SMS)/.test(en)){
+    if(/restore/i.test(en))return ui("Use your original Google account. For phone-only accounts, contact support.","Войдите через прежний аккаунт Google. Если входили только по телефону, напишите в поддержку.","Nutze dein bisheriges Google-Konto. Bei reiner Telefonanmeldung kontaktiere den Support.","Usa tu cuenta de Google original. Si solo usabas el teléfono, contacta con soporte.","Utilisez votre compte Google initial. Si vous utilisiez uniquement le téléphone, contactez l’assistance.");
+    if(/verify|sign in|signed out/i.test(en))return ui("Sign in with Google in My Account.","Войдите через Google в кабинете.","Melde dich in deinem Konto mit Google an.","Inicia sesión con Google en Mi cuenta.","Connectez-vous avec Google dans Mon compte.");
+  }
   const pair=extraCopy[en.trim()];
   const local=["en","ru","de","es","fr"].indexOf(activeInterfaceLanguage);
   const variants=[en,ru,de,es,fr];
@@ -4184,6 +4233,10 @@ function renderSecurity(){
     [new Date(time*1000).toLocaleString(activeInterfaceLanguage),method,device].filter(Boolean).join(" · ")).join("\n")||ui("No entries yet","Записей пока нет","Noch keine Einträge","Sin registros","Aucune connexion enregistrée"):"");
 }
 function refreshLanguage() {
+  privacyLabel();
+  renderHealth();
+  if(memberIndex===4&&allowed())loadMemberBills();
+  if(!$("accountProblem").hidden)accountIssue($("accountProblem").dataset.reason);
   renderSecurity();
   if (firebaseAuth) firebaseAuth.languageCode=activeInterfaceLanguage;
   if(phoneTelInput && !$("registration").hidden)setupPhoneInput();
@@ -4331,7 +4384,7 @@ function show(id, on, display = "block") {
   el.hidden = !on;
   el.style.display = on ? display : "";
 }
-const text = (id, value) => ($(id).textContent = value);
+const text = (id, value) => ($(id).textContent = value==null?"—":typeof value==="string"&&/\b(?:undefined|null|NaN|Invalid Date)\b|HTTP\s*5\d\d/i.test(value)?ui("Data unavailable","Данные недоступны","Daten nicht verfügbar","Datos no disponibles","Données indisponibles"):value);
 const esc = escapeHtml;
 const allowed = () => profileData?.profile?.can_exchange === true;
 const administrator = () => profileData?.profile?.is_admin === true && profileData.profile.admin_role === "SuperAdmin";
@@ -4358,6 +4411,11 @@ click("toggleRegistration", () => {
   $("toggleRegistration").setAttribute("aria-expanded", String(!panel.hidden));
 });
 function locked() {
+  $("supportMessageInput").value="";
+  $("historyFilter").value="";
+  $("vipFilter").value="";
+  $("addrInput").value="";
+  for(const id of ["vipHistory","vipState","vipTotal","vipTime"])text(id,"");
   clearOrderFilters();
   for(const id of ["filterAsset","filterStatus"]) $(id).options.length=1;
   $("walletPicker").replaceChildren();
@@ -4420,7 +4478,42 @@ function rememberAccess(value){
   deviceAccess=value;
   try{if(value)localStorage.setItem(deviceKey,value);else localStorage.removeItem(deviceKey)}catch{}
 }
+const requestsInFlight=new Map();
+let meterTimer;
+function trackRequest(path){
+  const key=Symbol(), start=performance.now();
+  const panel=({"/api/me":"overviewCard","/api/orders":"histList","/api/vip":"vipMsg","/api/quote":"quoteMsg"})[path.split("?")[0]];
+  requestsInFlight.set(key,{start,panel});
+  const update=()=>{
+    const now=performance.now(), list=[...requestsInFlight.values()];
+    const elapsed=list.length?now-list[0].start:0;
+    $("loadMeter").hidden=elapsed<650;
+    if(elapsed>=650)text("loadMeter",ui("Waiting for server","Ждём ответ сервера","Warte auf Server","Esperando al servidor","Attente du serveur")+" · "+(elapsed/1000).toFixed(1)+" s");
+    for(const id of ["overviewCard","histList","vipMsg","quoteMsg"])
+      $(id).classList.toggle("loadingGlass",list.some(x=>x.panel===id&&now-x.start>450));
+  };
+  meterTimer??=setInterval(update,250);
+  return ()=>{
+    requestsInFlight.delete(key);update();
+    if(!requestsInFlight.size){clearInterval(meterTimer);meterTimer=null}
+    if(path==="/api/quote"||path.startsWith("/api/min-amount?"))lastLatency=Math.round(performance.now()-start);
+  };
+}
+function accountIssue(reason){
+  const box=$("accountProblem");
+  box.hidden=false;box.dataset.reason=reason;
+  text("problemTitle",ui("Account unavailable","Аккаунт недоступен","Konto nicht verfügbar","Cuenta no disponible","Compte indisponible"));
+  text("problemBody",reason==="blocked"?ui("Access restricted. Contact support in Telegram.","Доступ ограничен. Обратитесь в поддержку в Telegram.","Zugriff eingeschränkt. Kontaktiere den Support in Telegram.","Acceso restringido. Contacta con soporte en Telegram.","Accès restreint. Contactez l’assistance sur Telegram."):reason==="telegram_required"?ui("Open /app again in Telegram.","Откройте /app заново в Telegram.","Öffne /app erneut in Telegram.","Vuelve a abrir /app en Telegram.","Rouvrez /app dans Telegram."):ui("Check your connection and try again.","Проверьте соединение и повторите попытку.","Verbindung prüfen und erneut versuchen.","Revisa tu conexión y vuelve a intentarlo.","Vérifiez votre connexion et réessayez."));
+  text("accountRetry",ui("Retry","Повторить","Erneut versuchen","Reintentar","Réessayer"));
+}
 async function api(path, body = null, token = null) {
+  if(body&&["message","label","wallet","address","memo_tag","memo"].some(k=>{
+    const raw=body[k];
+    if(typeof raw!=="string")return false;
+    const words=raw.trim().split(/\s+/);
+    return /-----BEGIN [\w ]*PRIVATE KEY|\b(?:xprv|tprv)\w{80,}|^(?:0x)?[0-9a-f]{64}$|^[5KL][1-9A-HJ-NP-Za-km-z]{50,51}$/i.test(raw.trim())||
+      ([12,15,18,21,24].includes(words.length)&&words.every(w=>/^\p{Ll}{1,8}$/u.test(w)));
+  }))throw new Error(ui("Remove private keys and recovery phrases.","Уберите приватные ключи и фразы восстановления.","Entferne private Schlüssel und Wiederherstellungsphrasen.","Elimina claves privadas y frases de recuperación.","Retirez les clés privées et les phrases de récupération."));
   const headers = { Accept: "application/json" };
   if (body !== null) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = "Bearer " + token;
@@ -4434,6 +4527,7 @@ async function api(path, body = null, token = null) {
   const controller = new AbortController(),
     timer = setTimeout(() => controller.abort(), path==="/api/me"||path==="/api/auth/config"?10000:35000);
   let r, d;
+  const done=trackRequest(path);
   try {
     r = await fetch(path, {
       headers,
@@ -4444,16 +4538,19 @@ async function api(path, body = null, token = null) {
       credentials: "omit",
       redirect: "error",
     });
-    d = await r.json().catch(() => {
-      if (r.status === 401 || r.status === 403) return {};
-      throw new Error();
-    });
+    d = await r.json().catch(()=>({}));
+    if(!d||typeof d!=="object")d={};
   } catch (e) {
     throw new Error(ui("No response from the server. Check your orders in Account before retrying.", "Нет ответа сервера. Проверьте заявки в кабинете перед повтором.", "Keine Serverantwort. Prüfe vor einem neuen Versuch deine Aufträge im Konto."));
   } finally {
     clearTimeout(timer);
+    done();
   }
   if (!r.ok || !d.ok) {
+    if(r.status===500||typeof d.error!=="string"||/\b(undefined|null|NaN|Traceback|TypeError)\b|HTTP\s*5\d\d/i.test(d.error))
+      d.error=ui("Service unavailable. Check your orders before trying again.","Сервис недоступен. Перед повтором проверьте заявки.","Dienst nicht verfügbar. Prüfe zuerst deine Aufträge.","Servicio no disponible. Revisa tus órdenes antes de reintentar.","Service indisponible. Vérifiez vos ordres avant de réessayer.");
+    if(d.code==="private_input")d.error=ui("Remove private keys and recovery phrases.","Уберите приватные ключи и фразы восстановления.","Entferne private Schlüssel und Wiederherstellungsphrasen.","Elimina claves privadas y frases de recuperación.","Retirez les clés privées et les phrases de récupération.");
+    if(d.code==="blocked"||d.code==="telegram_required"){accountIssue(d.code);d.error=$("problemBody").textContent}
     if(d.code==="signed_out" || d.code==="account_deleted"){
       showSignedOut(d.code==="account_deleted");
       throw Object.assign(new Error(serverText(d.error)),{code:d.code,status:r.status});
@@ -4497,8 +4594,12 @@ function click(id, fn, feedback = "notice") {
   });
 }
 let profileFilter="all",memberIndex=0;
-const memberCards=["overviewCard","ordersCard","walletCard","pairsCard"];
+const memberCards=["overviewCard","ordersCard","walletCard","pairsCard","memberVip"];
 function selectProfile(i,filter="all"){
+  if(i===4){
+    if(!allowed())return gate("vipPane");
+    loadMemberBills();
+  }
   profileFilter=filter;
   const tabs=$("profileTabs").children;
   memberCards.forEach((id,j)=>{
@@ -4520,6 +4621,7 @@ $("addProfileWallet").onclick=()=>openAppTab("addrPane");
 $("allProfileOrders").onclick=()=>profileFilter==="all"?openAppTab("histPane"):selectProfile(1);
 selectProfile(0);
 function resetMember(){
+  text("memberBills","");text("memberPlan","");
   for(const id of ["memberTags","userDetails","statDetails"])text(id,"");
   for(const id of ["cabinetIcon","largeInitial"])text(id,"T");
   delete $("cabinetIcon").dataset.member;
@@ -4758,6 +4860,8 @@ async function refreshProfile() {
     if (ordersBefore !== orderRun && profileData) {
       for (const k of ["orders", "cases", "intents"]) d[k] = profileData[k];
     }
+    if(!d.profile||!d.assets||!d.stats||!Array.isArray(d.orders))throw new Error(ui("Profile unavailable","Профиль недоступен","Profil nicht verfügbar","Perfil no disponible","Profil indisponible"));
+    $("accountProblem").hidden=true;
     profileData = d;
     renderSecurity();
     restoringAccount=false;
@@ -4794,10 +4898,11 @@ async function refreshProfile() {
       return;
     }
     if (n !== profileRun) return;
-    if (accessDenied(e.code,e.status)) tyLaunchScreen.finish(true);
-    else tyLaunchScreen.fail();
+    tyLaunchScreen.finish(true);
+    accountIssue(e.code||"offline");
     if (accessDenied(e.code, e.status)) locked();
-    notify(e.message);
+    if(!profileData)$("registration").hidden=true;
+    notify("");
   }
 }
 function showProfileMessages(p){
@@ -4809,8 +4914,18 @@ function methods(p) {
     ui("Not registered", "Без регистрации", "Nicht registriert")
   );
 }
-const date = (v) => (v ? new Date(v).toLocaleString(displayLocale()) : "—");
+const date = (v) => (v && Number.isFinite(new Date(v).getTime()) ? new Date(v).toLocaleString(displayLocale()) : "—");
 function showMaintenance(items){
+  if(profileData)profileData.maintenance=items||[];
+  const paused=!!items?.includes("Swap");
+  $("pausePage").hidden=!paused;
+  $("swapPane").classList.toggle("paused",paused);
+  if(paused){
+    text("pauseTitle",ui("Maintenance in progress","Технические работы","Wartungsarbeiten","Mantenimiento en curso","Maintenance en cours"));
+    text("pauseInfo",ui("New swaps are paused. You can still track existing orders and contact support.","Новые обмены приостановлены. Статусы заявок и поддержка по-прежнему доступны.","Neue Aufträge pausieren. Status und Support bleiben verfügbar.","Nuevos intercambios en pausa. El seguimiento y el soporte siguen disponibles.","Les nouveaux échanges sont suspendus. Le suivi et l’assistance restent disponibles."));
+    text("pauseHistory",ui("My orders","Мои заявки","Meine Aufträge","Mis órdenes","Mes ordres"));
+    text("pauseRetry",ui("Refresh","Обновить","Aktualisieren"));
+  }
   const box=$("serviceNotice");
   box.hidden=!items?.length;
   box.textContent=items?.length?ui("Temporarily unavailable · ", "Временно недоступно · ", "Vorübergehend nicht verfügbar · ")+items.map(serverText).join(", ")+ui(". Existing orders are still being tracked.", ". Созданные заявки отслеживаются.", ". Bestehende Aufträge werden weiter verfolgt."):"";
@@ -4863,6 +4978,12 @@ function exportHistory() {
     wallet: o.wallet, memo_tag: o.memo_tag, service_fee: o.service_fee,
   }));
 }
+function transactionLink(o,key){
+  const hash=o[key], net=assets[key==="payout_hash"?o.get:o.give]?.network;
+  const base={eth:"https://etherscan.io/tx/",btc:"https://mempool.space/tx/",trx:"https://tronscan.org/#/transaction/",bsc:"https://bscscan.com/tx/",polygon:"https://polygonscan.com/tx/",cchain:"https://snowtrace.io/tx/",sol:"https://solscan.io/tx/",ton:"https://tonviewer.com/transaction/",ltc:"https://blockchair.com/litecoin/transaction/",doge:"https://blockchair.com/dogecoin/transaction/",xrp:"https://livenet.xrpl.org/transactions/",xlm:"https://stellar.expert/explorer/public/tx/",ada:"https://cardanoscan.io/transaction/",dot:"https://polkadot.subscan.io/extrinsic/"}[net];
+  if(!base||!/^[-a-zA-Z0-9_+=/]{16,160}$/.test(hash))return "";
+  return '<br><a class="txLink" rel="noopener noreferrer" target="_blank" href="'+base+encodeURIComponent(hash)+'">'+ui("Open transaction","Открыть транзакцию","Transaktion öffnen","Abrir transacción","Ouvrir la transaction")+' ↗</a>';
+}
 function orderHTML(o) {
   const hasIssue =
     o.issue || o.payin_extra_id || (["TON","XRP","XLM"].includes(o.give) && o.status !== "finished") || ["refunded","failed", "hold", "expired", "refunding", "cancelled", "rejected"].includes(o.status);
@@ -4911,7 +5032,7 @@ function orderHTML(o) {
     (o.stale ? ui(" · data may be outdated", " · данные устарели", " · Daten eventuell veraltet") : "") +
     ["payin_hash", "payout_hash", "refund_hash"]
       .filter((k) => o[k])
-      .map((k) => "<br>" + ({payin_hash: ui("Deposit hash", "Хеш депозита", "Einzahlungs-Hash"), payout_hash: ui("Payout hash", "Хеш выплаты", "Auszahlungs-Hash"), refund_hash: ui("Refund hash", "Хеш возврата", "Erstattungs-Hash")})[k] + " <code>" + esc(o[k]) + "</code>")
+      .map((k) => "<br>" + ({payin_hash: ui("Deposit hash", "Хеш депозита", "Einzahlungs-Hash"), payout_hash: ui("Payout hash", "Хеш выплаты", "Auszahlungs-Hash"), refund_hash: ui("Refund hash", "Хеш возврата", "Erstattungs-Hash")})[k] + " <code>" + esc(o[k]) + "</code>"+transactionLink(o,k))
       .join("") +
     "</div>" +
     pay +
@@ -4924,7 +5045,7 @@ function orderHTML(o) {
     helpLink() +
     "</div></details>" +
     '<div class="profile-entry-actions">' +
-    [ui("Refresh", "Обновить", "Aktualisieren"), ui("Repeat swap", "Повторить", "Erneut tauschen"), ui("Help", "Помощь", "Hilfe")]
+    [ui("Refresh", "Обновить", "Aktualisieren"), ui("Repeat swap", "Повторить", "Erneut tauschen"), ui("Report a problem","Сообщить о проблеме","Problem melden","Informar de un problema","Signaler un problème")]
       .map(
         (a, i) =>
           '<button class="action-link" data-action="' + i + '" data-id="' + esc(o.id) + '">' + a + "</button>",
@@ -5076,6 +5197,7 @@ for (const id of ["histList", "profileOrders"])
     if (button.dataset.action === "2") {
       openAppTab("supportPane");
       $("supportOrderSelect").value = o.id;
+      $("supportMessageInput").focus();
     }
   });
 function setupPhoneInput(){
@@ -5211,6 +5333,19 @@ function resetQuote() {
   text("orderMsg", "");
   text("minLabel", ui("Min. —", "Мин. —", "Min. —"));
 }
+let pairState="",lastLatency=0;
+function renderHealth(state=pairState){
+  pairState=state;
+  const box=$("pairHealth");
+  box.hidden=!state||!assets[give()]||!assets[get()]||give()===get();
+  if(box.hidden)return;
+  const prefix=state==="live"?ui("Rate available","Курс доступен","Kurs verfügbar","Tasa disponible","Taux disponible"):
+    state==="limits"?ui("Limits received","Лимиты получены","Limits geladen","Límites recibidos","Limites reçues"):
+    state==="pending"?ui("Checking","Проверяем","Prüfung","Comprobando","Vérification"):
+    ui("Rate not confirmed","Курс не подтверждён","Kurs nicht bestätigt","Tasa sin confirmar","Taux non confirmé");
+  box.dataset.state=state;
+  box.textContent=prefix+" · "+give()+" → "+get()+" · "+flowTitle(flow)+(lastLatency&&state!=="pending"?" · "+lastLatency+" ms":"");
+}
 function updatePair() {
   persistSwapPrefs();
   currentLimits = null;
@@ -5250,15 +5385,17 @@ function updatePair() {
     }),
   );
   const pair = [give(), get(), flow].join("|");
+  renderHealth("pending");
   if (give() !== get())
     api("/api/min-amount?" + new URLSearchParams({ give: give(), get: get(), flow }))
       .then((d) => {
         if (pair !== [give(), get(), flow].join("|") || quotes[flow]) return;
         currentLimits = d;
+        renderHealth("limits");
         showMinimum();
         text("minLabel", ui("Min. ", "Мин. ", "Min. ") + d.minAmount + ui(" · max. ", " · макс. ", " · max. ") + (d.maxAmount ?? "—"));
       })
-      .catch(() => {});
+      .catch(() => {if(pair===[give(),get(),flow].join("|")&&!live(quotes[flow]))renderHealth("error")});
 }
 function choosePair(a, b, amount) {
   openAppTab("swapPane");
@@ -5286,7 +5423,7 @@ function animatePairFlip() {
   for (const effect of pairMotion) effect.cancel();
   pairMotion = [];
   if (!Element.prototype.animate ||
-      !matchMedia("(any-pointer: coarse) and (prefers-reduced-motion: no-preference)").matches) return;
+      !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
   const lite = navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2 ||
     navigator.connection?.saveData || !window.CSS?.supports?.("(backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))");
   const timing = {duration: lite ? 210 : 340, easing: "cubic-bezier(.22,.72,.24,1)"};
@@ -5317,6 +5454,7 @@ function live(q) {
   return !!q && Date.parse(q.rate_expires_at) > Date.now() + 3000;
 }
 function tick() {
+  if(pairState==="live"&&!live(quotes[flow]))renderHealth("error");
   if (
     profileData?.orders.some(
       (o) =>
@@ -5343,7 +5481,7 @@ function tick() {
     live(fixed) ? Math.ceil((Date.parse(fixed.rate_expires_at) - Date.now()) / 1000) + ui(" s", " с", " s") : "—",
   );
   $("sendDraftBtn").hidden = !q?.draft_supported;
-  $("sendDraftBtn").disabled = $("sendOrderBtn").disabled = orderSubmitting || !live(q);
+  $("sendDraftBtn").disabled = $("sendOrderBtn").disabled = awaitingSubmission || orderSubmitting || !live(q);
   if (q && !live(q)) {
 
     text("orderMsg", ui("Quote expired. Refresh the rate and check the amounts.", "Срок истёк. Обновите курс и проверьте суммы.", "Angebot abgelaufen. Aktualisiere den Kurs und prüfe die Beträge."));
@@ -5354,6 +5492,7 @@ function selectFlow(f) {
   if (!live(q)) return;
   if (!q) return;
   flow = f;
+  renderHealth("live");
   persistSwapPrefs();
   resetChecks();
   text("orderMsg", "");
@@ -5388,6 +5527,7 @@ async function calculate() {
     throw new Error(ui("Check the amount. Use up to 18 decimal places.", "Проверьте сумму. Разрешено до 18 знаков после запятой.", "Prüfe den Betrag. Bis zu 18 Nachkommastellen sind erlaubt."));
   text("quoteMsg", ui("Checking limits and rates…", "Проверяем лимиты и курсы…", "Limits und Kurse werden geprüft…"));
   const modes = ["standard", "fixed-rate"];
+  renderHealth("pending");
 
   const responses = await Promise.allSettled(
     modes.map((f) => api("/api/quote", { give: give(), get: get(), flow: f, calc_mode: mode, amount })),
@@ -5403,6 +5543,7 @@ async function calculate() {
     text(prefix + "Out", q ? q.toAmount + " " + q.get : ui("Unavailable", "Недоступно", "Nicht verfügbar"));
     text(prefix + "In", q ? q.fromAmount + " " + q.give : result.reason?.message || ui("Expired", "Срок истёк", "Abgelaufen"));
   });
+  if (!Object.keys(quotes).length)renderHealth("error");
   if (!Object.keys(quotes).length)
     throw new Error(responses[0].reason?.message || responses[1].reason?.message || ui("Refresh the rate.", "Обновите курс.", "Aktualisiere den Kurs."));
   show("resultPanel", true);
@@ -5415,8 +5556,14 @@ $("stdCard").onclick = () => selectFlow("standard");
 $("fixCard").onclick = () => selectFlow("fixed-rate");
 $("sendOrderBtn").onclick = () => submitExchange(false);
 $("sendDraftBtn").onclick = () => submitExchange(true);
+let awaitingSubmission=false;
 async function submitExchange(asDraft) {
-  if (orderSubmitting) return;
+  if (orderSubmitting||awaitingSubmission)return;
+  awaitingSubmission=true;
+  $("sendDraftBtn").disabled=$("sendOrderBtn").disabled=true;
+  try{await submitOnce(asDraft)}finally{awaitingSubmission=false;tick()}
+}
+async function submitOnce(asDraft) {
   const q = quotes[flow],
     wallet = $("payoutAddr").value.trim(),
     memo = $("payoutMemo").value;
@@ -5439,8 +5586,13 @@ async function submitExchange(asDraft) {
     return;
   }
   const risk=networkRisk(wallet,assets[get()]);
+  if(!checkAddressFormat(wallet,assets[get()]).ok){
+    text("orderMsg",checkAddressFormat(wallet,assets[get()]).message);
+    return;
+  }
   if(risk && !await decision(risk+" · "+get()))return;
   if(risk && (orderSubmitting||q!==quotes[flow]||!live(q)||wallet!==$("payoutAddr").value.trim()||memo!==$("payoutMemo").value||q.get!==get()||q.give!==give()||!$("confirmNetworkCheck").checked))return;
+  if(currentTab!=="swapPane"||!allowed()||profileData.maintenance?.includes("Swap")||q.calc_mode!==mode||q.fromAmount!==$("fromAmt").value||q.toAmount!==$("toAmt").value||(memoNeeded()&&!$("confirmMemoCheck").checked))return;
   orderSubmitting = true;
   tick();
   text("orderMsg", asDraft ? ui("Sending draft to the bot…", "Передаём черновик в бот…", "Entwurf wird an den Bot gesendet…") : ui("Creating order. Wait for confirmation before sending funds.", "Создаём заявку. Не отправляйте средства до подтверждения.", "Auftrag wird erstellt. Sende erst nach Bestätigung Geld."));
@@ -6796,6 +6948,7 @@ click("clearHistBtn", () => {
 });
 let endingSession=false, restoringAccount=false;
 function showSignedOut(deleted){
+  $("accountProblem").hidden=true;
   rememberAccess("");
   if(!endingSession && deleted===restoringAccount && !profileData && !$("registration").hidden)return;
   restoringAccount=deleted;
@@ -6820,11 +6973,11 @@ async function endAccountSession(deleting,all=false){
   buttons.forEach(b=>b.disabled=true);
   try{
     if(deleting&&!await decision(ui(
-      "Deactivate Tynex on all devices? Your history and wallets stay saved. VIP time keeps running. Sign in with your original Google account or phone to restore access.",
-      "Деактивировать Tynex на всех устройствах? История и кошельки сохранятся. Срок VIP продолжит идти. Для восстановления нужен прежний аккаунт Google или номер телефона.",
-      "Tynex überall deaktivieren? Verlauf und Wallets bleiben gespeichert. Die VIP-Laufzeit läuft weiter. Zur Wiederherstellung benötigst du dein bisheriges Google-Konto oder deine Telefonnummer.",
-      "¿Desactivar Tynex en todos los dispositivos? Se conservarán el historial y las carteras. El plazo VIP seguirá corriendo. Usa tu cuenta de Google o teléfono original para volver.",
-      "Désactiver Tynex partout ? Votre historique et vos portefeuilles seront conservés. La période VIP continuera de s’écouler. Utilisez votre compte Google ou numéro de téléphone d’origine pour revenir."
+      "Deactivate Tynex on all devices? Your history and wallets stay saved. VIP time keeps running. Use your original Google account to return. Phone-only users will need help from support.",
+      "Деактивировать Tynex на всех устройствах? История и кошельки сохранятся. Срок VIP продолжит идти. Для восстановления нужен прежний аккаунт Google. Если входили только по телефону, понадобится помощь поддержки.",
+      "Tynex überall deaktivieren? Verlauf und Wallets bleiben gespeichert. Die VIP-Laufzeit läuft weiter. Zur Wiederherstellung benötigst du dein bisheriges Google-Konto oder bei reiner Telefonanmeldung Hilfe vom Support.",
+      "¿Desactivar Tynex en todos los dispositivos? Se conservarán el historial y las carteras. El plazo VIP seguirá corriendo. Usa tu cuenta de Google original o contacta con soporte si solo usabas el teléfono.",
+      "Désactiver Tynex partout ? Votre historique et vos portefeuilles seront conservés. La période VIP continuera de s’écouler. Utilisez votre compte Google initial ou contactez l’assistance si vous utilisiez uniquement le téléphone."
     )))return;
     if(all&&!await decision(ui("Sign out of Tynex everywhere, including here? Your data and VIP will be saved.","Выйти из Tynex на всех устройствах, включая это? Данные и VIP сохранятся.","Überall bei Tynex abmelden, auch hier? Daten und VIP bleiben erhalten.","¿Cerrar Tynex en todos los dispositivos, incluido este? Se conservarán tus datos y VIP.","Se déconnecter de Tynex partout, y compris ici ? Vos données et votre VIP seront conservés.")))return;
     const result=await api(deleting?"/api/auth/delete":"/api/auth/logout",all?{confirm:true,all:true}:deleting?{confirm:true}:{});
@@ -7879,7 +8032,9 @@ function drawVip(){
   vipClock();
   $("vipOptions").hidden=!d.active;
   $("vipAlerts").checked=d.alerts;
-  const history=$("vipHistory");
+  renderBills(d,$("vipHistory"));
+}
+function renderBills(d,history){
   if(d.invoices.length){
     history.replaceChildren();
     for(const entry of d.invoices){
@@ -7902,8 +8057,75 @@ function drawVip(){
     }
     return;
   }
-  text("vipHistory",d.invoices.map(i=>date(i.created*1000)+" · "+planNames[i.plan]+" · "+euros(i.cents)+" · "+invoiceLabel(i.status)+"\n"+i.id).join("\n\n")||ui("No payments yet.", "Оплат пока нет.", "Noch keine Zahlungen."));
+  history.textContent=ui("No payments yet.", "Оплат пока нет.", "Noch keine Zahlungen.");
 }
+let billsRun=0;
+async function loadMemberBills(){
+  const run=++billsRun,uid=profileData.profile.user_id;
+  const list=$("memberBills");
+  text("memberPlan","VIP");
+  text("memberVipOpen",ui("VIP plans and renewal","Тарифы и продление VIP","VIP-Tarife und Verlängerung","Planes y renovación VIP","Offres et renouvellement VIP"));
+  list.replaceChildren();list.classList.add("loadingGlass");
+  try{
+    const data=await api("/api/vip");
+    if(run!==billsRun||uid!==profileData?.profile.user_id||!allowed())return;
+    text("memberPlan",data.active?"★ VIP · "+ui("Active until ","Активна до ","Aktiv bis ")+date(data.until):ui("Standard","Стандарт","Standard"));
+    renderBills(data,list);
+  }catch(e){if(run===billsRun&&allowed())text("memberBills",e.message)}
+  finally{if(run===billsRun)list.classList.remove("loadingGlass")}
+}
+$("memberVipOpen").onclick=()=>openAppTab("vipPane");
+$("pauseHistory").onclick=()=>{openAppTab("profilePane");selectProfile(1)};
+click("pauseRetry",refreshProfile);
+click("accountRetry",async()=>{
+  await refreshProfile();
+  if(profileData&&!firebaseEnabled)await initFirebaseAuth();
+});
+function privacyLabel(){
+  const hidden=document.documentElement.classList.contains("maskData");
+  $("privacyExit").hidden=!hidden;
+  text("privacyExit",ui("Privacy mode · Show data","Данные скрыты · Показать","Privatmodus · Daten anzeigen","Modo privado · Mostrar datos","Mode privé · Afficher les données"));
+  $("privacyToggle").setAttribute("aria-pressed",String(hidden));
+  text("privacyToggle",hidden?ui("Show private data","Показать данные","Daten anzeigen","Mostrar datos","Afficher les données"):ui("Hide data before sharing your screen","Скрыть данные перед показом экрана","Daten vor Bildschirmfreigabe verbergen","Ocultar datos al compartir pantalla","Masquer les données avant le partage"));
+}
+$("privacyExit").onclick=()=>{$("privacyToggle").click()};
+$("privacyToggle").onclick=()=>{document.documentElement.classList.toggle("maskData");privacyLabel()};
+privacyLabel();
+function cover(on){document.documentElement.classList.toggle("covered",on)}
+document.addEventListener("visibilitychange",()=>cover(document.hidden));
+window.addEventListener("pagehide",()=>cover(true));
+window.addEventListener("pageshow",()=>cover(document.hidden));
+try{tg?.onEvent?.("deactivated",()=>cover(true));tg?.onEvent?.("activated",()=>cover(false))}catch{}
+function dismissLayer(){
+  if($("coinSheet")?.open)$("coinClose").click();
+  else if($("decision").open)$("decision").close("no");
+  else if($("regGate").open)$("regBack").click();
+  else if($("exportModalBackdrop").classList.contains("active"))closeExportModal();
+  else if(tourIndex>=0)stopTour();
+  else if(languageMenu.classList.contains("open"))closeLanguageMenu();
+  else if($("moreMenu").classList.contains("open"))toggleMenu(false);
+  else return false;
+  return true;
+}
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&dismissLayer()){event.preventDefault();event.stopImmediatePropagation()}
+},true);
+for(const id of ["regGate","decision"])$(id).addEventListener("click",event=>{
+  const box=$(id).getBoundingClientRect();
+  if(event.target===$(id)&&(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom))dismissLayer();
+});
+window.addEventListener("DOMContentLoaded",()=>{
+  try{
+    const back=tg?.BackButton;
+    if(!back?.onClick)return;
+    const layers=["regGate","decision","coinSheet","exportModalBackdrop","tourBackdrop","languageMenu","moreMenu"].map($);
+    const sync=()=>{if(layers.some(layer=>layer.open||layer.classList.contains("open")||layer.classList.contains("active"))||tourIndex>=0)back.show();else back.hide()};
+    back.onClick(()=>{dismissLayer();sync()});
+    const observer=new MutationObserver(sync);
+    for(const layer of layers)observer.observe(layer,{attributes:true,attributeFilter:["class","open","hidden","style"]});
+    sync();
+  }catch{}
+});
 async function loadVip(action="read"){
   if(vipBusy||!allowed()||currentTab!=="vipPane")return;
   vipBusy=true;
@@ -7946,7 +8168,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadVip("c
 boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify(ui("Could not load data. Refresh your account.", "Не удалось загрузить данные. Обновите кабинет.", "Daten konnten nicht geladen werden. Aktualisiere dein Konto."))});
 </script>
 <style>
-@media (hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference){
+@media (prefers-reduced-motion:no-preference){
  .motion-track{position:relative;isolation:isolate}
  .motion-track::before{
    content:"";position:absolute;pointer-events:none;z-index:-1;left:0;top:0;
@@ -7967,7 +8189,7 @@ boot().catch(()=>{tyLaunchScreen.fail();switchView("appView");notify(ui("Could n
 </style>
 <script>
 (()=>{
- const mobile=matchMedia("(hover:none) and (pointer:coarse) and (prefers-reduced-motion:no-preference)");
+ const mobile=matchMedia("(prefers-reduced-motion:no-preference)");
  if(!mobile.matches || !Element.prototype.animate)return;
  const timing={duration:310,easing:"cubic-bezier(.22,.75,.22,1)"};
  for(const item of document.querySelectorAll("#learnPane details, #overviewCard > details, details.swap-options")){
