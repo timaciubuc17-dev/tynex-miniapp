@@ -3891,7 +3891,9 @@ def api_me():
         if f["is_registered"]:
             record_login(db._conn,uid,"Telegram")
         log = [list(r) for r in db._conn.execute("SELECT stamp,method,device FROM login_log WHERE uid=? ORDER BY stamp DESC,rowid DESC LIMIT 20",(uid,))]
-        v = vip(account(db._conn, uid))
+        account_row = account(db._conn, uid)
+        v = vip(account_row)
+        v["vip_alerts"] = bool(account_row and account_row["vip_alerts"])
     pts = sum((Decimal(r[0]) for r in many("SELECT points FROM bonus_ledger WHERE user_id=?", (uid,))), Decimal(0))
     allowed = can_exchange(uid)
     with db._lock:
@@ -5483,7 +5485,7 @@ def start_phone_check(uid):
     kb.row("Cancel")
     set_user_state(uid, {"step": "verify_phone", "until": time.monotonic() + 300})
     return bot.send_message(uid, "Use the button below to send your contact within 5 minutes. "
-                            "The bot only stores the verification result and time.", reply_markup=kb)
+                            "We store the verification result, time and a protected identifier for matching your number.", reply_markup=kb)
 
 
 def finish_phone_check(message):
@@ -5576,7 +5578,15 @@ def private_gate(message):
         return bot.send_message(uid, "Account deactivated. Open /app to restore access.")
     invite = re.fullmatch(r"/start(?:@\w+)?\s+ref_([A-Za-z0-9_-]{16})", (message.text or "").strip())
     touch(uid,getattr(message.from_user,"username",""),invite[1] if invite else None)
-    if os.getenv("TYNEX_MESSAGE_REACTIONS","1") == "1":
+    if message.content_type in ("photo","video","animation","sticker"):
+        return on_unsupported_media(message)
+    command = entry.split(maxsplit=1)[0].split("@")[0] if entry else ""
+    recognized = (opens_app or _LEGACY_BUTTONS.get(entry,entry) in SWAP_MESSAGES
+                  or _LEGACY_BUTTONS.get(entry,entry) in ("🧾 My orders","💬 Support","ℹ️ About Tynex","Cancel")
+                  or command in {"/start","/help","/invite","/order","/cancel","/cancel_aml","/phone",
+                                 "/subscribe","/unsubscribe","/vip","/admin","/reply","/analytics",
+                                 "/broadcast","/block","/unblock","/vip_grant","/vip_info","/vip_approve","/vip_revoke"})
+    if recognized and os.getenv("TYNEX_MESSAGE_REACTIONS","1") == "1":
         try:
             bot.set_message_reaction(uid, message.message_id, [types.ReactionTypeEmoji(emoji="🫡")])
         except Exception:
@@ -5711,13 +5721,14 @@ def cancel_aml_chat(message):
         return bot.reply_to(message, "Usage /cancel_aml 123")
     try:
         cancel_pending(message.from_user.id, int(case))
+        bot.reply_to(message, "Review request cancelled. Do not send funds.")
     except Problem as e:
         bot.reply_to(message, str(e))
 
 
 @bot.message_handler(commands=["subscribe", "unsubscribe"])
 def marketing_choice(message):
-    yes = message.text.split()[0] == "/subscribe"
+    yes = message.text.split()[0].split("@")[0] == "/subscribe"
     with tx() as c:
         c.execute("UPDATE accounts SET promo_opt_in=? WHERE user_id=?", (int(yes), str(message.from_user.id)))
     bot.reply_to(message, "Subscribed. VIP disables ads." if yes else "Unsubscribed from broadcasts.")
@@ -5798,8 +5809,9 @@ def cmd_start(message):
     welcome=cfg.get("welcome")
     if welcome:
         bot.send_message(uid,welcome,disable_web_page_preview=True)
-    orders_cnt = len(db.get_user_orders(str(uid)))
-    wallets_cnt = len(db.get_all_wallets(str(uid)))
+    orders_cnt = one("SELECT count(*) FROM orders WHERE user_id=?", (str(uid),))[0]
+    wallets_cnt = one("""SELECT (SELECT count(*) FROM saved_wallets WHERE user_id=?)
+                        + (SELECT count(*) FROM wallet_extras WHERE user_id=?)""",(str(uid),str(uid)))[0]
     last_pair = get_last_valid_pair(uid)
     pair_line = (
         f"• Last pair: <b>{html.escape(last_pair[0])} → {html.escape(last_pair[1])}</b>\n"
@@ -6341,19 +6353,15 @@ def on_support_order_selected(call):
     )
     bot.answer_callback_query(call.id, "Selection saved")
     bot.send_message(
-        call.message.chat.id, "Describe your issue in one message (up to 2,000 characters). You can attach a photo with a caption. Hide personal data and keys. To cancel, send /cancel."
+        call.message.chat.id, "Describe your issue in one text message (5 to 2,000 characters). Do not send photos, personal data or keys. To cancel, send /cancel."
     )
 
 
 @bot.message_handler(content_types=["text"],func=lambda m: (get_user_state(m.from_user.id) or {}).get("step") == "support_message")
 def on_support_message_entered(message):
-    text = (message.text or getattr(message,"caption","") or "").strip()
+    text = (message.text or "").strip()
     if looks_private(text):
         return bot.send_message(message.chat.id,"Remove private keys and recovery phrases.")
-    photos=getattr(message,"photo",None) or []
-    photo_id=next((x.file_id for x in reversed(photos) if x.width<=1280 and (x.file_size or 0)<=2000000),"")
-    if photos and not photo_id:
-        return bot.send_message(message.chat.id,"Could not process the photo. Send a smaller version.")
     if text == "/cancel":
         pop_user_state(message.from_user.id)
         bot.send_message(message.chat.id, "Request cancelled.", reply_markup=main_menu_keyboard())
@@ -6368,7 +6376,7 @@ def on_support_message_entered(message):
     order_id = str(state.get("support_order_id") or "")
     if order_id and not db.get_order(message.from_user.id,order_id):
         return bot.send_message(message.chat.id,"Check the order number.")
-    ticket_id = db_create_ticket(str(message.from_user.id), message.chat.id, order_id, text,photo_id)
+    ticket_id = db_create_ticket(str(message.from_user.id), message.chat.id, order_id, text)
     admin_text = ("[VIP] " if one("SELECT priority FROM support_tickets WHERE ticket_id=?",(ticket_id,))[0] else "") + (
         "<b>New Tynex support ticket</b>\n━━━━━━━━━━━━━━\n"
         f"• Ticket: <code>#{ticket_id}</code>\n• User: <code>{message.from_user.id}</code>\n"
@@ -6377,8 +6385,6 @@ def on_support_message_entered(message):
     )
     try:
         bot.send_message(int(TYNEX_SUPPORT_CHAT_ID), admin_text, parse_mode="HTML")
-        if photo_id:
-            bot.send_photo(int(TYNEX_SUPPORT_CHAT_ID),photo_id,caption=f"Ticket #{ticket_id}")
         bot.send_message(
             message.chat.id,
             f"✅ Request #{ticket_id} sent to support. You will receive a reply here.",
@@ -7226,13 +7232,17 @@ def status_watcher_loop():
             stopping.wait(5)
 
 
+def premium_alerts_off(uid):
+    with db._lock:
+        return premium(db._conn,uid) and not account(db._conn,uid)["vip_alerts"]
+
+
 def deliver(item):
     uid = str(item["user_id"]).strip()
     kind = item["event_type"]
-    if kind in ("status","issue","stale","created"):
-        with db._lock:
-            if premium(db._conn,uid) and not account(db._conn,uid)["vip_alerts"]:
-                return "skipped"
+    # The initial order card is the reply to a confirmed order, not an optional update.
+    if kind in ("status","issue","stale") and premium_alerts_off(uid):
+        return "skipped"
     # Only private chats are authorized. SQLite may return either integer or text IDs.
     chat = str(item["chat_id"]).strip()
     if not re.fullmatch(r"[1-9][0-9]{0,15}", uid) or chat != uid:
@@ -7261,7 +7271,7 @@ def deliver(item):
         return bot.send_message(int(uid),data["text"],disable_web_page_preview=True)
     if kind == "promo":
         r = one("SELECT * FROM accounts WHERE user_id=?", (uid,))
-        if not r or not r["promo_opt_in"] or vip(r)["hide_bot_ads"] or db_is_blocked(uid):
+        if not r or r["deleted_at"] or not r["promo_opt_in"] or vip(r)["hide_bot_ads"] or db_is_blocked(uid):
             return "skipped"
         return bot.send_message(int(uid), data["text"] + "\n\nUnsubscribe /unsubscribe")
     if item["order_id"]:
@@ -7270,7 +7280,7 @@ def deliver(item):
             return
         if kind == "created":
             # A queued status card already contains the current order details.
-            if one("SELECT 1 FROM notification_outbox WHERE user_id=? AND order_id=? AND event_key=?",
+            if not premium_alerts_off(uid) and one("SELECT 1 FROM notification_outbox WHERE user_id=? AND order_id=? AND event_key=?",
                    (uid, order["id"], order["id"] + ":status:" + order["status"])):
                 return
             return send_card(order)
@@ -8219,7 +8229,9 @@ def check_tier(c,uid,q=None):
 def subscription_change(c,uid,actor,action,days,ref):
     if actor != "stripe" and actor not in ADMIN_IDS:
         raise Problem("Access denied.",403)
-    if days:
+    # A confirmed payment can arrive after deactivation. Credit its days without
+    # restoring the account or bypassing the required registration.
+    if days and actor != "stripe":
         require_exchange(uid,c)
     row = account(c,uid)
     if not row:
@@ -8234,7 +8246,8 @@ def subscription_change(c,uid,actor,action,days,ref):
     db._insert_admin_audit_locked(actor,"Provider" if actor=="stripe" else "Admin","vip."+action,
         "user",uid,dict(vip_until=old),dict(vip_until=end,reference=ref))
     msg = "VIP active until "+until.strftime("%d.%m.%Y %H:%M UTC") if until else "VIP disabled. Standard terms apply."
-    queue(c,uid,"vip:"+ref,"system",data={"text":msg})
+    if not row["deleted_at"] and not db_blocked_in(c,uid):
+        queue(c,uid,"vip:"+ref,"system",data={"text":msg})
     return msg
 
 def expire_invoices(c):
@@ -8244,7 +8257,7 @@ def invoices(c,uid):
     expire_invoices(c)
     return [dict(r) for r in c.execute("""SELECT id,plan,cents,status,created,expires,
         CASE WHEN status='pending' THEN url END payment_url FROM vip_invoices
-        WHERE uid=? ORDER BY status='pending' DESC,created DESC""",(uid,))]
+        WHERE uid=? ORDER BY (status IN ('pending','processing')) DESC,created DESC,rowid DESC""",(uid,))]
 
 def vip_config_errors(plan=None):
     # Return setting names only. A missing price must not block other plans.
@@ -8281,27 +8294,42 @@ def stripe_call(path,data=None,key=None):
         logging.error("vip_stripe %s", type(exc).__name__)
         raise Problem("Stripe is unavailable. Check the invoice later.",503,"stripe_unavailable") from None
 
-def reconcile(i,s):
-    if (s.get("client_reference_id")!=i["id"] or s.get("currency")!="eur" or
+def reconcile(i,s,event_type=""):
+    if (not isinstance(s,dict) or s.get("client_reference_id")!=i["id"] or s.get("currency")!="eur" or
         s.get("amount_total")!=i["cents"] or s.get("mode")!="payment" or
-        s.get("metadata",{}).get("uid")!=i["uid"] or not re.fullmatch("cs_[a-zA-Z0-9_]+",s.get("id",""))):
+        not isinstance(s.get("metadata"),dict) or s["metadata"].get("uid")!=i["uid"] or
+        not isinstance(s.get("id"),str) or not re.fullmatch("cs_[a-zA-Z0-9_]+",s["id"])):
         raise Problem("Stripe invoice details do not match. Payment stopped.",409)
     url=s.get("url") or ""
-    if url and not url.startswith("https://checkout.stripe.com/"):
+    if not isinstance(url,str) or (url and not url.startswith("https://checkout.stripe.com/")):
         raise Problem("Invalid Stripe link.",502)
+    if s.get("status") not in ("open","complete","expired"):
+        raise Problem("Unable to confirm the payment status.",502)
     with tx() as c:
         row=c.execute("SELECT * FROM vip_invoices WHERE id=?",(i["id"],)).fetchone()
         if row["sid"] and row["sid"]!=s["id"]:
             raise Problem("Session mismatch.",409)
         if row["status"]=="paid":
             return
-        c.execute("UPDATE vip_invoices SET sid=?,url=?,checked=? WHERE id=?",
-                  (s["id"],url,int(time.time()),i["id"]))
         if s.get("payment_status")=="paid" and s.get("status")=="complete":
+            state="paid"
+        elif row["status"]=="failed":
+            return
+        elif event_type=="checkout.session.async_payment_failed":
+            state="failed"
+        elif s["status"]=="complete":
+            # Delayed methods can settle after the Checkout session has closed.
+            state="processing"
+        elif row["status"]=="processing":
+            return
+        else:
+            state="expired" if s["status"]=="expired" else row["status"]
+        c.execute("UPDATE vip_invoices SET sid=?,url=?,checked=? WHERE id=?",
+                  (s["id"],url if state=="pending" else "",int(time.time()),i["id"]))
+        if state=="paid":
             approve(c,row,"stripe")
-        elif s.get("status") in ("expired","complete"):
-            c.execute("UPDATE vip_invoices SET status=? WHERE id=?",
-                      ("expired" if s["status"]=="expired" else "failed",i["id"]))
+        elif state!=row["status"]:
+            c.execute("UPDATE vip_invoices SET status=? WHERE id=?",(state,i["id"]))
 
 def approve(c,i,actor):
     if not i or i["status"]=="paid":
@@ -8330,6 +8358,10 @@ def vip_invoice():
             raise Problem(message,503,"vip_config")
         expire_invoices(c)
         now=int(time.time())
+        waiting=c.execute("""SELECT id,plan,cents,status,expires AS expires_at,NULL AS payment_url
+            FROM vip_invoices WHERE uid=? AND plan=? AND status='processing' LIMIT 1""",(uid,plan)).fetchone()
+        if waiting:
+            return jsonify(ok=True,**dict(waiting))
         c.execute("""INSERT OR IGNORE INTO vip_invoices(id,uid,plan,days,cents,price,status,created,expires)
             VALUES(?,?,?,?,?,?,'pending',?,?)""",(secrets.token_hex(16),uid,plan,days,cents,price,now,now+2100))
         i=c.execute("SELECT * FROM vip_invoices WHERE uid=? AND plan=? AND status='pending'",(uid,plan)).fetchone()
@@ -8347,15 +8379,22 @@ def vip_invoice():
             WHERE uid=? AND id=?""",(uid,i["id"])).fetchone()
     return jsonify(ok=True,**dict(result))
 
+_payment_locks = [threading.Lock() for _ in range(64)]
+
 def check_payment(uid,iid):
-    with tx() as c:
-        i=c.execute("SELECT * FROM vip_invoices WHERE uid=? AND id=?",(uid,iid)).fetchone()
+    # Only successful reads advance checked. A timeout on the final check must be retried.
+    lock=_payment_locks[hash(iid)%len(_payment_locks)]
+    if not lock.acquire(blocking=False):
+        return
+    try:
+        i=one("SELECT * FROM vip_invoices WHERE uid=? AND id=?",(uid,iid))
         if not i:
             raise Problem("Invoice not found.",404)
         if not i["sid"] or i["status"] in ("paid","failed") or time.time()-i["checked"]<10:
             return
-        c.execute("UPDATE vip_invoices SET checked=? WHERE id=?",(int(time.time()),iid))
-    reconcile(i,stripe_call("/"+i["sid"]))
+        reconcile(i,stripe_call("/"+i["sid"]))
+    finally:
+        lock.release()
 
 @api_app.get("/api/vip")
 def vip_status():
@@ -8409,14 +8448,24 @@ def stripe_webhook():
     if not HOOK or not re.fullmatch("[0-9]{10}",stamp) or abs(time.time()-int(stamp))>300 or not any(
             k=="v1" and hmac.compare_digest(v.encode(),expected.encode()) for k,v in pairs):
         return "",400
-    e=json.loads(raw)
+    try:
+        e=json.loads(raw)
+        if not isinstance(e,dict) or not isinstance(e.get("type"),str):
+            return "",400
+    except ValueError:
+        return "",400
     if "livemode" in e and e["livemode"] != ("_live_" in STRIPE):
         return "",400
-    if e["type"] in ("checkout.session.completed","checkout.session.expired"):
-        s=e["data"]["object"]
+    if e["type"] in ("checkout.session.completed","checkout.session.expired",
+                     "checkout.session.async_payment_succeeded","checkout.session.async_payment_failed"):
+        s=e["data"].get("object") if isinstance(e.get("data"),dict) else None
+        if not isinstance(s,dict):
+            return "",400
+        if not isinstance(s.get("client_reference_id"),str):
+            return "",200
         i=one("SELECT * FROM vip_invoices WHERE id=?",(s.get("client_reference_id"),))
         if i:
-            reconcile(i,s)
+            reconcile(i,s,e["type"])
     return "",200
 
 def queue_vip_reminders(c):
@@ -8439,6 +8488,7 @@ def queue_vip_reminders(c):
 
 def vip_watch():
     next_reminder = 0
+    after_row = last_row = 0
     while not stopping.wait(25):
         try:
             with tx() as c:
@@ -8446,14 +8496,22 @@ def vip_watch():
                 if time.monotonic() >= next_reminder:
                     queue_vip_reminders(c)
                     next_reminder = time.monotonic()+300
-                batch=c.execute("""SELECT uid,id FROM vip_invoices WHERE sid IS NOT NULL AND
-                  (status='pending' OR (status='expired' AND checked<=expires))
-                  AND checked<? ORDER BY checked LIMIT 8""",(int(time.time())-55,)).fetchall()
-            for item in batch:
+                # Finish one bounded pass before retrying failed checks. A batch of
+                # unreachable sessions must not block every invoice behind them.
+                if not after_row:
+                    last_row=c.execute("SELECT COALESCE(MAX(rowid),0) FROM vip_invoices").fetchone()[0]
+                now=int(time.time())
+                batch=c.execute("""SELECT rowid,uid,id FROM vip_invoices WHERE rowid>? AND rowid<=?
+                  AND sid IS NOT NULL AND
+                  (status='pending' OR (status='expired' AND checked<=expires)
+                   OR (status='processing' AND checked<?))
+                  AND checked<? ORDER BY rowid LIMIT 9""",(after_row,last_row,now-300,now-55)).fetchall()
+                after_row=batch[7][0] if len(batch)>8 else 0
+            for _,uid,iid in batch[:8]:
                 try:
-                    check_payment(*item)
+                    check_payment(uid,iid)
                 except Exception as exc:
-                    monitor("vip_check_error",item["uid"],type(exc).__name__)
+                    monitor("vip_check_error",uid,type(exc).__name__)
         except Exception as exc:
             monitor("vip_check_error","",type(exc).__name__)
 
