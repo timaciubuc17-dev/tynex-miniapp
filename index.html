@@ -1871,7 +1871,7 @@
     return {finish,fail};
   })();
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <div class="liquid-bg" aria-hidden="true">
     <div class="orb orb-lime"></div>
@@ -4270,6 +4270,7 @@ function orderLabel(order) {
 }
 function invoiceLabel(status) {
   return ({pending:ui("Pending","Ожидает оплаты","Ausstehend"),paid:ui("Paid","Оплачен","Bezahlt"),
+    processing:ui("Processing payment","Оплата обрабатывается","Zahlung in Bearbeitung","Pago en proceso","Paiement en cours"),
     expired:ui("Expired","Истёк","Abgelaufen"),failed:ui("Failed","Ошибка","Fehlgeschlagen")})[status] || status;
 }
 function historyStatus(status) {
@@ -4334,8 +4335,7 @@ function refreshLanguage() {
     const from = assets[give()].net_name, to = assets[get()].net_name;
     text("netNote",ui("Sending · ","Отправка · ","Senden · ")+from+" > "+ui("receiving · ","получение · ","Empfangen · ")+to);
     const q=quotes[flow];
-    if (currentLimits) text("minLabel",ui("Min. ","Мин. ","Min. ")+currentLimits.minAmount+ui(" · max. "," · макс. "," · max. ")+(currentLimits.maxAmount??"—"));
-    else text("minLabel",ui("Min. —","Мин. —","Min. —"));
+    renderLimits();
     if (!q) text("rateLabel",ui("Rate —","Курс —","Kurs —"));
     if (q && live(q)) {
       text("rateIdVal",date(q.rate_expires_at));
@@ -4488,6 +4488,12 @@ click("toggleRegistration", () => {
   $("toggleRegistration").setAttribute("aria-expanded", String(!panel.hidden));
 });
 function locked() {
+  guardPayment(null);
+  billsRun++;
+  if($("decision").open)$("decision").close("no");
+  if($("regGate").open)$("regGate").close();
+  if($("coinSheet")?.open)$("coinClose").click();
+  for(const id of ["fromAmt","toAmt","payoutAddr","payoutMemo"])$(id).value="";
   $("supportMessageInput").value="";
   $("historyFilter").value="";
   $("vipFilter").value="";
@@ -4544,6 +4550,12 @@ function locked() {
   ])
     text(id, "");
   $("profileOrders")._rendered = $("histList")._rendered = null;
+  $("supportOrderSelect")._choices=null;
+  orderCards.clear();
+  currentLimits=null;
+  limitsRun++;
+  limitsPending=false;
+  lastLatency=0;
   $("exportModalBackdrop").classList.remove("active");
   resetQuote();
   openAppTab("profilePane");
@@ -4573,7 +4585,6 @@ function trackRequest(path){
   return ()=>{
     requestsInFlight.delete(key);update();
     if(!requestsInFlight.size){clearInterval(meterTimer);meterTimer=null}
-    if(path==="/api/quote"||path.startsWith("/api/min-amount?"))lastLatency=Math.round(performance.now()-start);
   };
 }
 function accountIssue(reason){
@@ -4770,7 +4781,7 @@ click(
   async () => {
     const message = $("supportMessageInput").value.trim();
     const r = await api("/api/support", { message, order_id: $("supportOrderSelect").value });
-    $("supportMessageInput").value = "";
+    if($("supportMessageInput").value.trim()===message)$("supportMessageInput").value = "";
     text("supportFeedback", serverText(r.message));
   },
   "supportFeedback",
@@ -4937,8 +4948,10 @@ async function refreshProfile() {
     if (ordersBefore !== orderRun && profileData) {
       for (const k of ["orders", "cases", "intents"]) d[k] = profileData[k];
     }
-    if(!d.profile||!d.assets||!d.stats||!Array.isArray(d.orders))throw new Error(ui("Profile unavailable","Профиль недоступен","Profil nicht verfügbar","Perfil no disponible","Profil indisponible"));
+    if(!d.profile||!d.assets||!d.stats||!d.wallets||!Array.isArray(d.favorites)||!validOrderLists(d))
+      throw new Error(ui("Profile unavailable","Профиль недоступен","Profil nicht verfügbar","Perfil no disponible","Profil indisponible"));
     $("accountProblem").hidden=true;
+    const changedTier=profileData && !!profileData.profile.is_vip!==!!d.profile.is_vip;
     profileData = d;
     renderSecurity();
     restoringAccount=false;
@@ -4964,6 +4977,13 @@ async function refreshProfile() {
     if (!allowed() && tourIndex >= 0) stopTour();
     if (!allowed() && ["swapPane","addrPane"].includes(currentTab)) openAppTab("profilePane");
     if (allowed() && !$("fromAsset").options.length) initAssets(d.assets);
+    else if(allowed() && changedTier && !orderSubmitting){
+      currentLimits=null;
+      resetQuote();
+      showMinimum();
+      reloadPairLimits();
+      scheduleQuoteCalculation();
+    }
     if (p.is_registered && phoneConfirmationResult) cancelAuth(false, true);
     renderSaved();
     renderOrders();
@@ -4983,6 +5003,10 @@ async function refreshProfile() {
   }
 }
 function showProfileMessages(p){
+  if(p.hide_bot_ads && p.vip_alerts===false){
+    text("profileStatsExtra",ui("Ads and optional order updates are off.","Реклама и дополнительные уведомления о заявках отключены.","Werbung und optionale Auftragsmeldungen sind deaktiviert.","Los anuncios y las notificaciones opcionales de pedidos están desactivados.","Les publicités et les notifications facultatives de commande sont désactivées."));
+    return;
+  }
   text("profileStatsExtra",p.hide_bot_ads ? ui("Ads are off. Order notifications are on.","Реклама отключена. Уведомления о заявках включены.","Werbung ist aus. Auftragsmeldungen sind aktiv.") : ui("Manage bot broadcasts with /subscribe and /unsubscribe.","Рассылки по подписке в боте. Команды /subscribe и /unsubscribe.","Bot-Mitteilungen verwaltest du mit /subscribe und /unsubscribe."));
 }
 function methods(p) {
@@ -4991,7 +5015,15 @@ function methods(p) {
     ui("Not registered", "Без регистрации", "Nicht registriert")
   );
 }
-const date = (v) => (v && Number.isFinite(new Date(v).getTime()) ? new Date(v).toLocaleString(displayLocale()) : "—");
+const dateFormats=new Map();
+function date(v){
+  const d=new Date(v), locale=displayLocale();
+  if(!v||!Number.isFinite(d.getTime()))return "—";
+  if(!dateFormats.has(locale))dateFormats.set(locale,new Intl.DateTimeFormat(locale,{
+    year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"
+  }));
+  return dateFormats.get(locale).format(d);
+}
 function showMaintenance(items){
   if(profileData)profileData.maintenance=items||[];
   const paused=!!items?.includes("Swap");
@@ -5141,6 +5173,8 @@ const caseLabels = {
   get expired(){ return ui("Quote expired", "Курс истёк", "Kurs abgelaufen"); },
   get cancelled(){ return ui("Cancelled", "Отменено", "Abgebrochen"); },
 };
+// Reuse a card across the account and history. Never cache live deposit instructions.
+let orderCards=new Map();
 function renderOrders() {
   if (!profileData) return;
   const { orders, cases, intents } = profileData;
@@ -5151,8 +5185,19 @@ function renderOrders() {
     ui("Check the date range", "Проверьте диапазон дат", "Prüfe den Zeitraum") : ui("Orders: ", "Заявок: ", "Aufträge: ")+visible.length+ui(" of ", " из ", " von ")+orders.length);
   const select = $("supportOrderSelect"),
     old = select.value;
-  select.replaceChildren(new Option(ui("No linked order", "Без привязки к заявке", "Ohne Auftrag"), ""), ...orders.map((o) => new Option(o.id, o.id)));
-  if (orders.some((o) => o.id === old)) select.value = old;
+  const choices=JSON.stringify([activeInterfaceLanguage,orders.map(o=>o.id)]);
+  if(select._choices!==choices||!select.options.length){
+    select.replaceChildren(new Option(ui("No linked order", "Без привязки к заявке", "Ohne Auftrag"), ""), ...orders.map((o) => new Option(o.id, o.id)));
+    if (orders.some((o) => o.id === old)) select.value = old;
+    select._choices=choices;
+  }
+  const cards=new Map();
+  for(const order of orders){
+    const key=JSON.stringify([activeInterfaceLanguage,order]);
+    const prev=orderCards.get(order.id);
+    cards.set(order.id,!order.can_pay&&prev?.key===key?prev:{key,html:orderHTML(order)});
+  }
+  orderCards=cards;
   const html =
     intents
       .map(
@@ -5184,23 +5229,46 @@ function renderOrders() {
       )
       .join("");
   for (const id of ["profileOrders", "histList"]) {
-    const selected=id==="histList"?visible:orders.filter(o=>profileFilter==="all"||(profileFilter==="finished"?o.status==="finished":!["finished","failed","refunded","expired","cancelled","canceled"].includes(o.status)));
-    const markup=(id==="profileOrders"&&profileFilter==="finished"?"":html)+selected.map(orderHTML).join("");
+    const selected=id==="histList"?visible:orders.filter(o=>profileFilter==="all"||(profileFilter==="finished"?o.status==="finished":!["finished","failed","refunded","expired","cancelled","canceled","rejected"].includes(o.status)));
+    const head=id==="profileOrders"&&profileFilter==="finished"?"":html;
+    const rows=selected.map(o=>cards.get(o.id).html);
+    const ids=selected.map(o=>o.id);
     const box = $(id);
-    if (markup && box._rendered === markup && box.childElementCount) continue;
+    const last=box._rendered;
+    if(rows.length && last?.head===head && last.ids.length===ids.length &&
+       ids.every((oid,i)=>last.ids[i]===oid)){
+      // A single status change should not rebuild hundreds of other entries.
+      const start=box.children.length-rows.length;
+      if(start>=0){
+        rows.forEach((row,i)=>{
+          if(last.rows[i]===row)return;
+          const item=box.children[start+i];
+          const opened=new Set([...item.querySelectorAll("details[open] summary")].map(s=>s.textContent));
+          item.outerHTML=row;
+          for(const s of box.children[start+i].querySelectorAll("summary"))
+            if(opened.has(s.textContent))s.parentElement.open=true;
+        });
+        box._rendered={head,rows,ids};
+        continue;
+      }
+    }
+    const markup=head+rows.join("");
     const opened = new Set();
     for (const article of box.querySelectorAll("article")) {
       const id = article.querySelector("[data-id]")?.dataset.id;
       article.querySelectorAll("details[open]").forEach(el => opened.add(id + ":" + el.querySelector("summary").textContent));
     }
     box.innerHTML = markup || (orders.length?ui('<div class="empty">No matches.</div>', '<div class="empty">Нет совпадений.</div>', '<div class="empty">Keine Treffer.</div>'):ui('<div class="empty">No orders yet.</div>', '<div class="empty">Заявок пока нет.</div>', '<div class="empty">Noch keine Aufträge.</div>'));
-    box._rendered = markup;
+    box._rendered={head,rows,ids};
     box.querySelectorAll("article").forEach((el) => {
       const id = el.querySelector("[data-id]")?.dataset.id;
       for (const detail of el.querySelectorAll("details"))
         if (opened.has(id + ":" + detail.querySelector("summary").textContent)) detail.open = true;
     });
   }
+}
+function validOrderLists(d){
+  return ["orders","intents","cases"].every(key=>Array.isArray(d[key])&&d[key].every(x=>x&&typeof x==="object"));
 }
 let backgroundPoll = false;
 async function pollOrders(id) {
@@ -5213,6 +5281,7 @@ async function pollOrders(id) {
     for (const q of Object.values(quotes)) params.append("quote_id", q.quote_id);
     const d = await api("/api/orders" + (params.size ? "?" + params : ""));
     if (n !== orderRun || !profileData) return;
+    if(!validOrderLists(d))throw new Error(ui("Data unavailable","Данные недоступны","Daten nicht verfügbar","Datos no disponibles","Données indisponibles"));
     if (typeof d.can_exchange === "boolean" && d.can_exchange !== allowed()) {
       clearSwapDraft();
       await refreshProfile();
@@ -5408,9 +5477,14 @@ function resetQuote() {
 
   text("quoteMsg", "");
   text("orderMsg", "");
-  text("minLabel", ui("Min. —", "Мин. —", "Min. —"));
+  renderLimits();
+  renderHealth(currentLimits?"limits":limitsPending&&allowed()?"pending":"");
 }
-let pairState="",lastLatency=0;
+function renderLimits(){
+  const lim=currentLimits;
+  text("minLabel",lim ? ui("Min. ","Мин. ","Min. ")+lim.minAmount+ui(" · max. "," · макс. "," · max. ")+(lim.maxAmount??"—") : ui("Min. —","Мин. —","Min. —"));
+}
+let pairState="",lastLatency=0,limitsRun=0,limitsPending=false,quoteRun=-1;
 function renderHealth(state=pairState){
   pairState=state;
   const box=$("pairHealth");
@@ -5461,18 +5535,33 @@ function updatePair() {
       return b;
     }),
   );
+  reloadPairLimits();
+}
+function reloadPairLimits(){
+  const run=++limitsRun,started=performance.now();
   const pair = [give(), get(), flow].join("|");
-  renderHealth("pending");
-  if (give() !== get())
+  lastLatency=0;
+  limitsPending=give()!==get();
+  renderHealth(limitsPending?"pending":"");
+  if (limitsPending)
     api("/api/min-amount?" + new URLSearchParams({ give: give(), get: get(), flow }))
       .then((d) => {
-        if (pair !== [give(), get(), flow].join("|") || quotes[flow]) return;
+        if(run!==limitsRun)return;
+        limitsPending=false;
+        if(pair !== [give(), get(), flow].join("|") || quotes[flow] || !allowed())return;
         currentLimits = d;
-        renderHealth("limits");
+        if(quoteRun!==generation){
+          lastLatency=Math.round(performance.now()-started);
+          renderHealth("limits");
+        }
         showMinimum();
-        text("minLabel", ui("Min. ", "Мин. ", "Min. ") + d.minAmount + ui(" · max. ", " · макс. ", " · max. ") + (d.maxAmount ?? "—"));
+        renderLimits();
       })
-      .catch(() => {if(pair===[give(),get(),flow].join("|")&&!live(quotes[flow]))renderHealth("error")});
+      .catch(() => {
+        if(run!==limitsRun)return;
+        limitsPending=false;
+        if(quoteRun!==generation&&pair===[give(),get(),flow].join("|")&&!live(quotes[flow]))renderHealth("error");
+      });
 }
 function choosePair(a, b, amount) {
   openAppTab("swapPane");
@@ -5584,8 +5673,8 @@ function selectFlow(f) {
   text("feeVal", q.networkFee === null ? ui("No breakdown", "Нет разбивки", "Keine Aufschlüsselung") : q.networkFee + " " + q.get);
   text("rateIdVal", date(q.rate_expires_at));
 
-  text("minLabel", ui("Min. ", "Мин. ", "Min. ") + q.minAmount + ui(" · max. ", " · макс. ", " · max. ") + (q.maxAmount ?? "—"));
   currentLimits = q;
+  renderLimits();
   showMinimum();
   text("quoteMsg", ui("Fee included in rate ", "Комиссия в курсе ", "Gebühr im Kurs ")+q.feePercent+"% · ≈ "+q.serviceFee+" "+q.give+" "+quoteWarning(q.warning));
   tick();
@@ -5608,12 +5697,13 @@ async function calculate() {
   text("quoteMsg", ui("Checking limits and rates…", "Проверяем лимиты и курсы…", "Limits und Kurse werden geprüft…"));
   const modes = ["standard", "fixed-rate"];
   renderHealth("pending");
-
+  const started=performance.now();
+  quoteRun=n;
   const responses = await Promise.allSettled(
     modes.map((f) => api("/api/quote", { give: give(), get: get(), flow: f, calc_mode: mode, amount })),
   );
   if (n !== generation) return;
-
+  lastLatency=Math.round(performance.now()-started);
   responses.forEach((result, i) => {
     const f = modes[i],
       prefix = i ? "fix" : "std",
@@ -5790,9 +5880,12 @@ click("useSavedBtn",useSelectedAddress);
 click(
   "saveAddrBtn",
   async () => {
-    await api("/api/wallets", { action:"add", asset: $("addrAsset").value, address: $("addrInput").value.trim(),label:$("addrLabel").value.trim() });
-    $("addrLabel").value="";
-    $("addrInput").value = "";
+    const asset=$("addrAsset").value,address=$("addrInput").value.trim(),label=$("addrLabel").value.trim();
+    await api("/api/wallets", { action:"add", asset, address, label });
+    if(asset===$("addrAsset").value && address===$("addrInput").value.trim() && label===$("addrLabel").value.trim()){
+      $("addrLabel").value="";
+      $("addrInput").value = "";
+    }
     refreshAddressHints();
     text("addrMsg", ui("Address saved.", "Адрес сохранён.", "Adresse gespeichert."));
     await refreshProfile();
@@ -6296,7 +6389,7 @@ function formatHistoryAsCsv(hist) {
     "calc_mode",
     "order_id",
     "status",
-    "actual_in", "wallet", "memo_tag", "service_fee",
+    "actual_in", "wallet", "memo_tag", "service_fee", "actual_out",
   ];
   const rows = hist.map((h, i) =>
     [
@@ -6311,7 +6404,7 @@ function formatHistoryAsCsv(hist) {
       h.calc_mode ?? "",
       h.id ?? "",
       h.status ?? "",
-      h.actual_in ?? "", h.wallet ?? "", h.memo_tag ?? "", h.service_fee ?? "",
+      h.actual_in ?? "", h.wallet ?? "", h.memo_tag ?? "", h.service_fee ?? "", h.actual_out ?? "",
     ]
       .map(escapeCsvCell)
       .join(";"),
@@ -6716,11 +6809,11 @@ function detectAddressNetwork(address) {
   if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) return { network: "trx", label: "TRON (TRC20)", family: "trx" };
   if (/^0x[a-fA-F0-9]{40}$/.test(a)) return { network: "evm", label: "EVM (Ethereum / BNB Chain / Polygon / Avalanche)", family: "evm" };
   if (/^(bc1|BC1)/.test(a) || /^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(a)) return { network: "btc", label: "Bitcoin", family: "btc" };
-  if (/^(ltc1|L|M)/.test(a)) return { network: "ltc", label: "Litecoin", family: "ltc" };
+  if (/^ltc1/i.test(a) || /^[LM][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(a)) return { network: "ltc", label: "Litecoin", family: "ltc" };
   if (/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(a)) return { network: "xrp", label: "XRP Ledger", family: "xrp" };
-  if (/^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(a) || /^-?\d+:[0-9a-fA-F]{64}$/.test(a)) return { network: "ton", label: "TON", family: "ton" };
-  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) return { network: "sol", label: ui("Solana (Base58-style address)", "Solana (Base58-подобный адрес)", "Solana (Base58-ähnliche Adresse)"), family: "sol" };
+  if (/^(EQ|UQ|Ef|Uf)[A-Za-z0-9_-]{46}$/.test(a) || /^(?:0|-1):[0-9a-fA-F]{64}$/.test(a)) return { network: "ton", label: "TON", family: "ton" };
   if (/^[DA9][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(a)) return { network: "doge", label: "Dogecoin", family: "doge" };
+  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) return { network: "sol", label: ui("Solana (Base58-style address)", "Solana (Base58-подобный адрес)", "Solana (Base58-ähnliche Adresse)"), family: "sol" };
   return null;
 }
 
@@ -6737,7 +6830,7 @@ function checkAddressFormat(addr, asset) {
     valid = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(trimmed);
     message = ui("TRON requires a 34-character Base58 address starting with T.", "Для TRON ожидается Base58-адрес длиной ровно 34 символа, начинающийся с T.", "TRON erfordert eine 34-stellige Base58-Adresse mit dem Anfang T.");
   } else if (["eth", "bsc", "polygon", "cchain"].includes(net)) {
-    valid = /^0x[a-fA-F0-9]{40}$/.test(trimmed);
+    valid = /^0x[a-fA-F0-9]{40}$/.test(trimmed) && !/^0x0{40}$/.test(trimmed);
     message = ui("EVM addresses must start with 0x followed by exactly 40 hexadecimal digits.", "Для EVM-сети нужен адрес 0x и ровно 40 шестнадцатеричных символов.", "EVM-Adressen müssen mit 0x beginnen, gefolgt von genau 40 Hexadezimalstellen.");
   } else if (net === "xrp") {
     valid = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(trimmed);
@@ -6755,7 +6848,7 @@ function checkAddressFormat(addr, asset) {
     valid = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed);
     message = ui("Solana requires a 32–44 character Base58 address.", "Для Solana нужен Base58-адрес длиной 32–44 символа.", "Solana erfordert eine Base58-Adresse mit 32–44 Zeichen.");
   } else if (net === "ton") {
-    valid = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(trimmed) || /^-?\d+:[0-9a-fA-F]{64}$/.test(trimmed);
+    valid = /^(EQ|UQ|Ef|Uf)[A-Za-z0-9_-]{46}$/.test(trimmed) || /^(?:0|-1):[0-9a-fA-F]{64}$/.test(trimmed);
     message = ui("TON requires a valid friendly or raw address.", "Для TON нужен корректный friendly- или raw-формат.", "TON erfordert ein gültiges Friendly- oder Raw-Format.");
   } else {
     return {ok:true, message:ui("The server will verify the exact format.", "Точный формат проверит сервер.", "Der Server prüft das genaue Format.")};
@@ -6977,7 +7070,7 @@ function refreshAddressHints(languageOnly=false) {
   warning.classList.toggle("show", !!warning.textContent);
   const memo = $("payoutMemo").value;
   text("checkMemoText", !memoNeeded() ? ui("Not required", "Не требуется", "Nicht erforderlich") : !memo ? ui("Ask the recipient", "Уточните у получателя", "Beim Empfänger nachfragen") :
-    /\s/.test(memo) || memo.length > 64 || (get() === "XRP" && (!/^\d{1,10}$/.test(memo) || BigInt(memo)>4294967295n))
+    /\s/.test(memo) || memo.length > 64 || (get()==="XLM" && new TextEncoder().encode(memo).length>28) || (get() === "XRP" && (!/^\d{1,10}$/.test(memo) || BigInt(memo)>4294967295n))
       ? ui("Check the tag format", "Проверьте формат тега", "Prüfe das Tag-Format") : ui("Provided", "Указан", "Angegeben"));
 }
 for (const id of ["payoutMemo","payoutAddr","addrInput","addrAsset"]) $(id).addEventListener("input", refreshAddressHints);
@@ -8062,14 +8155,23 @@ function vipBadge(active){
 }
 const planNames={get "1m"(){return ui("1 month", "Месяц", "1 Monat")},get "6m"(){return ui("6 months", "Полгода", "6 Monate")},get "1y"(){return ui("1 year", "Год", "1 Jahr")}};
 const euros=n=>new Intl.NumberFormat(displayLocale(),{style:"currency",currency:"EUR",minimumFractionDigits:0}).format(n/100);
-const bill=()=>vipData?.invoices.find(i=>i.id===billId&&i.status==="pending");
+const openBill=i=>i.status==="pending"||i.status==="processing";
+const bill=()=>vipData?.invoices.find(i=>i.id===billId&&openBill(i));
 function vipClock(){
   const i=bill();
   if(!i)return;
+  $("vipCheck").disabled=vipBusy||Date.now()<nextCheck;
+  $("vipPay").hidden=i.status==="processing";
+  if(i.status==="processing"){
+    $("vipPay").disabled=true;
+    text("vipTime",ui("Payment is processing. Please do not pay again.",
+      "Платёж обрабатывается. Не оплачивайте счёт повторно.","Die Zahlung wird bearbeitet. Bitte nicht erneut bezahlen.",
+      "El pago está en proceso. No vuelvas a pagar.","Le paiement est en cours de traitement. Ne payez pas à nouveau."));
+    return;
+  }
   const left=Math.max(0,Math.ceil(i.expires-Date.now()/1000-vipOffset));
   text("vipTime",left?ui("Invoice expires in ", "До окончания счёта ", "Rechnung läuft ab in ")+Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):ui("Expired. Refresh the status.", "Срок истёк. Обновите статус.", "Abgelaufen. Aktualisiere den Status."));
   $("vipPay").disabled=!left||!i.payment_url;
-  $("vipCheck").disabled=vipBusy||Date.now()<nextCheck;
 }
 let guardedBill="", guardTimer;
 function warnVipExit(e){e.preventDefault();e.returnValue=""}
@@ -8104,9 +8206,9 @@ function drawVip(){
     b.onclick=()=>{if(!vipBusy){selectedPlan=p.code;billId="";drawVip()}};
     return b;
   }));
-  billId=d.invoices.find(i=>i.plan===selectedPlan&&i.status==="pending")?.id||"";
+  billId=d.invoices.find(i=>i.plan===selectedPlan&&openBill(i))?.id||"";
   const i=bill();
-  $("vipBuy").hidden=!!i?.payment_url;
+  $("vipBuy").hidden=!!i?.payment_url||i?.status==="processing";
   $("vipBill").hidden=!i;
   if(i)text("vipTotal",planNames[i.plan]+" · "+euros(i.cents));
   vipClock();
@@ -8208,6 +8310,7 @@ window.addEventListener("DOMContentLoaded",()=>{
 });
 async function loadVip(action="read"){
   if(vipBusy||!allowed()||currentTab!=="vipPane")return;
+  const uid=profileData.profile.user_id;
   vipBusy=true;
   $("vipBuy").disabled=$("vipCheck").disabled=$("vipAlerts").disabled=true;
   text("vipMsg",action==="buy"?ui("Creating invoice…", "Создаём счёт…", "Rechnung wird erstellt…"):ui("Checking subscription…", "Проверяем подписку…", "Abo wird geprüft…"));
@@ -8217,12 +8320,14 @@ async function loadVip(action="read"){
     const check=action==="check"&&billId;
     if(check)nextCheck=Date.now()+10000;
     const d=await api("/api/vip"+(check?"?check="+encodeURIComponent(check):""));
-    if(!allowed()||currentTab!=="vipPane")return;
-    if(!vipData&&d.invoices[0]?.status==="pending")selectedPlan=d.invoices[0].plan;
+    if(!allowed()||currentTab!=="vipPane"||profileData?.profile.user_id!==uid)return;
+    if(!Array.isArray(d.invoices)||!Array.isArray(d.plans))throw new Error(ui("Data unavailable","Данные недоступны","Daten nicht verfügbar","Datos no disponibles","Données indisponibles"));
+    if(!vipData&&d.invoices.length&&openBill(d.invoices[0]))selectedPlan=d.invoices[0].plan;
     vipData=d;vipOffset=d.now-Date.now()/1000;
     drawVip();text("vipMsg","");
     if(profileData.profile.is_vip!==d.active)refreshProfile();
   }catch(e){
+    if(!allowed()||currentTab!=="vipPane"||profileData?.profile.user_id!==uid)return;
     text("vipMsg",e.message+ui(" Tap “Refresh”.", " Нажмите «Обновить».", " Tippe auf „Aktualisieren“."));
     if(vipData)$("vipAlerts").checked=vipData.alerts;
     if(e.code==="registration_required")gate("vipPane");
@@ -8234,9 +8339,10 @@ $("vipCheck").onclick=()=>loadVip("check");
 $("vipSupport").onclick=()=>openAppTab("supportPane");
 $("vipAlerts").onchange=()=>{if(vipBusy)$("vipAlerts").checked=vipData.alerts;else loadVip("alerts")};
 $("vipPay").onclick=()=>{
-  const url=bill()?.payment_url;
+  const invoice=bill();
+  const url=invoice?.status==="pending"&&invoice.payment_url;
   if(!url||!url.startsWith("https://checkout.stripe.com/"))return;
-  guardPayment(bill());
+  guardPayment(invoice);
   if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);
   else window.open(url,"_blank","noopener");
 };
